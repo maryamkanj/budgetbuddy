@@ -10,6 +10,6 @@ export default function AuthRootLayout({
 }
 
 export const metadata: Metadata = {
-  title: 'BudgetBuddy - Smart Budget Management',
+  title: { absolute: 'BudgetBuddy - Smart Budget Management' },
   description: 'Take control of your finances with BudgetBuddy. Track expenses, set budgets, and achieve your financial goals.',
 };
