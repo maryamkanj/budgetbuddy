@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Database } from '@/types/database';
+import { amountStringSchema, currencySchema, goalTitleSchema, isoDateSchema } from '@/lib/validation';
 import {
   Dialog,
   DialogContent,
@@ -17,15 +18,11 @@ import {
 type Goal = Database['public']['Tables']['goals']['Row'];
 
 const goalSchema = z.object({
-  title: z.string().min(1, "Title is required"),
-  target_amount: z.string().refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) > 0, {
-    message: "Target amount must be a positive number",
-  }),
-  target_currency: z.enum(['USD', 'LBP']),
-  current_amount: z.string().refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) >= 0, {
-    message: "Progress must be a zero or positive number",
-  }),
-  deadline: z.string().min(1, "Target date is required"),
+  title: goalTitleSchema,
+  target_amount: amountStringSchema({ message: 'Target amount must be a positive number (max 1,000,000,000, 2 decimals)' }),
+  target_currency: currencySchema,
+  current_amount: amountStringSchema({ allowZero: true, message: 'Progress must be zero or a positive number (max 1,000,000,000, 2 decimals)' }),
+  deadline: isoDateSchema,
 });
 
 type GoalFormValues = z.infer<typeof goalSchema>;

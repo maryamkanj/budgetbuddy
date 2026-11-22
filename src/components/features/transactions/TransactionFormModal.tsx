@@ -12,6 +12,7 @@ import { useFeatureAccess } from '@/providers/SubscriptionProvider';
 import Link from 'next/link';
 import { CustomCategory, DEFAULT_EXPENSE_CATEGORIES, DEFAULT_SAVING_CATEGORIES, DB_TRANSACTION_CATEGORIES } from '@/lib/actions/categoryConstants';
 import { Database } from '@/types/database';
+import { amountStringSchema, currencySchema, isoDateSchema, transactionNoteSchema, userCategorySchema } from '@/lib/validation';
 import {
   Dialog,
   DialogContent,
@@ -23,14 +24,12 @@ type Transaction = Database['public']['Tables']['transactions']['Row'];
 
 const transactionSchema = z.object({
   type: z.enum(['Spending', 'Saving']),
-  currency: z.enum(['USD', 'LBP']),
-  amount: z.string().refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) > 0, {
-    message: "Amount must be a positive number",
-  }),
-  date: z.string().min(1, "Date is required"),
-  category: z.string().min(1, "Category is required"),
-  note: z.string().optional(),
-  customCategoryName: z.string().optional(),
+  currency: currencySchema,
+  amount: amountStringSchema({ message: 'Amount must be a positive number (max 1,000,000,000, 2 decimals)' }),
+  date: isoDateSchema,
+  category: userCategorySchema,
+  note: transactionNoteSchema.optional(),
+  customCategoryName: userCategorySchema.or(z.literal('')).optional(),
 });
 
 type TransactionFormValues = z.infer<typeof transactionSchema>;

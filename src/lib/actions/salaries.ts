@@ -5,11 +5,15 @@ import { Database } from '@/types/database'
 import { PLAN_LIMITS } from '@/lib/config/plans'
 import { revalidatePath, unstable_noStore as noStore } from 'next/cache'
 import { getAuthenticatedUser, countAll, ActionResult } from '@/lib/actions/actionUtils'
+import {
+  parseOrError, uuidSchema, salaryCreateSchema, salaryUpdateSchema,
+  allocationCreateSchema, allocationUpdateSchema
+} from '@/lib/validation'
 
-type SalaryInsert = Omit<Database['public']['Tables']['salaries']['Insert'], 'user_id'>
-
-export async function createSalaryAction(data: SalaryInsert): Promise<ActionResult<Database['public']['Tables']['salaries']['Row']>> {
+export async function createSalaryAction(input: unknown): Promise<ActionResult<Database['public']['Tables']['salaries']['Row']>> {
   noStore()
+  const parsed = parseOrError(salaryCreateSchema, input)
+  if (!parsed.success) return parsed
   const supabase = await createServerSupabase()
   const { user, tier } = await getAuthenticatedUser(supabase)
 
@@ -28,7 +32,7 @@ export async function createSalaryAction(data: SalaryInsert): Promise<ActionResu
   const client = supabase
   const { data: created, error } = await (client
     .from('salaries')
-    .insert({ ...data, user_id: user.id })
+    .insert({ ...parsed.data, user_id: user.id })
     .select()
     .single() as unknown as Promise<{ data: Database['public']['Tables']['salaries']['Row'] | null; error: { message: string } | null }>)
 
@@ -39,8 +43,12 @@ export async function createSalaryAction(data: SalaryInsert): Promise<ActionResu
   return { success: true, data: created }
 }
 
-export async function updateSalaryAction(id: string, data: Database['public']['Tables']['salaries']['Update']): Promise<ActionResult<Database['public']['Tables']['salaries']['Row']>> {
+export async function updateSalaryAction(id: unknown, input: unknown): Promise<ActionResult<Database['public']['Tables']['salaries']['Row']>> {
   noStore()
+  const parsedId = parseOrError(uuidSchema, id)
+  if (!parsedId.success) return parsedId
+  const parsed = parseOrError(salaryUpdateSchema, input)
+  if (!parsed.success) return parsed
   const supabase = await createServerSupabase()
   const { user } = await getAuthenticatedUser(supabase)
   if (!user) return { success: false, error: 'Not authenticated' }
@@ -48,8 +56,8 @@ export async function updateSalaryAction(id: string, data: Database['public']['T
   const client = supabase
   const { data: updated, error } = await (client
     .from('salaries')
-    .update(data)
-    .eq('id', id)
+    .update(parsed.data)
+    .eq('id', parsedId.data)
     .eq('user_id', user.id)
     .select()
     .single() as unknown as Promise<{ data: Database['public']['Tables']['salaries']['Row'] | null; error: { message: string } | null }>)
@@ -61,8 +69,10 @@ export async function updateSalaryAction(id: string, data: Database['public']['T
   return { success: true, data: updated }
 }
 
-export async function deleteSalaryAction(id: string): Promise<ActionResult<null>> {
+export async function deleteSalaryAction(id: unknown): Promise<ActionResult<null>> {
   noStore()
+  const parsedId = parseOrError(uuidSchema, id)
+  if (!parsedId.success) return parsedId
   const supabase = await createServerSupabase()
   const { user } = await getAuthenticatedUser(supabase)
   if (!user) return { success: false, error: 'Not authenticated' }
@@ -72,7 +82,7 @@ export async function deleteSalaryAction(id: string): Promise<ActionResult<null>
   const { error } = await (client
     .from('salaries')
     .delete()
-    .eq('id', id)
+    .eq('id', parsedId.data)
     .eq('user_id', user.id) as unknown as Promise<{ error: { message: string } | null }>)
 
   if (error) return { success: false, error: error.message }
@@ -82,8 +92,10 @@ export async function deleteSalaryAction(id: string): Promise<ActionResult<null>
 }
 
 
-export async function createSalaryAllocationAction(data: Database['public']['Tables']['salary_allocations']['Insert']): Promise<ActionResult<Database['public']['Tables']['salary_allocations']['Row']>> {
+export async function createSalaryAllocationAction(input: unknown): Promise<ActionResult<Database['public']['Tables']['salary_allocations']['Row']>> {
   noStore()
+  const parsed = parseOrError(allocationCreateSchema, input)
+  if (!parsed.success) return parsed
   const supabase = await createServerSupabase()
   const { user } = await getAuthenticatedUser(supabase)
   if (!user) return { success: false, error: 'Not authenticated' }
@@ -92,7 +104,7 @@ export async function createSalaryAllocationAction(data: Database['public']['Tab
   const { data: salary } = await client
     .from('salaries')
     .select('id')
-    .eq('id', data.salary_id)
+    .eq('id', parsed.data.salary_id)
     .eq('user_id', user.id)
     .single()
 
@@ -100,7 +112,7 @@ export async function createSalaryAllocationAction(data: Database['public']['Tab
 
   const { data: created, error } = await (client
     .from('salary_allocations')
-    .insert(data)
+    .insert(parsed.data)
     .select()
     .single() as unknown as Promise<{ data: Database['public']['Tables']['salary_allocations']['Row'] | null; error: { message: string } | null }>)
 
@@ -111,8 +123,12 @@ export async function createSalaryAllocationAction(data: Database['public']['Tab
   return { success: true, data: created }
 }
 
-export async function updateSalaryAllocationAction(id: string, data: Database['public']['Tables']['salary_allocations']['Update']): Promise<ActionResult<Database['public']['Tables']['salary_allocations']['Row']>> {
+export async function updateSalaryAllocationAction(id: unknown, input: unknown): Promise<ActionResult<Database['public']['Tables']['salary_allocations']['Row']>> {
   noStore()
+  const parsedId = parseOrError(uuidSchema, id)
+  if (!parsedId.success) return parsedId
+  const parsed = parseOrError(allocationUpdateSchema, input)
+  if (!parsed.success) return parsed
   const supabase = await createServerSupabase()
   const { user } = await getAuthenticatedUser(supabase)
   if (!user) return { success: false, error: 'Not authenticated' }
@@ -122,7 +138,7 @@ export async function updateSalaryAllocationAction(id: string, data: Database['p
   const { data: existing } = await (client
     .from('salary_allocations')
     .select('id, salaries!inner(user_id)')
-    .eq('id', id)
+    .eq('id', parsedId.data)
     .eq('salaries.user_id', user.id)
     .single() as unknown as Promise<{ data: { id: string; salaries: { user_id: string } | { user_id: string }[] | null } | null; error: unknown }>)
 
@@ -130,8 +146,8 @@ export async function updateSalaryAllocationAction(id: string, data: Database['p
 
   const { data: updated, error: updateError } = await (client
     .from('salary_allocations')
-    .update(data)
-    .eq('id', id)
+    .update(parsed.data)
+    .eq('id', parsedId.data)
     .select()
     .single() as unknown as Promise<{ data: Database['public']['Tables']['salary_allocations']['Row'] | null; error: { message: string } | null }>)
 
@@ -142,8 +158,10 @@ export async function updateSalaryAllocationAction(id: string, data: Database['p
   return { success: true, data: updated }
 }
 
-export async function deleteSalaryAllocationAction(id: string): Promise<ActionResult<null>> {
+export async function deleteSalaryAllocationAction(id: unknown): Promise<ActionResult<null>> {
   noStore()
+  const parsedId = parseOrError(uuidSchema, id)
+  if (!parsedId.success) return parsedId
   const supabase = await createServerSupabase()
   const { user } = await getAuthenticatedUser(supabase)
   if (!user) return { success: false, error: 'Not authenticated' }
@@ -153,7 +171,7 @@ export async function deleteSalaryAllocationAction(id: string): Promise<ActionRe
   const { data: existing } = await (client
     .from('salary_allocations')
     .select('id, salaries!inner(user_id)')
-    .eq('id', id)
+    .eq('id', parsedId.data)
     .eq('salaries.user_id', user.id)
     .single() as unknown as Promise<{ data: { id: string; salaries: { user_id: string } | { user_id: string }[] | null } | null; error: unknown }>)
 
@@ -162,7 +180,7 @@ export async function deleteSalaryAllocationAction(id: string): Promise<ActionRe
   const { error } = await (client
     .from('salary_allocations')
     .delete()
-    .eq('id', id) as unknown as Promise<{ error: { message: string } | null }>)
+    .eq('id', parsedId.data) as unknown as Promise<{ error: { message: string } | null }>)
 
   if (error) return { success: false, error: error.message }
   revalidatePath('/')
@@ -228,8 +246,10 @@ export async function refreshSalariesAction(): Promise<ActionResult<{ salaries: 
   }
 }
 
-export async function getSalaryByIdAction(id: string): Promise<ActionResult<{ salary: Database['public']['Tables']['salaries']['Row']; allocations: Database['public']['Tables']['salary_allocations']['Row'][] }>> {
+export async function getSalaryByIdAction(id: unknown): Promise<ActionResult<{ salary: Database['public']['Tables']['salaries']['Row']; allocations: Database['public']['Tables']['salary_allocations']['Row'][] }>> {
   noStore()
+  const parsedId = parseOrError(uuidSchema, id)
+  if (!parsedId.success) return parsedId
   try {
     const supabase = await createServerSupabase()
     const { data: { user } } = await supabase.auth.getUser()
@@ -243,7 +263,7 @@ export async function getSalaryByIdAction(id: string): Promise<ActionResult<{ sa
     const { data: queryData, error: queryError } = await (supabase
       .from('salaries')
       .select('*, salary_allocations(*)')
-      .eq('id', id)
+      .eq('id', parsedId.data)
       .eq('user_id', user.id)
       .single() as unknown as Promise<{ data: SalaryWithAllocations | null; error: unknown }>)
 

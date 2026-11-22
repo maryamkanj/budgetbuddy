@@ -2,9 +2,13 @@
 
 import { createServerSupabase } from '@/lib/db/server'
 import { unstable_noStore as noStore } from 'next/cache'
+import { parseOrError, yearSchema } from '@/lib/validation'
 
-export async function getReportsDataAction(year: string) {
+export async function getReportsDataAction(rawYear: unknown) {
   noStore()
+  const parsedYear = parseOrError(yearSchema, rawYear)
+  if (!parsedYear.success) return { error: parsedYear.error }
+  const year = parsedYear.data
   try {
     const supabase = await createServerSupabase()
     const { data: { user } } = await supabase.auth.getUser()

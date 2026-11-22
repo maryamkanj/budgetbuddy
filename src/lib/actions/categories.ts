@@ -2,6 +2,7 @@
 
 import { createServerSupabase } from '@/lib/db/server';
 import { ActionResult } from './actionUtils';
+import { parseOrError, uuidSchema, customCategorySchema } from '@/lib/validation';
 import {
   CustomCategory,
   DEFAULT_ALLOCATION_CATEGORIES,
@@ -36,9 +37,13 @@ export async function getCustomCategories(type?: 'expense' | 'saving' | 'allocat
 }
 
 export async function addCustomCategory(
-  name: string,
-  type: 'expense' | 'saving' | 'allocation' = 'allocation'
+  rawName: unknown,
+  rawType: unknown = 'allocation'
 ): Promise<ActionResult<CustomCategory>> {
+  const parsed = parseOrError(customCategorySchema, { name: rawName, type: rawType });
+  if (!parsed.success) return parsed;
+  const { name, type } = parsed.data;
+
   const supabase = await createServerSupabase();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -94,7 +99,11 @@ export async function getCombinedCategories(type: 'expense' | 'saving' | 'alloca
   return [...new Set([...defaultCategories, ...customNames])];
 }
 
-export async function deleteCustomCategory(id: string): Promise<ActionResult<null>> {
+export async function deleteCustomCategory(rawId: unknown): Promise<ActionResult<null>> {
+  const parsedId = parseOrError(uuidSchema, rawId);
+  if (!parsedId.success) return parsedId;
+  const id = parsedId.data;
+
   const supabase = await createServerSupabase();
   const { data: { user } } = await supabase.auth.getUser();
 

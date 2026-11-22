@@ -5,11 +5,12 @@ import { Database } from '@/types/database'
 import { PLAN_LIMITS } from '@/lib/config/plans'
 import { revalidatePath, unstable_noStore as noStore } from 'next/cache'
 import { getAuthenticatedUser, countAll, ActionResult } from '@/lib/actions/actionUtils'
+import { parseOrError, uuidSchema, goalCreateSchema, goalUpdateSchema } from '@/lib/validation'
 
-type GoalInsert = Omit<Database['public']['Tables']['goals']['Insert'], 'user_id'>
-
-export async function createGoalAction(data: GoalInsert): Promise<ActionResult<Database['public']['Tables']['goals']['Row']>> {
+export async function createGoalAction(input: unknown): Promise<ActionResult<Database['public']['Tables']['goals']['Row']>> {
   noStore()
+  const parsed = parseOrError(goalCreateSchema, input)
+  if (!parsed.success) return parsed
   const supabase = await createServerSupabase()
   const { user, tier } = await getAuthenticatedUser(supabase)
 
@@ -28,7 +29,7 @@ export async function createGoalAction(data: GoalInsert): Promise<ActionResult<D
   const client = supabase
   const { data: created, error } = await client
     .from('goals')
-    .insert({ ...data, user_id: user.id })
+    .insert({ ...parsed.data, user_id: user.id })
     .select()
     .single()
 
@@ -38,8 +39,12 @@ export async function createGoalAction(data: GoalInsert): Promise<ActionResult<D
   return { success: true, data: created }
 }
 
-export async function updateGoalAction(id: string, data: Database['public']['Tables']['goals']['Update']): Promise<ActionResult<Database['public']['Tables']['goals']['Row']>> {
+export async function updateGoalAction(id: unknown, input: unknown): Promise<ActionResult<Database['public']['Tables']['goals']['Row']>> {
   noStore()
+  const parsedId = parseOrError(uuidSchema, id)
+  if (!parsedId.success) return parsedId
+  const parsed = parseOrError(goalUpdateSchema, input)
+  if (!parsed.success) return parsed
   const supabase = await createServerSupabase()
   const { user } = await getAuthenticatedUser(supabase)
   if (!user) return { success: false, error: 'Not authenticated' }
@@ -47,8 +52,8 @@ export async function updateGoalAction(id: string, data: Database['public']['Tab
   const client = supabase
   const { data: updated, error } = await client
     .from('goals')
-    .update(data)
-    .eq('id', id)
+    .update(parsed.data)
+    .eq('id', parsedId.data)
     .eq('user_id', user.id)
     .select()
     .single()
@@ -59,8 +64,10 @@ export async function updateGoalAction(id: string, data: Database['public']['Tab
   return { success: true, data: updated }
 }
 
-export async function deleteGoalAction(id: string): Promise<ActionResult<null>> {
+export async function deleteGoalAction(id: unknown): Promise<ActionResult<null>> {
   noStore()
+  const parsedId = parseOrError(uuidSchema, id)
+  if (!parsedId.success) return parsedId
   const supabase = await createServerSupabase()
   const { user } = await getAuthenticatedUser(supabase)
   if (!user) return { success: false, error: 'Not authenticated' }
@@ -69,7 +76,7 @@ export async function deleteGoalAction(id: string): Promise<ActionResult<null>> 
   const { error } = await client
     .from('goals')
     .delete()
-    .eq('id', id)
+    .eq('id', parsedId.data)
     .eq('user_id', user.id)
 
   if (error) return { success: false, error: error.message }

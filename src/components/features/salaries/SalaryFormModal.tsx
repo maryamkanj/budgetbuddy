@@ -8,16 +8,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Database } from '@/types/database';
+import { toast } from 'sonner';
+import { amountStringSchema, companyNameSchema, currencySchema, salaryNameSchema } from '@/lib/validation';
 
 type Salary = Database['public']['Tables']['salaries']['Row'];
 
 const salarySchema = z.object({
-  salary_name: z.string().min(1, "Nickname is required"),
-  company_name: z.string().optional(),
-  base_salary: z.string().refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) > 0, {
-    message: "Base amount must be a positive number",
-  }),
-  currency: z.enum(['USD', 'LBP']),
+  salary_name: salaryNameSchema,
+  company_name: companyNameSchema.optional(),
+  base_salary: amountStringSchema({ message: 'Base amount must be a positive number (max 1,000,000,000, 2 decimals)' }),
+  currency: currencySchema,
 });
 
 type SalaryFormValues = z.infer<typeof salarySchema>;
@@ -88,7 +88,11 @@ export function SalaryFormModal({
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-4">
+        <form onSubmit={handleSubmit(onFormSubmit, (errs) => {
+          const [field, err] = Object.entries(errs)[0] ?? [];
+          console.error('Salary form validation failed:', errs);
+          toast.error(`${field ?? 'Form'}: ${err?.message ?? 'invalid value'}`);
+        })} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="salary_name" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Salary Nickname</Label>
               <Input
@@ -106,6 +110,7 @@ export function SalaryFormModal({
                 {...register('company_name')}
                 placeholder="Acme Corp"
               />
+              {errors.company_name && <p className="text-xs text-destructive">{errors.company_name.message}</p>}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -136,6 +141,7 @@ export function SalaryFormModal({
                     <SelectItem value="LBP">LBP (LL)</SelectItem>
                   </SelectContent>
                 </Select>
+                {errors.currency && <p className="text-xs text-destructive">{errors.currency.message}</p>}
               </div>
             </div>
 

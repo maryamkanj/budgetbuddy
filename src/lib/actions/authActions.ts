@@ -2,11 +2,15 @@
 
 import { createServerSupabase } from '@/lib/db/server'
 import { createClient } from '@supabase/supabase-js'
-import { z } from 'zod'
+import { parseOrError, profileUpdateSchema, passwordChangeSchema } from '@/lib/validation'
 import { ActionResult } from './actionUtils'
 import { AuthTokenResponse, AuthResponse } from '@supabase/supabase-js'
 
-export async function changePasswordAction(oldPassword: string, newPassword: string): Promise<ActionResult<null>> {
+export async function changePasswordAction(rawOld: unknown, rawNew: unknown): Promise<ActionResult<null>> {
+  const parsedPw = parseOrError(passwordChangeSchema, { oldPassword: rawOld, newPassword: rawNew })
+  if (!parsedPw.success) return parsedPw
+  const { oldPassword, newPassword } = parsedPw.data
+
   try {
     const supabase = await createServerSupabase()
 
@@ -51,13 +55,6 @@ export async function changePasswordAction(oldPassword: string, newPassword: str
     return { success: false, error: 'A server error occurred during password change' }
   }
 }
-
-const profileUpdateSchema = z.object({
-  name: z.string().trim().min(1).max(100),
-  avatar_url: z.string().url().max(2048).nullable(),
-  timezone: z.string().min(1).max(64),
-  currency: z.enum(['USD', 'LBP']),
-}).partial().strict()
 
 export async function updateProfileAction(updates: unknown): Promise<ActionResult<null>> {
   try {
