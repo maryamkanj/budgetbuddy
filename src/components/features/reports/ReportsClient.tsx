@@ -28,8 +28,7 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { StatCard } from '@/components/common/StatCard';
 import { useRouter, useSearchParams } from 'next/navigation';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { sanitizeText, csvCell } from '@/lib/utils/exportSafe';
 
 type Goal = Database['public']['Tables']['goals']['Row'];
 type Transaction = Database['public']['Tables']['transactions']['Row'];
@@ -183,7 +182,7 @@ export function ReportsClient({ initialTransactions, initialGoals, year }: Repor
   const exportMonthlyCSV = () => {
     const headers = ['Month', 'Income (USD)', 'Expenses (USD)', 'Savings (USD)', 'Savings Rate (%)'];
     const rows = monthlyReports.map(r => [
-      r.month,
+      csvCell(r.month),
       r.income.toString(),
       r.expenses.toString(),
       r.savings.toString(),
@@ -198,7 +197,7 @@ export function ReportsClient({ initialTransactions, initialGoals, year }: Repor
   const exportCategoryCSV = () => {
     const headers = ['Category', 'Current Period (USD)', 'Previous Period (USD)', 'Change (USD)', 'Change (%)'];
     const rows = categoryTrends.map(t => [
-      t.category,
+      csvCell(t.category),
       t.current.toString(),
       t.previous.toString(),
       t.change.toString(),
@@ -210,7 +209,11 @@ export function ReportsClient({ initialTransactions, initialGoals, year }: Repor
     toast.success('Category analysis exported as CSV');
   };
 
-  const exportAnnualPDF = () => {
+  const exportAnnualPDF = async () => {
+    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+      import('jspdf'),
+      import('jspdf-autotable'),
+    ]);
     const doc = new jsPDF();
 
     doc.setFontSize(22);
@@ -218,7 +221,7 @@ export function ReportsClient({ initialTransactions, initialGoals, year }: Repor
     doc.text(`Annual Financial Summary - ${selectedYear}`, 14, 22);
     doc.setFontSize(10);
     doc.setTextColor(100, 100, 100);
-    doc.text(`User: ${userProfile?.name || 'BudgetBuddy User'}`, 14, 30);
+    doc.text(`User: ${sanitizeText(userProfile?.name, 60) || 'BudgetBuddy User'}`, 14, 30);
     doc.text(`Exported on: ${new Date().toLocaleDateString()}`, 14, 35);
 
     doc.setFontSize(14);
@@ -239,7 +242,7 @@ export function ReportsClient({ initialTransactions, initialGoals, year }: Repor
       startY: 100,
       head: [['Month', 'Income', 'Expenses', 'Savings', 'Rate']],
       body: monthlyReports.map(r => [
-        r.month,
+        sanitizeText(r.month, 20),
         formatCurrency(r.income, 'USD'),
         formatCurrency(r.expenses, 'USD'),
         formatCurrency(r.savings, 'USD'),

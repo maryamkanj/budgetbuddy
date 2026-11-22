@@ -164,8 +164,6 @@ export function SupabaseAuthProvider({
         supabaseClient.auth.signOut()
       ])
 
-      sessionStorage.removeItem('bb_user_profile')
-
       window.location.href = '/login'
     } catch (err) {
       console.error('Sign out error:', err)

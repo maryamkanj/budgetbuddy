@@ -32,14 +32,6 @@ export function SalaryOverview({
 
   if (!selectedSalary) return null;
 
-  const totalAllocatedPercentage = allocations.reduce((sum, alloc) => {
-  const percentage = typeof alloc.percentage === 'string' ? parseFloat(alloc.percentage) : Number(alloc.percentage);
-  return sum + (isNaN(percentage) ? 0 : percentage);
-}, 0);
-  
-  console.log('SalaryOverview - All allocations:', allocations);
-  console.log('SalaryOverview - Total Allocated Percentage:', totalAllocatedPercentage);
-
   const handleEditAllocation = (allocation: SalaryAllocation) => {
     setEditingAllocationId(allocation.id);
     setEditAllocationForm({

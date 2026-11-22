@@ -84,11 +84,6 @@ export function SalariesClient({
 
   const currentAllocations = useMemo(() => {
     const filtered = selectedSalaryId ? salaryAllocations.filter(a => a.salary_id === selectedSalaryId) : [];
-    console.log('Current allocations calculation:', {
-      selectedSalaryId,
-      allSalaryAllocations: salaryAllocations,
-      filteredAllocations: filtered
-    });
     return filtered;
   }, [salaryAllocations, selectedSalaryId]);
 
@@ -166,8 +161,6 @@ export function SalariesClient({
       const category = allocation.category ?? 'Uncategorized';
       const amount = (selectedSalary.base_salary * percentage) / 100;
       
-      console.log('Creating allocation:', { salary_id: selectedSalaryId, category, percentage, amount });
-      
       await createSalaryAllocation({
         salary_id: selectedSalaryId,
         category: category,
@@ -177,12 +170,8 @@ export function SalariesClient({
       toast.success('Added', { id: toastId });
       
       // Refresh the data to show the new allocation
-      console.log('Refreshing salaries data...');
       const result = await refreshSalariesAction();
-      console.log('Refresh result:', result);
-      
       if (result.success && result.data) {
-        console.log('Updating state with new data:', result.data);
         initializeSalaries(result.data.salaries, result.data.salaryAllocations);
       } else {
         console.error('Failed to refresh data:', result);
