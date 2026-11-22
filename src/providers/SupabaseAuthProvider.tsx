@@ -26,7 +26,7 @@ interface AuthContextType {
   refreshProfile: () => Promise<void>
   updateProfile: (updates: Partial<AppUser>) => Promise<{ error?: string }>
   changePassword: (oldPassword: string, newPassword: string) => Promise<{ error?: string }>
-  deleteAccount: () => Promise<{ error?: string }>
+  deleteAccount: (password: string) => Promise<{ error?: string }>
   isLoggingOut: boolean
   systemConfig: Record<string, string>
 }
@@ -203,9 +203,9 @@ export function SupabaseAuthProvider({
     }
   }, []);
 
-  const deleteAccount = useCallback(async () => {
+  const deleteAccount = useCallback(async (password: string) => {
     try {
-      const result = await deleteAccountAction()
+      const result = await deleteAccountAction(password)
       if (!result.success) throw new Error(result.error)
 
       await supabaseClient.auth.signOut()

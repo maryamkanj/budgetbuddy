@@ -2,7 +2,8 @@
 
 import { createServerSupabase } from '@/lib/db/server'
 import { createClient } from '@supabase/supabase-js'
-import { parseOrError, profileUpdateSchema, passwordChangeSchema } from '@/lib/validation'
+import { parseOrError, profileUpdateSchema, passwordChangeSchema, deleteAccountSchema } from '@/lib/validation'
+import { getSupabaseAdmin } from '@/lib/db/admin'
 import { ActionResult } from './actionUtils'
 import { AuthTokenResponse, AuthResponse } from '@supabase/supabase-js'
 
@@ -82,20 +83,42 @@ export async function updateProfileAction(updates: unknown): Promise<ActionResul
   }
 }
 
-export async function deleteAccountAction(): Promise<ActionResult<null>> {
+export async function deleteAccountAction(rawPassword: unknown): Promise<ActionResult<null>> {
+  const parsed = parseOrError(deleteAccountSchema, { password: rawPassword })
+  if (!parsed.success) return parsed
+
   try {
     const supabase = await createServerSupabase()
     const { data: userData, error: userError } = await supabase.auth.getUser()
     const user = userData?.user
 
-    if (userError || !user) return { success: false, error: userError?.message || 'Not authenticated' }
+    if (userError || !user || !user.email) return { success: false, error: 'Not authenticated' }
 
-    const { error: dbError } = await supabase
-      .from('users')
-      .delete()
-      .eq('id', user.id)
+    const verifyClient = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+          detectSessionInUrl: false,
+          storageKey: 'bb-verify-server-only'
+        }
+      }
+    )
 
-    if (dbError) return { success: false, error: dbError.message }
+    const { error: verifyError } = await verifyClient.auth.signInWithPassword({
+      email: user.email,
+      password: parsed.data.password,
+    })
+    if (verifyError) return { success: false, error: 'Incorrect password' }
+
+    // Deleting the auth user cascades to public.users and all user-owned tables.
+    const { error: deleteError } = await getSupabaseAdmin().auth.admin.deleteUser(user.id)
+    if (deleteError) {
+      console.error('Account deletion failed:', deleteError)
+      return { success: false, error: 'Could not delete account. Please try again.' }
+    }
 
     await supabase.auth.signOut()
 

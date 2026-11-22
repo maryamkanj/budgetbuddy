@@ -35,7 +35,7 @@ import { useGoals } from '@/providers/GoalProvider';
 import { useSubscription, useUsageLimits } from '@/providers/SubscriptionProvider';
 import { TransactionUsageMeter, GoalUsageMeter, SalaryUsageMeter } from '@/components/features/saas/UsageMeter';
 import { Database } from '@/types/database';
-import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
+import { DeleteAccountDialog } from '@/components/features/settings/DeleteAccountDialog';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { LoadingPage } from '@/components/common/LoadingSpinner';
@@ -211,21 +211,16 @@ export default function SettingsPage() {
     setShowDeleteModal(true);
   };
 
-  const confirmDeleteAccount = async () => {
+  const confirmDeleteAccount = async (password: string): Promise<string | null> => {
     setDeletingAccount(true);
-    const toastId = toast.loading('Deleting account...');
-    try {
-      const { error } = await deleteAccount();
-      if (error) throw new Error(error);
-      toast.success('Account deleted successfully', { id: toastId });
-      router.push('/login');
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to delete account';
-      console.error('Delete account error:', err);
-      toast.error(message, { id: toastId });
+    const { error } = await deleteAccount(password);
+    if (error) {
       setDeletingAccount(false);
-      setShowDeleteModal(false);
+      return error;
     }
+    toast.success('Account deleted successfully');
+    router.push('/login');
+    return null;
   };
 
   const handleLogout = async () => {
@@ -602,12 +597,11 @@ export default function SettingsPage() {
         </div>
       </PageContainer>
 
-      <DeleteConfirmModal
+      <DeleteAccountDialog
         isOpen={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
         onConfirm={confirmDeleteAccount}
-        title="Delete Account"
-        description="Are you sure you want to delete your account? This action cannot be undone and all your data will be permanently removed. We're sorry to see you go."
+        isLoading={deletingAccount}
       />
     </div>
   );

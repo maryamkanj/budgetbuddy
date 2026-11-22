@@ -85,7 +85,7 @@ BudgetBuddy is a premium, feature-rich personal finance application built with a
     ```env
     NEXT_PUBLIC_SUPABASE_URL=your-supabase-url
     NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-    NEXT_PUBLIC_APP_NAME=BudgetBuddy
+    SUPABASE_SERVICE_ROLE_KEY=your-service-role-key  # server only, used for account deletion
     ```
 4.  **Database Setup**
     - Log in to your [Supabase Dashboard](https://supabase.com/dashboard).
