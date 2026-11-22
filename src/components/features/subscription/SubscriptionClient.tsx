@@ -9,8 +9,6 @@ import { UsageMeter } from '@/components/features/saas/UsageMeter';
 import {
   Crown, Star, Check, TrendingUp, CreditCard, Shield
 } from 'lucide-react';
-import { toast } from 'sonner';
-import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
 import { useSubscription, useUsageLimits } from '@/providers/SubscriptionProvider';
 import { SUBSCRIPTION_PLANS, SubscriptionTier } from '@/lib/config/plans';
 import { useSupabaseAuth } from '@/providers/SupabaseAuthProvider';
@@ -27,10 +25,9 @@ interface Plan {
 
 export function SubscriptionClient() {
   const { userProfile, loading: authLoading } = useSupabaseAuth();
-  const { tier: currentTier, upgrade, cancel } = useSubscription();
+  const { tier: currentTier } = useSubscription();
   const usageLimits = useUsageLimits();
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
-  const [showCancelModal, setShowCancelModal] = useState(false);
 
   const plans: Plan[] = [
     {
@@ -54,29 +51,9 @@ export function SubscriptionClient() {
   if (authLoading) return null;
   if (!userProfile) return null;
 
-  const handleUpgrade = async (planId: 'Pro' | 'Business') => {
-    const toastId = toast.loading(`Upgrading to ${planId}...`);
-    try {
-      await upgrade(planId);
-      toast.success(`Successfully upgraded to ${planId} plan!`, { id: toastId });
-    } catch {
-      toast.error('Failed to upgrade subscription', { id: toastId });
-    }
-  };
-
-  const confirmCancel = async () => {
-    const toastId = toast.loading('Cancelling subscription...');
-    try {
-      await cancel();
-      toast.success('Subscription cancelled.', { id: toastId });
-      setShowCancelModal(false);
-    } catch {
-      toast.error('Failed to cancel subscription', { id: toastId });
-    }
-  };
-
   return (
     <div className="space-y-8">
+      <p className="text-center text-sm text-muted-foreground">Demo plans: no real payments. Plan changes are not available.</p>
       <Card className="border-border shadow-sm max-w-2xl mx-auto">
         <CardHeader>
           <CardTitle className="flex items-center justify-between">
@@ -200,39 +177,15 @@ export function SubscriptionClient() {
               </div>
 
               <div className="pt-4">
-                {currentTier === plan.id ? (
-                  <Button variant="outline" className="w-full" disabled>
-                    Current Plan
-                  </Button>
-                ) : (
-                  <Button
-                    className={`w-full ${plan.highlighted ? 'bg-primary hover:bg-primary/90 text-primary-foreground' : ''}`}
-                    onClick={() => plan.id !== 'Free' && handleUpgrade(plan.id as 'Pro' | 'Business')}
-                  >
-                    {currentTier === 'Free' ? 'Upgrade' : 'Switch'} to {plan.name}
-                  </Button>
-                )}
+                <Button variant="outline" className="w-full" disabled>
+                  {currentTier === plan.id ? 'Current Plan' : 'Demo only'}
+                </Button>
               </div>
             </CardContent>
           </Card>
         ))}
       </div>
 
-      <div className="flex justify-center gap-4 mt-8">
-        {currentTier !== 'Free' && (
-          <Button variant="outline" onClick={() => setShowCancelModal(true)} className="text-red-600 hover:text-red-700 hover:bg-red-50">
-            Cancel Subscription
-          </Button>
-        )}
-      </div>
-
-      <DeleteConfirmModal
-        isOpen={showCancelModal}
-        onClose={() => setShowCancelModal(false)}
-        onConfirm={confirmCancel}
-        title="Cancel Subscription"
-        description="Are you sure you want to cancel your subscription? You will lose access to Pro/Business features at the end of your billing cycle."
-      />
     </div>
   );
 }

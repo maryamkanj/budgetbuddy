@@ -25,9 +25,6 @@ export interface SubscriptionContextType {
     usage: UsageData;
     isLoading: boolean;
 
-    upgrade: (tier: SubscriptionTier) => Promise<void>;
-    downgrade: (tier: SubscriptionTier) => Promise<void>;
-    cancel: () => Promise<void>;
     trackUsage: (type: keyof UsageData, amount?: number, isTotal?: boolean) => void;
     getUsagePercentage: (type: keyof UsageData) => number;
     isNearLimit: (type: keyof UsageData) => boolean;
@@ -48,7 +45,7 @@ export function SubscriptionProvider({
     children: ReactNode;
     initialUsage?: UsageData;
 }) {
-    const { userProfile, updateSubscription } = useSupabaseAuth();
+    const { userProfile } = useSupabaseAuth();
 
     const [tier, setTier] = useState<SubscriptionTier>('Free');
     const [usage, setUsage] = useState<UsageData>(initialUsage || {
@@ -57,7 +54,6 @@ export function SubscriptionProvider({
         salaries: 0,
         teamMembers: 0
     });
-    const [isSubmitting, setIsSubmitting] = useState(false);
 
     useEffect(() => {
         if (userProfile?.subscription_tier) {
@@ -66,48 +62,6 @@ export function SubscriptionProvider({
     }, [userProfile]);
 
     const plan = SUBSCRIPTION_PLANS[tier];
-
-    const upgrade = useCallback(async (newTier: SubscriptionTier) => {
-        setIsSubmitting(true);
-        try {
-            const { error } = await updateSubscription(newTier);
-            if (error) throw new Error(error);
-            setTier(newTier);
-        } catch (error) {
-            console.error('Upgrade failed:', error);
-            throw error;
-        } finally {
-            setIsSubmitting(false);
-        }
-    }, [updateSubscription]);
-
-    const downgrade = useCallback(async (newTier: SubscriptionTier) => {
-        setIsSubmitting(true);
-        try {
-            const { error } = await updateSubscription(newTier);
-            if (error) throw new Error(error);
-            setTier(newTier);
-        } catch (error) {
-            console.error('Downgrade failed:', error);
-            throw error;
-        } finally {
-            setIsSubmitting(false);
-        }
-    }, [updateSubscription]);
-
-    const cancel = useCallback(async () => {
-        setIsSubmitting(true);
-        try {
-            const { error } = await updateSubscription('Free');
-            if (error) throw new Error(error);
-            setTier('Free');
-        } catch (error) {
-            console.error('Cancellation failed:', error);
-            throw error;
-        } finally {
-            setIsSubmitting(false);
-        }
-    }, [updateSubscription]);
 
     const hasFeature = useCallback((feature: string): boolean => {
         return plan.features.includes(feature);
@@ -145,10 +99,7 @@ export function SubscriptionProvider({
         tier,
         plan,
         usage,
-        isLoading: isSubmitting,
-        upgrade,
-        downgrade,
-        cancel,
+        isLoading: false,
         trackUsage,
         getUsagePercentage,
         isNearLimit,
@@ -159,10 +110,6 @@ export function SubscriptionProvider({
         tier,
         plan,
         usage,
-        isSubmitting,
-        upgrade,
-        downgrade,
-        cancel,
         trackUsage,
         getUsagePercentage,
         isNearLimit,

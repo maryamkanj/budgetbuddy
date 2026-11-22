@@ -25,7 +25,6 @@ interface AuthContextType {
   signOut: () => Promise<void>
   refreshProfile: () => Promise<void>
   updateProfile: (updates: Partial<AppUser>) => Promise<{ error?: string }>
-  updateSubscription: (tier: 'Free' | 'Pro' | 'Business') => Promise<{ error?: string }>
   changePassword: (oldPassword: string, newPassword: string) => Promise<{ error?: string }>
   deleteAccount: () => Promise<{ error?: string }>
   isLoggingOut: boolean
@@ -193,10 +192,6 @@ export function SupabaseAuthProvider({
     }
   }, [refreshProfile]);
 
-  const updateSubscription = useCallback(async (tier: 'Free' | 'Pro' | 'Business') => {
-    return await updateProfile({ subscription_tier: tier })
-  }, [updateProfile]);
-
   const changePassword = useCallback(async (oldPassword: string, newPassword: string) => {
     try {
       const result = await changePasswordAction(oldPassword, newPassword)
@@ -234,7 +229,6 @@ export function SupabaseAuthProvider({
     signOut,
     refreshProfile,
     updateProfile,
-    updateSubscription,
     changePassword,
     deleteAccount,
     isLoggingOut,
@@ -249,7 +243,6 @@ export function SupabaseAuthProvider({
     signOut,
     refreshProfile,
     updateProfile,
-    updateSubscription,
     changePassword,
     deleteAccount,
     systemConfig

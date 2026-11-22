@@ -2,7 +2,7 @@
 
 import { createServerSupabase } from '@/lib/db/server'
 import { createClient } from '@supabase/supabase-js'
-import { Database } from '@/types/database'
+import { z } from 'zod'
 import { ActionResult } from './actionUtils'
 import { AuthTokenResponse, AuthResponse } from '@supabase/supabase-js'
 
@@ -52,8 +52,20 @@ export async function changePasswordAction(oldPassword: string, newPassword: str
   }
 }
 
-export async function updateProfileAction(updates: Database['public']['Tables']['users']['Update']): Promise<ActionResult<null>> {
+const profileUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  avatar_url: z.string().url().max(2048).nullable(),
+  timezone: z.string().min(1).max(64),
+  currency: z.enum(['USD', 'LBP']),
+}).partial().strict()
+
+export async function updateProfileAction(updates: unknown): Promise<ActionResult<null>> {
   try {
+    const parsed = profileUpdateSchema.safeParse(updates)
+    if (!parsed.success || Object.keys(parsed.data).length === 0) {
+      return { success: false, error: 'Invalid profile data' }
+    }
+
     const supabase = await createServerSupabase()
     const { data: userData, error: userError } = await supabase.auth.getUser()
     const user = userData?.user
@@ -62,7 +74,7 @@ export async function updateProfileAction(updates: Database['public']['Tables'][
 
     const { error } = await supabase
       .from('users')
-      .update(updates)
+      .update(parsed.data)
       .eq('id', user.id)
 
     if (error) return { success: false, error: error.message }
