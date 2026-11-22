@@ -4,7 +4,7 @@ import { createServerSupabase } from '@/lib/db/server'
 import { Database } from '@/types/database'
 import { PLAN_LIMITS } from '@/lib/config/plans'
 import { revalidatePath, unstable_noStore as noStore } from 'next/cache'
-import { getAuthenticatedUser, ActionResult } from '@/lib/actions/actionUtils'
+import { getAuthenticatedUser, ActionResult, mapError } from '@/lib/actions/actionUtils'
 import { parseOrError, uuidSchema, transactionCreateSchema, transactionUpdateSchema } from '@/lib/validation'
 
 async function countCurrentMonth(
@@ -52,7 +52,7 @@ export async function createTransactionAction(input: unknown): Promise<ActionRes
     .select()
     .single()
 
-  if (error) return { success: false, error: error.message }
+  if (error) return { success: false, error: mapError(error, 'transactions') }
   revalidatePath('/')
   revalidatePath('/transactions')
   return { success: true, data: created }
@@ -77,7 +77,7 @@ export async function updateTransactionAction(id: unknown, input: unknown): Prom
     .select()
     .single()
 
-  if (error) return { success: false, error: error.message }
+  if (error) return { success: false, error: mapError(error, 'transactions') }
   revalidatePath('/')
   revalidatePath('/transactions')
   return { success: true, data: updated }
@@ -98,7 +98,7 @@ export async function deleteTransactionAction(id: unknown): Promise<ActionResult
     .eq('id', parsedId.data)
     .eq('user_id', user.id)
 
-  if (error) return { success: false, error: error.message }
+  if (error) return { success: false, error: mapError(error, 'transactions') }
 
   revalidatePath('/')
   revalidatePath('/transactions')
@@ -124,7 +124,7 @@ export async function refreshTransactionsAction(page: number = 0, pageSize: numb
     return { success: true, data: data || [] }
   } catch (err: unknown) {
     console.error('Transactions refresh fail:', err)
-    return { success: false, error: err instanceof Error ? err.message : 'Server error refreshing transactions' }
+    return { success: false, error: mapError(err, 'transactions', 'Server error refreshing transactions') }
   }
 }
 

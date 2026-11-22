@@ -3,6 +3,7 @@
 import { createServerSupabase } from '@/lib/db/server'
 import { Database } from '@/types/database'
 import { unstable_noStore as noStore } from 'next/cache'
+import { mapError } from '@/lib/actions/actionUtils'
 
 export async function getDashboardDataAction() {
   noStore()
@@ -59,6 +60,6 @@ export async function getDashboardDataAction() {
     }
   } catch (err: unknown) {
     console.error('Dashboard fetch fail:', err)
-    return { error: err instanceof Error ? err.message : 'Server error' }
+    return { error: mapError(err, 'dashboard', 'Server error') }
   }
 }

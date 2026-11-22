@@ -3,7 +3,7 @@
 import { createServerSupabase } from '@/lib/db/server'
 import { Database } from '@/types/database'
 import { revalidatePath, unstable_noStore as noStore } from 'next/cache'
-import { getAuthenticatedUser, ActionResult } from '@/lib/actions/actionUtils'
+import { getAuthenticatedUser, ActionResult, mapError } from '@/lib/actions/actionUtils'
 
 /**
  * Updates goals that have passed their deadline to 'Overdue' status
@@ -41,7 +41,7 @@ export async function updateOverdueGoalsAction(): Promise<ActionResult<{ updated
     console.error('Error updating overdue goals:', err)
     return { 
       success: false, 
-      error: err instanceof Error ? err.message : 'Failed to update overdue goals' 
+      error: mapError(err, 'goalStatus', 'Failed to update overdue goals') 
     }
   }
 }
@@ -103,7 +103,7 @@ export async function updateGoalStatusAction(id: string): Promise<ActionResult<D
     console.error('Error updating goal status:', err)
     return { 
       success: false, 
-      error: err instanceof Error ? err.message : 'Failed to update goal status' 
+      error: mapError(err, 'goalStatus', 'Failed to update goal status') 
     }
   }
 }

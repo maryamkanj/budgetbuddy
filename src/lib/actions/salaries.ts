@@ -4,7 +4,7 @@ import { createServerSupabase } from '@/lib/db/server';
 import { Database } from '@/types/database'
 import { PLAN_LIMITS } from '@/lib/config/plans'
 import { revalidatePath, unstable_noStore as noStore } from 'next/cache'
-import { getAuthenticatedUser, countAll, ActionResult } from '@/lib/actions/actionUtils'
+import { getAuthenticatedUser, countAll, ActionResult, mapError } from '@/lib/actions/actionUtils'
 import {
   parseOrError, uuidSchema, salaryCreateSchema, salaryUpdateSchema,
   allocationCreateSchema, allocationUpdateSchema
@@ -36,7 +36,7 @@ export async function createSalaryAction(input: unknown): Promise<ActionResult<D
     .select()
     .single() as unknown as Promise<{ data: Database['public']['Tables']['salaries']['Row'] | null; error: { message: string } | null }>)
 
-  if (error) return { success: false, error: error.message }
+  if (error) return { success: false, error: mapError(error, 'salaries') }
   if (!created) return { success: false, error: 'Failed to create salary' }
   revalidatePath('/')
   revalidatePath('/salaries')
@@ -62,7 +62,7 @@ export async function updateSalaryAction(id: unknown, input: unknown): Promise<A
     .select()
     .single() as unknown as Promise<{ data: Database['public']['Tables']['salaries']['Row'] | null; error: { message: string } | null }>)
 
-  if (error) return { success: false, error: error.message }
+  if (error) return { success: false, error: mapError(error, 'salaries') }
   if (!updated) return { success: false, error: 'Failed to update salary' }
   revalidatePath('/')
   revalidatePath('/salaries')
@@ -85,7 +85,7 @@ export async function deleteSalaryAction(id: unknown): Promise<ActionResult<null
     .eq('id', parsedId.data)
     .eq('user_id', user.id) as unknown as Promise<{ error: { message: string } | null }>)
 
-  if (error) return { success: false, error: error.message }
+  if (error) return { success: false, error: mapError(error, 'salaries') }
   revalidatePath('/')
   revalidatePath('/salaries')
   return { success: true, data: null }
@@ -116,7 +116,7 @@ export async function createSalaryAllocationAction(input: unknown): Promise<Acti
     .select()
     .single() as unknown as Promise<{ data: Database['public']['Tables']['salary_allocations']['Row'] | null; error: { message: string } | null }>)
 
-  if (error) return { success: false, error: error.message }
+  if (error) return { success: false, error: mapError(error, 'salaries') }
   if (!created) return { success: false, error: 'Failed to create allocation' }
   revalidatePath('/')
   revalidatePath('/salaries')
@@ -151,7 +151,7 @@ export async function updateSalaryAllocationAction(id: unknown, input: unknown):
     .select()
     .single() as unknown as Promise<{ data: Database['public']['Tables']['salary_allocations']['Row'] | null; error: { message: string } | null }>)
 
-  if (updateError) return { success: false, error: updateError.message }
+  if (updateError) return { success: false, error: mapError(updateError, 'salaries') }
   if (!updated) return { success: false, error: 'Failed to update allocation' }
   revalidatePath('/')
   revalidatePath('/salaries')
@@ -182,7 +182,7 @@ export async function deleteSalaryAllocationAction(id: unknown): Promise<ActionR
     .delete()
     .eq('id', parsedId.data) as unknown as Promise<{ error: { message: string } | null }>)
 
-  if (error) return { success: false, error: error.message }
+  if (error) return { success: false, error: mapError(error, 'salaries') }
   revalidatePath('/')
   revalidatePath('/salaries')
   return { success: true, data: null }
@@ -235,13 +235,7 @@ export async function refreshSalariesAction(): Promise<ActionResult<{ salaries: 
     }
   } catch (err: unknown) {
     console.error('Salaries refresh fail:', err)
-    const errorMessage = err instanceof Error ? err.message : 'Server error refreshing salaries'
-    
-    // Check for specific error types
-    if (errorMessage.includes('connect') || errorMessage.includes('timeout') || errorMessage.includes('ENOTFOUND')) {
-      return { success: false, error: 'Unable to connect to database. Please check your internet connection and try again.' }
-    }
-    
+    const errorMessage = mapError(err, 'salaries', 'Server error refreshing salaries')
     return { success: false, error: errorMessage }
   }
 }
@@ -283,7 +277,7 @@ export async function getSalaryByIdAction(id: unknown): Promise<ActionResult<{ s
     }
   } catch (err: unknown) {
     console.error('Salary detail fetch fail:', err)
-    return { success: false, error: err instanceof Error ? err.message : 'Server error fetching salary' }
+    return { success: false, error: mapError(err, 'salaries', 'Server error fetching salary') }
   }
 }
 

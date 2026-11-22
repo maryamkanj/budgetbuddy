@@ -4,7 +4,7 @@ import { createServerSupabase } from '@/lib/db/server'
 import { Database } from '@/types/database'
 import { unstable_noStore as noStore } from 'next/cache'
 
-import { ActionResult } from '@/lib/actions/actionUtils'
+import { ActionResult, mapError } from '@/lib/actions/actionUtils'
 
 export async function getTransactionsAction(page: number = 0, pageSize: number = 50): Promise<ActionResult<{ data: Database['public']['Tables']['transactions']['Row'][] | null, hasMore: boolean }>> {
   noStore()
@@ -34,6 +34,6 @@ export async function getTransactionsAction(page: number = 0, pageSize: number =
     }
   } catch (err: unknown) {
     console.error('Transactions fetch fail:', err)
-    return { success: false, error: err instanceof Error ? err.message : 'Server error' }
+    return { success: false, error: mapError(err, 'transactionFetchActions', 'Server error') }
   }
 }

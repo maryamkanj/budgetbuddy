@@ -2,10 +2,18 @@
 
 import { createServerSupabase } from '@/lib/db/server'
 import { createClient } from '@supabase/supabase-js'
-import { parseOrError, profileUpdateSchema, passwordChangeSchema, deleteAccountSchema } from '@/lib/validation'
+import { parseOrError, profileUpdateSchema, passwordChangeSchema, deleteAccountSchema, signUpSchema, signInSchema } from '@/lib/validation'
 import { getSupabaseAdmin } from '@/lib/db/admin'
-import { ActionResult } from './actionUtils'
-import { AuthTokenResponse, AuthResponse } from '@supabase/supabase-js'
+import { ActionResult, mapError } from './actionUtils'
+import { rateLimit, AUTH_LIMITS } from '@/lib/rateLimit'
+import { headers } from 'next/headers'
+
+async function getClientIp(): Promise<string> {
+  const h = await headers()
+  return h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || 'unknown'
+}
+
+const RATE_LIMIT_ERROR = 'Too many attempts. Please try again later.'
 
 export async function changePasswordAction(rawOld: unknown, rawNew: unknown): Promise<ActionResult<null>> {
   const parsedPw = parseOrError(passwordChangeSchema, { oldPassword: rawOld, newPassword: rawNew })
@@ -20,6 +28,10 @@ export async function changePasswordAction(rawOld: unknown, rawNew: unknown): Pr
 
     if (userError || !user || !user.email) {
       return { success: false, error: 'Unauthorized: No active session found' }
+    }
+
+    if (!rateLimit(`changePassword:${user.id}`, AUTH_LIMITS.changePassword).ok) {
+      return { success: false, error: RATE_LIMIT_ERROR }
     }
 
     const verifyClient = createClient(
@@ -47,7 +59,7 @@ export async function changePasswordAction(rawOld: unknown, rawNew: unknown): Pr
     const { error: updateError } = await supabase.auth.updateUser({ password: newPassword })
 
     if (updateError) {
-      return { success: false, error: updateError.message }
+      return { success: false, error: mapError(updateError, 'changePassword', 'Could not update password. Please try again.') }
     }
 
     return { success: true, data: null }
@@ -68,14 +80,14 @@ export async function updateProfileAction(updates: unknown): Promise<ActionResul
     const { data: userData, error: userError } = await supabase.auth.getUser()
     const user = userData?.user
 
-    if (userError || !user) return { success: false, error: userError?.message || 'Not authenticated' }
+    if (userError || !user) return { success: false, error: 'Not authenticated' }
 
     const { error } = await supabase
       .from('users')
       .update(parsed.data)
       .eq('id', user.id)
 
-    if (error) return { success: false, error: error.message }
+    if (error) return { success: false, error: mapError(error, 'updateProfile', 'Could not update profile.') }
     return { success: true, data: null }
   } catch (err: unknown) {
     console.error('Profile update failed:', err)
@@ -93,6 +105,10 @@ export async function deleteAccountAction(rawPassword: unknown): Promise<ActionR
     const user = userData?.user
 
     if (userError || !user || !user.email) return { success: false, error: 'Not authenticated' }
+
+    if (!rateLimit(`deleteAccount:${user.id}`, AUTH_LIMITS.deleteAccount).ok) {
+      return { success: false, error: RATE_LIMIT_ERROR }
+    }
 
     const verifyClient = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -129,39 +145,56 @@ export async function deleteAccountAction(rawPassword: unknown): Promise<ActionR
   }
 }
 
-export async function signInAction(email: string, password: string): Promise<ActionResult<AuthTokenResponse['data']>> {
-  try {
-    const supabase = await createServerSupabase()
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    })
+export async function signInAction(email: unknown, password: unknown): Promise<ActionResult<{ user: { id: string; email: string | undefined } }>> {
+  const INVALID = 'Invalid email or password'
+  const parsed = signInSchema.safeParse({ email, password })
+  if (!parsed.success) return { success: false, error: INVALID }
 
-    if (error) return { success: false, error: error.message }
-    return { success: true, data }
+  try {
+    const ip = await getClientIp()
+    const limited =
+      !rateLimit(`signIn:${ip}:${parsed.data.email}`, AUTH_LIMITS.signIn).ok ||
+      !rateLimit(`signIn:ip:${ip}`, { limit: 20, windowMs: AUTH_LIMITS.signIn.windowMs }).ok
+    if (limited) return { success: false, error: RATE_LIMIT_ERROR }
+
+    const supabase = await createServerSupabase()
+    const { data, error } = await supabase.auth.signInWithPassword(parsed.data)
+
+    if (error || !data.user) {
+      if (error) console.error('[signIn]', error.message)
+      return { success: false, error: INVALID }
+    }
+    return { success: true, data: { user: { id: data.user.id, email: data.user.email } } }
   } catch (err: unknown) {
-    console.error('Sign in failed:', err)
-    return { success: false, error: 'Server error during sign in' }
+    return { success: false, error: mapError(err, 'signIn', 'Server error during sign in') }
   }
 }
 
-export async function signUpAction(email: string, password: string, name: string): Promise<ActionResult<AuthResponse['data']>> {
+export async function signUpAction(email: unknown, password: unknown, name: unknown): Promise<ActionResult<null>> {
+  const parsed = parseOrError(signUpSchema, { email, password, name })
+  if (!parsed.success) return parsed
+
   try {
+    const ip = await getClientIp()
+    if (!rateLimit(`signUp:${ip}`, AUTH_LIMITS.signUp).ok) {
+      return { success: false, error: RATE_LIMIT_ERROR }
+    }
+
     const supabase = await createServerSupabase()
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { name }
-      }
+    const { error } = await supabase.auth.signUp({
+      email: parsed.data.email,
+      password: parsed.data.password,
+      options: { data: { name: parsed.data.name } },
     })
 
-    if (error) return { success: false, error: error.message }
+    if (error) {
+      // Generic message: do not reveal whether the email is already registered.
+      return { success: false, error: mapError(error, 'signUp', 'Could not create account. Please check your details and try again.') }
+    }
 
-    return { success: true, data }
+    return { success: true, data: null }
   } catch (err: unknown) {
-    console.error('Sign up failed:', err)
-    return { success: false, error: 'Server error during sign up' }
+    return { success: false, error: mapError(err, 'signUp', 'Server error during sign up') }
   }
 }
 

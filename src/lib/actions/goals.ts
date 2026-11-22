@@ -4,7 +4,7 @@ import { createServerSupabase } from '@/lib/db/server'
 import { Database } from '@/types/database'
 import { PLAN_LIMITS } from '@/lib/config/plans'
 import { revalidatePath, unstable_noStore as noStore } from 'next/cache'
-import { getAuthenticatedUser, countAll, ActionResult } from '@/lib/actions/actionUtils'
+import { getAuthenticatedUser, countAll, ActionResult, mapError } from '@/lib/actions/actionUtils'
 import { parseOrError, uuidSchema, goalCreateSchema, goalUpdateSchema } from '@/lib/validation'
 
 export async function createGoalAction(input: unknown): Promise<ActionResult<Database['public']['Tables']['goals']['Row']>> {
@@ -33,7 +33,7 @@ export async function createGoalAction(input: unknown): Promise<ActionResult<Dat
     .select()
     .single()
 
-  if (error) return { success: false, error: error.message }
+  if (error) return { success: false, error: mapError(error, 'goals') }
   revalidatePath('/')
   revalidatePath('/goals')
   return { success: true, data: created }
@@ -58,7 +58,7 @@ export async function updateGoalAction(id: unknown, input: unknown): Promise<Act
     .select()
     .single()
 
-  if (error) return { success: false, error: error.message }
+  if (error) return { success: false, error: mapError(error, 'goals') }
   revalidatePath('/')
   revalidatePath('/goals')
   return { success: true, data: updated }
@@ -79,7 +79,7 @@ export async function deleteGoalAction(id: unknown): Promise<ActionResult<null>>
     .eq('id', parsedId.data)
     .eq('user_id', user.id)
 
-  if (error) return { success: false, error: error.message }
+  if (error) return { success: false, error: mapError(error, 'goals') }
   revalidatePath('/')
   revalidatePath('/goals')
   return { success: true, data: null }
@@ -102,7 +102,7 @@ export async function refreshGoalsAction(): Promise<ActionResult<Database['publi
     return { success: true, data: data || [] }
   } catch (err: unknown) {
     console.error('Goals refresh fail:', err)
-    return { success: false, error: err instanceof Error ? err.message : 'Server error refreshing goals' }
+    return { success: false, error: mapError(err, 'goals', 'Server error refreshing goals') }
   }
 }
 

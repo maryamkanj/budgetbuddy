@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useSupabaseAuth } from '@/providers/SupabaseAuthProvider';
 import { AuthForm } from '@/components/features/auth/authForm';
 import { LoadingPage } from '@/components/common/LoadingSpinner';
+import { getPostLoginRedirect } from '@/lib/utils/safeRedirect';
 
 export default function LoginPage() {
   const { user, loading } = useSupabaseAuth();
@@ -16,7 +17,7 @@ export default function LoginPage() {
   useEffect(() => {
     setMounted(true);
     if (user && !loading) {
-      router.push('/');
+      router.push(getPostLoginRedirect());
     }
   }, [user, loading, router]);
 

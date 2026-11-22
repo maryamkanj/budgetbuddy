@@ -5,6 +5,23 @@ export type ActionResult<T> =
   | { success: true; data: T }
   | { success: false; error: string }
 
+const PG_ERROR_MESSAGES: Record<string, string> = {
+  '23505': 'This item already exists',
+  '23503': 'This item is in use or references something that no longer exists',
+  '23514': 'The submitted values are not allowed',
+  '42501': 'You do not have permission to perform this action',
+}
+
+/**
+ * Logs the real error server-side and returns a generic, safe message for the client.
+ * Never return raw error.message to the client: it can leak schema/constraint/policy names.
+ */
+export function mapError(err: unknown, context: string, fallback = 'Something went wrong. Please try again.'): string {
+  console.error(`[${context}]`, err)
+  const code = typeof err === 'object' && err !== null && 'code' in err ? String((err as { code: unknown }).code) : ''
+  return PG_ERROR_MESSAGES[code] ?? fallback
+}
+
 export async function getAuthenticatedUser(supabase: Awaited<ReturnType<typeof createServerSupabase>>) {
   const { data: { user }, error } = await supabase.auth.getUser()
   if (error || !user) return { user: null, tier: null as SubscriptionTier | null }

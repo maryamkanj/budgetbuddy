@@ -19,7 +19,7 @@ export interface AppInitialData {
   systemConfig: Record<string, string>
 }
 
-import { ActionResult } from './actionUtils'
+import { ActionResult, mapError } from './actionUtils'
 
 export type FetchAllResult = ActionResult<AppInitialData>
 
@@ -99,7 +99,7 @@ export async function fetchAllDataAction(pageSize: number = 50): Promise<FetchAl
     }
   } catch (err: unknown) {
     console.error('App data fetch failure:', err)
-    return { success: false, error: err instanceof Error ? err.message : 'Server error fetching app data' }
+    return { success: false, error: mapError(err, 'dataActions', 'Server error fetching app data') }
   }
 }
 

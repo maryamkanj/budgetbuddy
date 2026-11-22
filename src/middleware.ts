@@ -1,4 +1,4 @@
-import { createServerClient, type CookieOptions } from '@supabase/ssr'
+import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function middleware(request: NextRequest) {
@@ -10,7 +10,6 @@ export async function middleware(request: NextRequest) {
         pathname.startsWith('/api') ||
         pathname.startsWith('/static') ||
         pathname.includes('/public/') ||
-        pathname.includes('.') ||
         pathname.match(/\.(css|js|json|png|jpg|jpeg|svg|ico|webp|woff|woff2)$/)
     ) {
         return NextResponse.next()
@@ -28,24 +27,15 @@ export async function middleware(request: NextRequest) {
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
         {
             cookies: {
-                get(name: string) {
-                    return request.cookies.get(name)?.value
+                getAll() {
+                    return request.cookies.getAll()
                 },
-                set(name: string, value: string, options: CookieOptions) {
-                    // Update request cookies for current handler
-                    request.cookies.set({ name, value, ...options })
-                    // Create new response to sync cookies to client
-                    response = NextResponse.next({
-                        request: { headers: request.headers },
-                    })
-                    response.cookies.set({ name, value, ...options })
-                },
-                remove(name: string, options: CookieOptions) {
-                    request.cookies.set({ name, value: '', ...options })
-                    response = NextResponse.next({
-                        request: { headers: request.headers },
-                    })
-                    response.cookies.set({ name, value: '', ...options })
+                setAll(cookiesToSet) {
+                    cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
+                    response = NextResponse.next({ request })
+                    cookiesToSet.forEach(({ name, value, options }) =>
+                        response.cookies.set(name, value, options)
+                    )
                 },
             },
         }
@@ -56,7 +46,7 @@ export async function middleware(request: NextRequest) {
     const authRoutes = ['/login', '/register']
     const publicRoutes = ['/privacy-policy']
 
-    const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route)) || pathname === '/'
+    const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route))
     const isAuthRoute = authRoutes.some(route => pathname.startsWith(route))
     const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route))
 
@@ -68,9 +58,7 @@ export async function middleware(request: NextRequest) {
     // Redirect to login if accessing a protected route without being authenticated
     if (!user && isProtectedRoute && !isAuthRoute && !isPublicRoute) {
         const loginUrl = new URL('/login', request.url)
-        if (pathname !== '/') {
-            loginUrl.searchParams.set('redirectTo', pathname)
-        }
+        loginUrl.searchParams.set('redirectTo', pathname + request.nextUrl.search)
         return NextResponse.redirect(loginUrl)
     }
 

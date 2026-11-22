@@ -10,17 +10,11 @@ import { toast } from 'sonner';
 import { Eye, EyeOff, Mail, Lock, User, Check, X } from 'lucide-react';
 import { useSupabaseAuth } from '@/providers/SupabaseAuthProvider';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
+import { checkPasswordRequirements, PASSWORD_MIN_LENGTH } from '@/lib/validation/auth';
+import { getPostLoginRedirect } from '@/lib/utils/safeRedirect';
 
 interface AuthFormProps {
   mode: 'login' | 'register';
-}
-
-interface PasswordRequirements {
-  minLength: boolean;
-  hasUppercase: boolean;
-  hasLowercase: boolean;
-  hasNumber: boolean;
-  hasSpecialChar: boolean;
 }
 
 export function AuthForm({ mode }: AuthFormProps) {
@@ -35,16 +29,6 @@ export function AuthForm({ mode }: AuthFormProps) {
     password: '',
     confirmPassword: ''
   });
-
-  const checkPasswordRequirements = (password: string): PasswordRequirements => {
-    return {
-      minLength: password.length >= 8,
-      hasUppercase: /[A-Z]/.test(password),
-      hasLowercase: /[a-z]/.test(password),
-      hasNumber: /[0-9]/.test(password),
-      hasSpecialChar: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password),
-    };
-  };
 
   const passwordRequirements = checkPasswordRequirements(formData.password);
   const allRequirementsMet = Object.values(passwordRequirements).every(Boolean);
@@ -77,7 +61,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           return;
         }
         toast.success('Account created successfully!');
-        router.push('/');
+        router.push(getPostLoginRedirect());
       } catch (error) {
         toast.error(error instanceof Error ? error.message : 'An error occurred. Please try again.');
         setIsLoading(false);
@@ -91,7 +75,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           return;
         }
         toast.success('Welcome back!');
-        router.push('/');
+        router.push(getPostLoginRedirect());
       } catch (error) {
         toast.error(error instanceof Error ? error.message : 'An error occurred. Please try again.');
         setIsLoading(false);
@@ -110,7 +94,7 @@ export function AuthForm({ mode }: AuthFormProps) {
   const toggleConfirmPasswordVisibility = () => setShowConfirmPassword(!showConfirmPassword);
 
   const remainingRequirements = [
-    { key: 'minLength', label: 'At least 8 characters', met: passwordRequirements.minLength },
+    { key: 'minLength', label: `At least ${PASSWORD_MIN_LENGTH} characters`, met: passwordRequirements.minLength },
     { key: 'hasUppercase', label: '1 uppercase letter (A-Z)', met: passwordRequirements.hasUppercase },
     { key: 'hasLowercase', label: '1 lowercase letter (a-z)', met: passwordRequirements.hasLowercase },
     { key: 'hasNumber', label: '1 number (0-9)', met: passwordRequirements.hasNumber },

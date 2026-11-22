@@ -11,10 +11,38 @@ export const profileUpdateSchema = z
   .partial()
   .strict()
 
+export const PASSWORD_MIN_LENGTH = 8
+
+export const checkPasswordRequirements = (password: string) => ({
+  minLength: password.length >= PASSWORD_MIN_LENGTH,
+  hasUppercase: /[A-Z]/.test(password),
+  hasLowercase: /[a-z]/.test(password),
+  hasNumber: /[0-9]/.test(password),
+  hasSpecialChar: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password),
+})
+
 export const newPasswordSchema = z
   .string({ message: 'Password is required' })
-  .min(8, 'Password must be at least 8 characters')
+  .min(PASSWORD_MIN_LENGTH, `Password must be at least ${PASSWORD_MIN_LENGTH} characters`)
   .max(128, 'Password is too long (max 128)')
+  .refine((pw) => Object.values(checkPasswordRequirements(pw)).every(Boolean), {
+    message: 'Password must include upper and lower case letters, a number and a special character',
+  })
+
+export const signUpSchema = z
+  .object({
+    email: z.string().trim().toLowerCase().email('Invalid email address').max(254),
+    password: newPasswordSchema,
+    name: z.string().trim().min(1, 'Name is required').max(100),
+  })
+  .strict()
+
+export const signInSchema = z
+  .object({
+    email: z.string().trim().toLowerCase().email().max(254),
+    password: z.string().min(1).max(128),
+  })
+  .strict()
 
 export const passwordChangeSchema = z
   .object({

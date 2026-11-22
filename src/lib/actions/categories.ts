@@ -1,7 +1,7 @@
 'use server'
 
 import { createServerSupabase } from '@/lib/db/server';
-import { ActionResult } from './actionUtils';
+import { ActionResult, mapError } from './actionUtils';
 import { parseOrError, uuidSchema, customCategorySchema } from '@/lib/validation';
 import {
   CustomCategory,
@@ -75,7 +75,7 @@ export async function addCustomCategory(
       return { success: true, data: existing as CustomCategory };
     }
     console.error('Error adding custom category:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: mapError(error, 'categories') };
   }
 
   if (!data) return { success: false, error: 'Failed to create category' };
@@ -118,7 +118,7 @@ export async function deleteCustomCategory(rawId: unknown): Promise<ActionResult
 
   if (error) {
     console.error('Error deleting custom category:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: mapError(error, 'categories') };
   }
 
   return { success: true, data: null };
