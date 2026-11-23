@@ -3,6 +3,7 @@
 import { createServerSupabase } from '@/lib/db/server'
 import { unstable_noStore as noStore } from 'next/cache'
 
+import { monthStartUTC } from '@/lib/utils/date'
 import { ActionResult } from '@/lib/actions/actionUtils'
 
 export async function getUsageStatsAction(): Promise<ActionResult<{ transactions: number, goals: number, salaries: number, teamMembers: number }>> {
@@ -12,8 +13,7 @@ export async function getUsageStatsAction(): Promise<ActionResult<{ transactions
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return { success: false, error: 'Not authenticated' }
 
-    const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+    const startOfMonth = monthStartUTC();
 
     const [tCount, gCount, sCount] = await Promise.all([
       supabase.from('transactions')

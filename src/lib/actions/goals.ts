@@ -2,9 +2,8 @@
 
 import { createServerSupabase } from '@/lib/db/server'
 import { Database } from '@/types/database'
-import { PLAN_LIMITS } from '@/lib/config/plans'
 import { revalidatePath, unstable_noStore as noStore } from 'next/cache'
-import { getAuthenticatedUser, countAll, ActionResult, mapError } from '@/lib/actions/actionUtils'
+import { getAuthenticatedUser, enforcePlanLimit, ActionResult, mapError } from '@/lib/actions/actionUtils'
 import { parseOrError, uuidSchema, goalCreateSchema, goalUpdateSchema } from '@/lib/validation'
 
 export async function createGoalAction(input: unknown): Promise<ActionResult<Database['public']['Tables']['goals']['Row']>> {
@@ -16,15 +15,8 @@ export async function createGoalAction(input: unknown): Promise<ActionResult<Dat
 
   if (!user || !tier) return { success: false, error: 'Not authenticated' }
 
-  const limit = PLAN_LIMITS[tier].goals
-  const used = await countAll(supabase, 'goals', user.id)
-
-  if (used >= limit) {
-    return {
-      success: false,
-      error: `You have reached the ${tier} plan limit of ${limit} goals. Please upgrade your plan.`
-    }
-  }
+  const limitError = await enforcePlanLimit(supabase, user.id, tier, 'goals')
+  if (limitError) return limitError
 
   const client = supabase
   const { data: created, error } = await client

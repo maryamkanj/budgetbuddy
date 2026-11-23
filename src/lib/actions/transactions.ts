@@ -2,29 +2,9 @@
 
 import { createServerSupabase } from '@/lib/db/server'
 import { Database } from '@/types/database'
-import { PLAN_LIMITS } from '@/lib/config/plans'
 import { revalidatePath, unstable_noStore as noStore } from 'next/cache'
-import { getAuthenticatedUser, ActionResult, mapError } from '@/lib/actions/actionUtils'
+import { getAuthenticatedUser, enforcePlanLimit, ActionResult, mapError } from '@/lib/actions/actionUtils'
 import { parseOrError, uuidSchema, transactionCreateSchema, transactionUpdateSchema } from '@/lib/validation'
-
-async function countCurrentMonth(
-  supabase: Awaited<ReturnType<typeof createServerSupabase>>,
-  table: 'transactions',
-  userId: string
-): Promise<number> {
-  const start = new Date()
-  start.setDate(1)
-  start.setHours(0, 0, 0, 0)
-
-  const client = supabase
-  const { count } = await client
-    .from(table)
-    .select('id', { count: 'exact', head: true })
-    .eq('user_id', userId)
-    .gte('date', start.toISOString().split('T')[0])
-
-  return count ?? 0
-}
 
 export async function createTransactionAction(input: unknown): Promise<ActionResult<Database['public']['Tables']['transactions']['Row']>> {
   noStore()
@@ -35,15 +15,8 @@ export async function createTransactionAction(input: unknown): Promise<ActionRes
 
   if (!user || !tier) return { success: false, error: 'Not authenticated' }
 
-  const limit = PLAN_LIMITS[tier].transactions
-  const used = await countCurrentMonth(supabase, 'transactions', user.id)
-
-  if (used >= limit) {
-    return {
-      success: false,
-      error: `You have reached the ${tier} plan limit of ${limit} transactions per month. Please upgrade your plan.`
-    }
-  }
+  const limitError = await enforcePlanLimit(supabase, user.id, tier, 'transactions')
+  if (limitError) return limitError
 
   const client = supabase
   const { data: created, error } = await client

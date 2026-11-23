@@ -2,9 +2,8 @@
 
 import { createServerSupabase } from '@/lib/db/server';
 import { Database } from '@/types/database'
-import { PLAN_LIMITS } from '@/lib/config/plans'
 import { revalidatePath, unstable_noStore as noStore } from 'next/cache'
-import { getAuthenticatedUser, countAll, ActionResult, mapError } from '@/lib/actions/actionUtils'
+import { getAuthenticatedUser, enforcePlanLimit, ActionResult, mapError } from '@/lib/actions/actionUtils'
 import {
   parseOrError, uuidSchema, salaryCreateSchema, salaryUpdateSchema,
   allocationCreateSchema, allocationUpdateSchema
@@ -19,15 +18,8 @@ export async function createSalaryAction(input: unknown): Promise<ActionResult<D
 
   if (!user || !tier) return { success: false, error: 'Not authenticated' }
 
-  const limit = PLAN_LIMITS[tier].salaries
-  const used = await countAll(supabase, 'salaries', user.id)
-
-  if (used >= limit) {
-    return {
-      success: false,
-      error: `You have reached the ${tier} plan limit of ${limit} salaries. Please upgrade your plan.`
-    }
-  }
+  const limitError = await enforcePlanLimit(supabase, user.id, tier, 'salaries')
+  if (limitError) return limitError
 
   const client = supabase
   const { data: created, error } = await (client
