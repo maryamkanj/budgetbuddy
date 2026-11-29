@@ -36,9 +36,11 @@ import { useSubscription, useUsageLimits } from '@/providers/SubscriptionProvide
 import { TransactionUsageMeter, GoalUsageMeter, SalaryUsageMeter } from '@/components/features/saas/UsageMeter';
 import { Database } from '@/types/database';
 import { DeleteAccountDialog } from '@/components/features/settings/DeleteAccountDialog';
+import { CategoriesCard } from '@/components/features/settings/CategoriesCard';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { LoadingPage } from '@/components/common/LoadingSpinner';
+import { categoryLabel } from '@/lib/utils/category';
 
 type UserProfile = Database['public']['Tables']['users']['Row'];
 type Transaction = Database['public']['Tables']['transactions']['Row'];
@@ -171,7 +173,7 @@ export default function SettingsPage() {
       csv += "TRANSACTIONS\n";
       csv += "Date,Type,Category,Amount,Note\n";
       transactions.forEach((t: Transaction) => {
-        csv += `${esc(t.date)},${esc(t.type)},${esc(t.category)},${t.amount},${esc(t.note)}\n`;
+        csv += `${esc(t.date)},${esc(t.type)},${esc(categoryLabel(t))},${t.amount},${esc(t.note)}\n`;
       });
       csv += "\n";
     }
@@ -425,6 +427,7 @@ export default function SettingsPage() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-8">
+                  <CategoriesCard />
                   <div className="p-5 rounded-2xl bg-white/5 border border-white/5">
                     <p className="font-display font-bold text-foreground mb-1.5">Export Your Data</p>
                     <p className="text-xs sm:text-sm text-muted-foreground mb-5">

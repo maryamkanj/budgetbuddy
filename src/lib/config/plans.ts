@@ -85,3 +85,8 @@ export const PLAN_LIMITS = Object.entries(SUBSCRIPTION_PLANS).reduce((acc, [key,
   acc[key as SubscriptionTier] = plan.limits;
   return acc;
 }, {} as Record<SubscriptionTier, SubscriptionLimits>);
+
+/** Custom categories are a paid feature (Pro and Business). Used by both the UI and the server action. */
+export function canUseCustomCategories(tier: SubscriptionTier): boolean {
+  return tier !== 'Free';
+}

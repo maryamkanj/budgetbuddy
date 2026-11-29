@@ -3,17 +3,21 @@
 import { createContext, useContext, useState, useCallback, ReactNode, useEffect, useMemo } from 'react';
 import { useSupabaseAuth } from './SupabaseAuthProvider'
 import {
-    getCustomCategories,
-    addCustomCategory as apiAddCustomCategory,
-    deleteCustomCategory as apiDeleteCustomCategory
+    getCategories,
+    addCategory as apiAddCategory,
+    deleteCategory as apiDeleteCategory
 } from '@/lib/actions/categories'
-import { CustomCategory } from '@/lib/actions/categoryConstants'
+import { Category, CategoryKind } from '@/lib/actions/categoryConstants'
+import { categoryNameMap, sortCategories } from '@/lib/utils/category'
 
 interface CategoryContextType {
-    customCategories: CustomCategory[]
-    refreshCustomCategories: () => Promise<void>
-    addCustomCategory: (name: string, type?: 'expense' | 'saving' | 'allocation') => Promise<CustomCategory>
-    deleteCustomCategory: (id: string) => Promise<void>
+    /** System defaults + the user's own categories */
+    categories: Category[]
+    /** id -> name, for labelling transactions */
+    categoryNames: Map<string, string>
+    refreshCategories: () => Promise<void>
+    addCategory: (name: string, kind?: CategoryKind) => Promise<Category>
+    deleteCategory: (id: string) => Promise<void>
 }
 
 const CategoryContext = createContext<CategoryContextType | undefined>(undefined)
@@ -23,83 +27,61 @@ export function CategoryProvider({
     initialCategories = []
 }: {
     children: ReactNode,
-    initialCategories?: CustomCategory[]
+    initialCategories?: Category[]
 }) {
     const { userProfile, loading: authLoading } = useSupabaseAuth()
-    const [customCategories, setCustomCategories] = useState<CustomCategory[]>(initialCategories)
+    const [categories, setCategories] = useState<Category[]>(initialCategories)
 
-    const refreshCustomCategories = useCallback(async () => {
+    const refreshCategories = useCallback(async () => {
         if (!userProfile) return
         try {
-            const cc = await getCustomCategories()
-            setCustomCategories(cc)
+            setCategories(await getCategories())
         } catch (err) {
-            console.error('Error refreshing custom categories:', err)
+            console.error('Error refreshing categories:', err)
         }
     }, [userProfile])
 
-    // Simplified useEffect - no automatic fetching
+    const isEmpty = categories.length === 0
+
     useEffect(() => {
         if (!userProfile && !authLoading) {
-            setCustomCategories([])
+            setCategories([])
+        } else if (userProfile && isEmpty) {
+            // System defaults always exist, so an empty list means "not loaded yet"
+            // (e.g. signed in without a full server render)
+            void refreshCategories()
         }
-    }, [userProfile, authLoading])
+    }, [userProfile, authLoading, isEmpty, refreshCategories])
 
-    const addCustomCategory = useCallback(async (name: string, type: 'expense' | 'saving' | 'allocation' = 'allocation') => {
+    const addCategory = useCallback(async (name: string, kind: CategoryKind = 'allocation') => {
         if (!userProfile) throw new Error('User not authenticated')
 
-        const tempId = 'temp-' + Date.now()
-        const optimisticCategory: CustomCategory = {
-            id: tempId,
-            name,
-            type,
-            user_id: userProfile.id,
-            created_at: new Date().toISOString()
-        }
+        const result = await apiAddCategory(name, kind)
+        if (!result.success) throw new Error(result.error)
 
-        setCustomCategories(prev => [optimisticCategory, ...prev])
-
-        try {
-            const result = await apiAddCustomCategory(name, type)
-            if (!result.success) {
-                setCustomCategories(prev => prev.filter(c => c.id !== tempId))
-                throw new Error(result.error)
-            }
-
-            setCustomCategories(prev => prev.map(c => c.id === tempId ? result.data : c))
-            return result.data
-        } catch (err) {
-            setCustomCategories(prev => prev.filter(c => c.id !== tempId))
-            console.error('Error adding custom category:', err)
-            throw err
-        }
+        setCategories(prev =>
+            prev.some(c => c.id === result.data.id) ? prev : sortCategories([...prev, result.data])
+        )
+        return result.data
     }, [userProfile]);
 
-    const deleteCustomCategory = useCallback(async (id: string) => {
+    const deleteCategory = useCallback(async (id: string) => {
         if (!userProfile) throw new Error('User not authenticated')
 
-        const originalCategories = [...customCategories]
-        setCustomCategories(prev => prev.filter(c => c.id !== id))
+        const result = await apiDeleteCategory(id)
+        if (!result.success) throw new Error(result.error)
+        setCategories(prev => prev.filter(c => c.id !== id))
+    }, [userProfile]);
 
-        try {
-            const result = await apiDeleteCustomCategory(id)
-            if (!result.success) {
-                setCustomCategories(originalCategories)
-                throw new Error(result.error)
-            }
-        } catch (err) {
-            setCustomCategories(originalCategories)
-            console.error('Error deleting custom category:', err)
-            throw err
-        }
-    }, [userProfile, customCategories]);
+    const categoryNames = useMemo(() => categoryNameMap(categories), [categories])
 
     const value = useMemo(() => ({
-        customCategories,
-        refreshCustomCategories,
-        addCustomCategory,
-        deleteCustomCategory,
-    }), [customCategories, refreshCustomCategories, addCustomCategory, deleteCustomCategory]);
+        categories,
+        categoryNames,
+        refreshCategories,
+        addCategory,
+        deleteCategory,
+    }), [categories, categoryNames, refreshCategories, addCategory, deleteCategory]);
 
     return (
         <CategoryContext.Provider value={value}>

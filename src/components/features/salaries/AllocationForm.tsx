@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { formatCurrency } from '@/lib/utils/financial';
 import { useCategories } from '@/providers/CategoryProvider';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,6 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { DEFAULT_ALLOCATION_CATEGORIES } from '@/lib/actions/categoryConstants';
 import { useFeatureAccess } from '@/providers/SubscriptionProvider';
 import Link from 'next/link';
 import { Database } from '@/types/database';
@@ -43,17 +42,13 @@ export function AllocationForm({
     percentage: '',
   });
 
-  const { customCategories, addCustomCategory } = useCategories();
+  const { categories: allCategories, addCategory } = useCategories();
 
-  const [categories, setCategories] = useState<string[]>([]);
-
-  useEffect(() => {
-    const customNames = customCategories
-      .filter(cat => cat.type === 'allocation')
-      .map(cat => cat.name);
-
-    setCategories([...new Set([...DEFAULT_ALLOCATION_CATEGORIES, ...customNames])]);
-  }, [customCategories]);
+  // Allocations still store the category name (moves to category_id in step 13)
+  const categories = useMemo(
+    () => [...new Set(allCategories.filter(cat => cat.kind === 'allocation').map(cat => cat.name))],
+    [allCategories]
+  );
 
   const totalAllocated = sumMoney(allocations.map(alloc => alloc.percentage));
   const remainingPercentage = Math.max(0, sumMoney([100, -totalAllocated, toNumber(currentPercentage)]));
@@ -104,7 +99,7 @@ export function AllocationForm({
       }
 
       try {
-        const result = await addCustomCategory(customCategory.trim(), 'allocation');
+        const result = await addCategory(customCategory.trim(), 'allocation');
         finalCategory = result.name;
       } catch (error) {
         console.error('Error saving custom category:', error);

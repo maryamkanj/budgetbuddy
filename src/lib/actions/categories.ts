@@ -1,125 +1,144 @@
 'use server'
 
 import { createServerSupabase } from '@/lib/db/server';
-import { ActionResult, mapError } from './actionUtils';
-import { parseOrError, uuidSchema, customCategorySchema } from '@/lib/validation';
-import {
-  CustomCategory,
-  DEFAULT_ALLOCATION_CATEGORIES,
-  DEFAULT_EXPENSE_CATEGORIES,
-  DEFAULT_SAVING_CATEGORIES
-} from './categoryConstants';
+import { revalidatePath } from 'next/cache';
+import { ActionResult, getAuthenticatedUser, mapError } from './actionUtils';
+import { parseOrError, uuidSchema, customCategorySchema, customCategoryTypeSchema } from '@/lib/validation';
+import { canUseCustomCategories } from '@/lib/config/plans';
+import { sortCategories } from '@/lib/utils/category';
+import { Category, CategoryKind } from './categoryConstants';
 
-export async function getCustomCategories(type?: 'expense' | 'saving' | 'allocation'): Promise<CustomCategory[]> {
+/** System defaults plus the current user's own categories (RLS returns exactly those). */
+export async function getCategories(rawKind?: unknown): Promise<Category[]> {
   const supabase = await createServerSupabase();
   const { data: { user } } = await supabase.auth.getUser();
-
   if (!user) return [];
 
-  const client = supabase;
-  let query = client
-    .from('custom_categories')
-    .select('*')
-    .eq('user_id', user.id);
-
-  if (type) {
-    query = query.eq('type', type);
+  let query = supabase.from('categories').select('*');
+  if (rawKind !== undefined) {
+    const kind = customCategoryTypeSchema.safeParse(rawKind);
+    if (!kind.success) return [];
+    query = query.eq('kind', kind.data);
   }
 
   const { data, error } = await query;
-
   if (error) {
-    console.error('Error fetching custom categories:', error);
+    mapError(error, 'categories:get');
     return [];
   }
-
-  return (data as CustomCategory[]) || [];
+  return sortCategories((data as Category[]) ?? []);
 }
 
-export async function addCustomCategory(
+async function findByName(
+  supabase: Awaited<ReturnType<typeof createServerSupabase>>,
+  name: string,
+  kind: CategoryKind
+): Promise<Category | null> {
+  const { data } = await supabase.from('categories').select('*').eq('kind', kind);
+  const lower = name.toLowerCase();
+  const matches = ((data as Category[]) ?? []).filter(c => c.name.toLowerCase() === lower);
+  // System default wins over a user category with the same name
+  return matches.find(c => c.user_id === null) ?? matches[0] ?? null;
+}
+
+export async function addCategory(
   rawName: unknown,
   rawType: unknown = 'allocation'
-): Promise<ActionResult<CustomCategory>> {
+): Promise<ActionResult<Category>> {
   const parsed = parseOrError(customCategorySchema, { name: rawName, type: rawType });
   if (!parsed.success) return parsed;
-  const { name, type } = parsed.data;
+  const { name, type: kind } = parsed.data;
 
   const supabase = await createServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { user, tier } = await getAuthenticatedUser(supabase);
+  if (!user || !tier) return { success: false, error: 'Not authenticated' };
 
-  if (!user) return { success: false, error: 'Not authenticated' };
+  // Reuse an existing category (system or own) with the same name instead of duplicating
+  const existing = await findByName(supabase, name, kind);
+  if (existing) return { success: true, data: existing };
 
-  const client = supabase;
+  if (!canUseCustomCategories(tier)) {
+    return { success: false, error: 'Custom categories are available on the Pro plan.' };
+  }
 
-  const { data, error } = await client
-    .from('custom_categories')
-    .insert({
-      name,
-      type,
-      user_id: user.id
-    })
+  const { data, error } = await supabase
+    .from('categories')
+    .insert({ name, kind, user_id: user.id })
     .select()
     .single();
 
   if (error) {
     if (error.code === '23505') {
-      const { data: existing } = await client
-        .from('custom_categories')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('name', name)
-        .eq('type', type)
-        .single();
-
-      if (!existing) return { success: false, error: 'Duplicate found but could not be retrieved' };
-      return { success: true, data: existing as CustomCategory };
+      const dup = await findByName(supabase, name, kind);
+      if (dup) return { success: true, data: dup };
     }
-    console.error('Error adding custom category:', error);
-    return { success: false, error: mapError(error, 'categories') };
+    return { success: false, error: mapError(error, 'categories:add') };
   }
 
-  if (!data) return { success: false, error: 'Failed to create category' };
-  return { success: true, data: data as CustomCategory };
+  revalidatePath('/settings');
+  return { success: true, data: data as Category };
 }
 
-export async function getCombinedCategories(type: 'expense' | 'saving' | 'allocation' = 'allocation'): Promise<string[]> {
-  let defaultCategories: string[] = [];
-
-  if (type === 'allocation') {
-    defaultCategories = [...DEFAULT_ALLOCATION_CATEGORIES];
-  } else if (type === 'expense') {
-    defaultCategories = [...DEFAULT_EXPENSE_CATEGORIES];
-  } else if (type === 'saving') {
-    defaultCategories = [...DEFAULT_SAVING_CATEGORIES];
-  }
-
-  const customCategories = await getCustomCategories(type);
-  const customNames = customCategories.map(cat => cat.name);
-
-  return [...new Set([...defaultCategories, ...customNames])];
-}
-
-export async function deleteCustomCategory(rawId: unknown): Promise<ActionResult<null>> {
+/** Deletes one of the user's own categories. Blocked while any transaction or allocation uses it. */
+export async function deleteCategory(rawId: unknown): Promise<ActionResult<null>> {
   const parsedId = parseOrError(uuidSchema, rawId);
   if (!parsedId.success) return parsedId;
   const id = parsedId.data;
 
   const supabase = await createServerSupabase();
   const { data: { user } } = await supabase.auth.getUser();
-
   if (!user) return { success: false, error: 'Not authenticated' };
 
-  const client = supabase;
-  const { error } = await client
-    .from('custom_categories')
+  const { data: category, error: fetchError } = await supabase
+    .from('categories')
+    .select('*')
+    .eq('id', id)
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  if (fetchError) return { success: false, error: mapError(fetchError, 'categories:delete') };
+  if (!category) return { success: false, error: 'Category not found' };
+
+  let inUse = 0;
+  if (category.kind === 'allocation') {
+    // Allocations still store the category name as text (moves to an id in step 13)
+    const { count, error } = await supabase
+      .from('salary_allocations')
+      .select('id, salaries!inner(user_id)', { count: 'exact', head: true })
+      .eq('salaries.user_id', user.id)
+      .ilike('category', category.name.replace(/[\\%_]/g, '\\$&'));
+    if (error) return { success: false, error: mapError(error, 'categories:delete') };
+    inUse = count ?? 0;
+  } else {
+    const { count, error } = await supabase
+      .from('transactions')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .eq('category_id', id);
+    if (error) return { success: false, error: mapError(error, 'categories:delete') };
+    inUse = count ?? 0;
+  }
+
+  if (inUse > 0) {
+    const what = category.kind === 'allocation' ? 'allocation' : 'transaction';
+    return {
+      success: false,
+      error: `"${category.name}" is used by ${inUse} ${what}${inUse === 1 ? '' : 's'}. Move or delete them first.`,
+    };
+  }
+
+  const { error } = await supabase
+    .from('categories')
     .delete()
     .eq('id', id)
     .eq('user_id', user.id);
 
   if (error) {
-    console.error('Error deleting custom category:', error);
-    return { success: false, error: mapError(error, 'categories') };
+    // 23503: a transaction was added with this category in the meantime (FK backstop)
+    if (error.code === '23503') return { success: false, error: 'This category is in use and cannot be deleted.' };
+    return { success: false, error: mapError(error, 'categories:delete') };
   }
 
+  revalidatePath('/settings');
   return { success: true, data: null };
 }

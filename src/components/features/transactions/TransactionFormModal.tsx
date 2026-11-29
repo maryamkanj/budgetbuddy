@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -10,7 +10,8 @@ import { X, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useFeatureAccess } from '@/providers/SubscriptionProvider';
 import Link from 'next/link';
-import { CustomCategory, DEFAULT_EXPENSE_CATEGORIES, DEFAULT_SAVING_CATEGORIES, DB_TRANSACTION_CATEGORIES } from '@/lib/actions/categoryConstants';
+import { Category, CategoryKind } from '@/lib/actions/categoryConstants';
+import { kindForType } from '@/lib/utils/category';
 import { Database } from '@/types/database';
 import { amountStringSchema, currencySchema, isoDateSchema, transactionNoteSchema, userCategorySchema } from '@/lib/validation';
 import {
@@ -27,7 +28,7 @@ const transactionSchema = z.object({
   currency: currencySchema,
   amount: amountStringSchema({ message: 'Amount must be a positive number (max 1,000,000,000, 2 decimals)' }),
   date: isoDateSchema,
-  category: userCategorySchema,
+  category_id: z.string(), // checked in onFormSubmit (empty is valid while typing a new category)
   note: transactionNoteSchema.optional(),
   customCategoryName: userCategorySchema.or(z.literal('')).optional(),
 });
@@ -37,10 +38,16 @@ type TransactionFormValues = z.infer<typeof transactionSchema>;
 interface TransactionFormModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: Omit<Transaction, 'id' | 'user_id' | 'created_at' | 'updated_at'>) => Promise<void>;
+  onSubmit: (data: TransactionInput) => Promise<void>;
   editingTransaction: Transaction | null;
-  customCategories: CustomCategory[];
-  addCustomCategory: (name: string, type: 'expense' | 'saving' | 'allocation') => Promise<CustomCategory>;
+  categories: Category[];
+  addCategory: (name: string, kind: CategoryKind) => Promise<Category>;
+}
+
+export type TransactionInput = Pick<Transaction, 'category_id' | 'amount' | 'currency' | 'type' | 'note' | 'date'>;
+
+function firstOfKind(categories: Category[], kind: CategoryKind): string {
+  return categories.find(c => c.kind === kind)?.id ?? '';
 }
 
 export function TransactionFormModal({
@@ -48,8 +55,8 @@ export function TransactionFormModal({
   onClose,
   onSubmit,
   editingTransaction,
-  customCategories,
-  addCustomCategory,
+  categories,
+  addCategory,
 }: TransactionFormModalProps) {
   const { hasCustomCategories } = useFeatureAccess();
   const [showCustomCategory, setShowCustomCategory] = useState(false);
@@ -69,29 +76,27 @@ export function TransactionFormModal({
       currency: 'USD',
       amount: '',
       date: new Date().toISOString().split('T')[0],
-      category: DEFAULT_EXPENSE_CATEGORIES[0],
+      category_id: firstOfKind(categories, 'expense'),
       note: '',
       customCategoryName: '',
     },
   });
 
   const watchType = watch('type');
-  const watchCategory = watch('category');
+  const watchCategory = watch('category_id');
+  const kind = kindForType(watchType);
+  const options = useMemo(() => categories.filter(c => c.kind === kind), [categories, kind]);
 
   useEffect(() => {
     if (!isOpen) return;
 
     if (editingTransaction) {
-      const categoryToSet = (editingTransaction.category === 'Other' && editingTransaction.user_category)
-        ? editingTransaction.user_category
-        : editingTransaction.category;
-
       reset({
         type: editingTransaction.type as 'Spending' | 'Saving',
         currency: editingTransaction.currency as 'USD' | 'LBP',
         amount: editingTransaction.amount.toString(),
         date: editingTransaction.date,
-        category: categoryToSet,
+        category_id: editingTransaction.category_id,
         note: editingTransaction.note || '',
         customCategoryName: '',
       });
@@ -102,29 +107,28 @@ export function TransactionFormModal({
         currency: 'USD',
         amount: '',
         date: new Date().toISOString().split('T')[0],
-        category: DEFAULT_EXPENSE_CATEGORIES[0],
+        category_id: firstOfKind(categories, 'expense'),
         note: '',
         customCategoryName: '',
       });
       setShowCustomCategory(false);
     }
+    // categories is read once on open; later list changes must not reset the form
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editingTransaction, isOpen, reset]);
 
-  // Adjust category when type changes
+  // Keep the selected category valid for the current type (expense vs saving)
   useEffect(() => {
-    if (!isOpen || editingTransaction) return;
-
-    const currentList = watchType === 'Spending' ? DEFAULT_EXPENSE_CATEGORIES : DEFAULT_SAVING_CATEGORIES;
-    if (!currentList.includes(watchCategory) && !showCustomCategory) {
-      setValue('category', currentList[0]);
+    if (!isOpen || showCustomCategory) return;
+    if (!options.some(c => c.id === watchCategory)) {
+      setValue('category_id', options[0]?.id ?? '');
     }
-  }, [watchType, isOpen, editingTransaction, watchCategory, showCustomCategory, setValue]);
+  }, [options, isOpen, watchCategory, showCustomCategory, setValue]);
 
   const onFormSubmit = async (values: TransactionFormValues) => {
     setIsSubmitting(true);
     try {
-      let finalCategory = showCustomCategory ? values.customCategoryName?.trim() : values.category;
-      let userCategory: string | null = null;
+      let categoryId = values.category_id;
 
       if (showCustomCategory && values.customCategoryName?.trim()) {
         if (!hasCustomCategories) {
@@ -138,24 +142,22 @@ export function TransactionFormModal({
           return;
         }
 
-        const type = values.type === 'Spending' ? 'expense' : 'saving';
-        const result = await addCustomCategory(values.customCategoryName.trim(), type);
-
-        finalCategory = 'Other';
-        userCategory = result.name;
-      } else {
-        const isSupportedByEnum = DB_TRANSACTION_CATEGORIES.includes(values.category as typeof DB_TRANSACTION_CATEGORIES[number]);
-        if (!isSupportedByEnum) {
-          userCategory = values.category;
-          finalCategory = 'Other';
+        try {
+          const created = await addCategory(values.customCategoryName.trim(), kindForType(values.type));
+          categoryId = created.id;
+        } catch (err) {
+          toast.error(err instanceof Error ? err.message : 'Failed to create category');
+          return;
         }
       }
 
-      if (!finalCategory) throw new Error("Category is required");
+      if (!categoryId) {
+        toast.error('Please select a category');
+        return;
+      }
 
-      const transactionData = {
-        category: finalCategory as Transaction['category'],
-        user_category: userCategory,
+      const transactionData: TransactionInput = {
+        category_id: categoryId,
         amount: parseFloat(values.amount),
         currency: values.currency,
         type: values.type,
@@ -273,22 +275,15 @@ export function TransactionFormModal({
             ) : (
               <Select
                 value={watchCategory}
-                onValueChange={(value) => setValue('category', value)}
+                onValueChange={(value) => setValue('category_id', value, { shouldValidate: true })}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
-                  {(watchType === 'Spending' ? DEFAULT_EXPENSE_CATEGORIES : DEFAULT_SAVING_CATEGORIES).map(cat => (
-                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                  {options.map(cat => (
+                    <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
                   ))}
-
-                  {customCategories
-                    .filter(cat => cat.type === (watchType === 'Spending' ? 'expense' : 'saving'))
-                    .map(cat => (
-                      <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>
-                    ))
-                  }
 
                   <div className="border-t border-white/10 mt-2 pt-2">
                     <Button
@@ -318,7 +313,7 @@ export function TransactionFormModal({
                 </SelectContent>
               </Select>
             )}
-            {errors.category && <p className="text-xs text-destructive">{errors.category.message}</p>}
+            {errors.category_id && !showCustomCategory && <p className="text-xs text-destructive">{errors.category_id.message}</p>}
           </div>
 
           <div className="space-y-2">

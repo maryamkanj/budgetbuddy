@@ -7,6 +7,8 @@ import { Currency } from '@/lib/utils/money';
 import { summarizeTotals } from '@/lib/utils/aggregates';
 import { useExchangeRate } from '@/hooks/useExchangeRate';
 import { useSupabaseAuth } from '@/providers/SupabaseAuthProvider';
+import { useCategories } from '@/providers/CategoryProvider';
+import { categoryLabel } from '@/lib/utils/category';
 import type { TransactionCursor, TransactionsOverview } from '@/lib/actions/transactionFetchActions';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -56,6 +58,7 @@ export function TransactionsList({
   const { openEditModal, openDeleteModal } = useTransactionsPage();
   const rate = useExchangeRate();
   const { userProfile } = useSupabaseAuth();
+  const { categoryNames } = useCategories();
   const currency: Currency = userProfile?.currency || 'USD';
 
   const [filter, setFilter] = useState<'all' | 'Spending' | 'Saving'>('all');
@@ -66,11 +69,10 @@ export function TransactionsList({
       const matchesFilter = filter === 'all' || transaction.type === filter;
       const matchesSearch = searchTerm === '' ||
         transaction.note?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        transaction.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (transaction.user_category?.toLowerCase().includes(searchTerm.toLowerCase()) || false);
+        categoryLabel(transaction, categoryNames).toLowerCase().includes(searchTerm.toLowerCase());
       return matchesFilter && matchesSearch;
     });
-  }, [transactions, filter, searchTerm]);
+  }, [transactions, filter, searchTerm, categoryNames]);
 
   const groupedTransactions = useMemo(() => {
     const groups: { [key: string]: Transaction[] } = {};
@@ -213,7 +215,7 @@ export function TransactionsList({
                       </div>
                       <div className="min-w-0 flex-1 space-y-1">
                         <p className="font-bold text-lg sm:text-xl text-foreground truncate tracking-tight">
-                          {transaction.category === 'Other' ? (transaction.user_category || 'Other') : transaction.category}
+                          {categoryLabel(transaction, categoryNames)}
                         </p>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
                           <Badge variant="outline" className={`h-5 text-[10px] uppercase tracking-widest px-2 font-bold whitespace-nowrap ${transaction.type === 'Spending' ? 'bg-destructive/10 text-destructive border-none' : 'bg-brand-success/10 text-brand-success border-none'
@@ -245,6 +247,7 @@ export function TransactionsList({
                       <div className="flex gap-2">
                         <button
                           onClick={() => openEditModal(transaction)}
+                          aria-label="Edit transaction"
                           disabled={transaction.id.startsWith('temp-')}
                           className="h-10 w-10 sm:h-12 sm:w-12 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary rounded-xl transition-all"
                         >
@@ -252,6 +255,7 @@ export function TransactionsList({
                         </button>
                         <button
                           onClick={() => openDeleteModal(transaction.id)}
+                          aria-label="Delete transaction"
                           disabled={transaction.id.startsWith('temp-')}
                           className="h-10 w-10 sm:h-12 sm:w-12 flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-xl transition-all"
                         >

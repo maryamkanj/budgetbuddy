@@ -7,7 +7,7 @@ import { useCategories } from '@/providers/CategoryProvider';
 import { useUsageLimits } from '@/providers/SubscriptionProvider';
 import { Database } from '@/types/database';
 import { toast } from 'sonner';
-import { TransactionFormModal } from '@/components/features/transactions/TransactionFormModal';
+import { TransactionFormModal, TransactionInput } from '@/components/features/transactions/TransactionFormModal';
 import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -30,7 +30,7 @@ export function useTransactionsPage() {
 
 export function TransactionsClient({ children }: { children: React.ReactNode }) {
   const { transactions, createTransaction, updateTransaction, deleteTransaction } = useTransactions();
-  const { customCategories, addCustomCategory } = useCategories();
+  const { categories, addCategory } = useCategories();
   const limits = useUsageLimits();
 
   const [showModal, setShowModal] = useState(false);
@@ -69,11 +69,11 @@ export function TransactionsClient({ children }: { children: React.ReactNode }) 
     setShowDeleteModal(true);
   };
 
-  const handleSubmit = async (data: Omit<Transaction, 'id' | 'user_id' | 'created_at' | 'updated_at'>) => {
+  const handleSubmit = async (data: TransactionInput) => {
     const toastId = toast.loading(editingTransaction ? 'Updating transaction...' : 'Adding transaction...');
     try {
       if (editingTransaction) {
-        await updateTransaction(editingTransaction.id, data as Database['public']['Tables']['transactions']['Update']);
+        await updateTransaction(editingTransaction.id, data);
         toast.success('Transaction updated successfully!', { id: toastId });
       } else {
         if (limits.transactions.current >= limits.transactions.limit) {
@@ -120,8 +120,8 @@ export function TransactionsClient({ children }: { children: React.ReactNode }) 
         onClose={() => setShowModal(false)}
         onSubmit={handleSubmit}
         editingTransaction={editingTransaction}
-        customCategories={customCategories}
-        addCustomCategory={addCustomCategory}
+        categories={categories}
+        addCategory={addCategory}
       />
 
       <DeleteConfirmModal

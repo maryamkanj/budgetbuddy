@@ -50,6 +50,31 @@ export interface Database {
         }
         Relationships: never[]
       }
+      categories: {
+        Row: {
+          id: string
+          user_id: string | null
+          name: string
+          kind: 'expense' | 'saving' | 'allocation'
+          icon: string | null
+          color: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          name: string
+          kind: 'expense' | 'saving' | 'allocation'
+          icon?: string | null
+          color?: string | null
+          created_at?: string
+        }
+        Update: {
+          [_ in never]: never
+        }
+        Relationships: never[]
+      }
+      /** Legacy (frozen since 004_categories.sql); use `categories` */
       custom_categories: {
         Row: {
           id: string
@@ -78,8 +103,11 @@ export interface Database {
         Row: {
           id: string
           user_id: string
+          /** Legacy label column, kept in sync from category_id by a DB trigger */
           category: 'Food' | 'Transport' | 'Bills' | 'Entertainment' | 'Other'
+          /** Legacy label column, kept in sync from category_id by a DB trigger */
           user_category: string | null
+          category_id: string
           amount: number
           currency: 'USD' | 'LBP'
           type: 'Spending' | 'Saving'
@@ -91,8 +119,9 @@ export interface Database {
         Insert: {
           id?: string
           user_id: string
-          category: 'Food' | 'Transport' | 'Bills' | 'Entertainment' | 'Other'
+          category?: 'Food' | 'Transport' | 'Bills' | 'Entertainment' | 'Other'
           user_category?: string | null
+          category_id: string
           amount: number
           currency?: 'USD' | 'LBP'
           type: 'Spending' | 'Saving'
@@ -106,6 +135,7 @@ export interface Database {
           user_id?: string
           category?: 'Food' | 'Transport' | 'Bills' | 'Entertainment' | 'Other'
           user_category?: string | null
+          category_id?: string
           amount?: number
           currency?: 'USD' | 'LBP'
           type?: 'Spending' | 'Saving'

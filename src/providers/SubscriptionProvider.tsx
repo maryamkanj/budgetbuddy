@@ -7,7 +7,8 @@ import {
     SubscriptionTier,
     SubscriptionLimits,
     SubscriptionPlan,
-    SUBSCRIPTION_PLANS
+    SUBSCRIPTION_PLANS,
+    canUseCustomCategories
 } from '@/lib/config/plans';
 
 export type { SubscriptionTier, SubscriptionLimits, SubscriptionPlan };
@@ -141,7 +142,7 @@ export function useFeatureAccess() {
         hasDataExport: hasFeature('data_export'),
         hasTeamCollaboration: hasFeature('team_collaboration'),
         hasApiAccess: hasFeature('api_access'),
-        hasCustomCategories: hasFeature('custom_categories'),
+        hasCustomCategories: canUseCustomCategories(tier),
         canAccessPro: canAccess('Pro'),
         canAccessBusiness: canAccess('Business'),
         isFree: tier === 'Free',

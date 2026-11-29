@@ -20,6 +20,8 @@ import { useSubscription, useUsageLimits } from '@/providers/SubscriptionProvide
 import { useTransactions } from '@/providers/TransactionProvider';
 import { useGoals } from '@/providers/GoalProvider';
 import { useSalaries } from '@/providers/SalaryProvider';
+import { useCategories } from '@/providers/CategoryProvider';
+import { categoryLabel } from '@/lib/utils/category';
 import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -49,6 +51,7 @@ export function DashboardClient({
   } = useTransactions();
   const { goals: ctxGoals, initializeGoals } = useGoals();
   const { salaries: ctxSalaries, initializeSalaries } = useSalaries();
+  const { categoryNames } = useCategories();
 
   const { tier } = useSubscription();
   const usageLimits = useUsageLimits();
@@ -142,10 +145,10 @@ export function DashboardClient({
                       <div className={`p-2 rounded-full transition-colors ${transaction.type === 'Saving' ? 'bg-brand-success/10 text-brand-success' : 'bg-muted text-muted-foreground group-hover:bg-destructive/10 group-hover:text-destructive'}`} />
                       <div className="min-w-0 flex-1">
                         <p className="font-medium text-sm truncate">
-                          {transaction.category === 'Other' ? (transaction.user_category || 'Other') : transaction.category}
+                          {categoryLabel(transaction, categoryNames)}
                         </p>
                         <p className="text-xs text-muted-foreground truncate">
-                          {transaction.note || transaction.category} • {new Date(transaction.date).toLocaleDateString()}
+                          {transaction.note || categoryLabel(transaction, categoryNames)} • {new Date(transaction.date).toLocaleDateString()}
                         </p>
                       </div>
                     </div>

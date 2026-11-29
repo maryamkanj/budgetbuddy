@@ -1,4 +1,5 @@
 import { Database } from '@/types/database';
+import { categoryLabel } from '@/lib/utils/category';
 import {
   Currency,
   DEFAULT_EXCHANGE_RATE,
@@ -91,7 +92,7 @@ export function calculateFinancialSummary(
 
   const spendingByCategoryMap = new Map<string, number[]>();
   spendingTransactions.forEach(t => {
-    const category = (t.category === 'Other' && t.user_category) ? t.user_category : (t.category || 'Other');
+    const category = categoryLabel(t);
     const list = spendingByCategoryMap.get(category) || [];
     list.push(t.amount);
     spendingByCategoryMap.set(category, list);
