@@ -5,6 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { BarChart3 } from 'lucide-react';
 import { Database } from '@/types/database';
 import { formatCurrency } from '@/lib/utils/financial';
+import { convertMoney, safeRatioPct, sumMoney } from '@/lib/utils/money';
+import { useExchangeRate } from '@/hooks/useExchangeRate';
 
 type Salary = Database['public']['Tables']['salaries']['Row'];
 type SalaryAllocation = Database['public']['Tables']['salary_allocations']['Row'];
@@ -18,7 +20,10 @@ export function SalaryDistributionCard({
   salaries, 
   salaryAllocations
 }: SalaryDistributionCardProps) {
-  const totalIncome = salaries.reduce((sum, s) => sum + (s.base_salary || 0), 0);
+  const rate = useExchangeRate();
+  // Salaries may be in different currencies: compare shares in USD.
+  const toUsd = (s: { base_salary: number; currency: 'USD' | 'LBP' }) => convertMoney(s.base_salary || 0, s.currency, 'USD', rate);
+  const totalIncome = sumMoney(salaries.map(toUsd));
 
   return (
     <Card className="border-0 shadow-sm">
@@ -34,9 +39,9 @@ export function SalaryDistributionCard({
       <CardContent className="pt-0">
         <div className="space-y-4">
           {salaries.map((salary) => {
-            const percentage = totalIncome > 0 ? ((salary.base_salary || 0) / totalIncome) * 100 : 0;
+            const percentage = safeRatioPct(toUsd(salary), totalIncome);
             const salaryAllocs = salaryAllocations.filter(sa => sa.salary_id === salary.id);
-            const allocatedPercentage = salaryAllocs.reduce((sum, alloc) => sum + (alloc.percentage || 0), 0);
+            const allocatedPercentage = sumMoney(salaryAllocs.map(alloc => alloc.percentage));
             
             return (
               <div key={salary.id} className="space-y-2">

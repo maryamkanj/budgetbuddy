@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Edit, Trash2 } from 'lucide-react';
 import { Database } from '@/types/database';
 import { formatCurrency } from '@/lib/utils/financial';
+import { roundMoney, sumMoney, toNumber } from '@/lib/utils/money';
 
 type Salary = Database['public']['Tables']['salaries']['Row'];
 type SalaryAllocation = Database['public']['Tables']['salary_allocations']['Row'];
@@ -35,12 +36,9 @@ export function AllocationDistribution({
 }: AllocationDistributionProps) {
   if (!selectedSalary) return null;
 
-  const totalAllocatedPercentage = allocations.reduce((sum, alloc) => {
-    const percentage = typeof alloc.percentage === 'string' ? parseFloat(alloc.percentage) : Number(alloc.percentage);
-    return sum + (isNaN(percentage) ? 0 : percentage);
-  }, 0);
-  const remainingPercentage = Math.max(0, 100 - totalAllocatedPercentage);
-  const remainingAmount = (selectedSalary.base_salary || 0) * remainingPercentage / 100;
+  const totalAllocatedPercentage = sumMoney(allocations.map(alloc => toNumber(alloc.percentage)));
+  const remainingPercentage = Math.max(0, sumMoney([100, -totalAllocatedPercentage]));
+  const remainingAmount = roundMoney((selectedSalary.base_salary || 0) * remainingPercentage / 100, selectedSalary.currency);
   
   const colors = [
     '#2563eb', // Corporate Blue 600
@@ -95,10 +93,7 @@ export function AllocationDistribution({
               const percentage = typeof allocation.percentage === 'string' ? parseFloat(allocation.percentage) : Number(allocation.percentage);
               if (isNaN(percentage) || percentage === 0) return null;
               
-              const previousPercentages = allocations.slice(0, index).reduce((sum, a) => {
-                const prevPercentage = typeof a.percentage === 'string' ? parseFloat(a.percentage) : Number(a.percentage);
-                return sum + (isNaN(prevPercentage) ? 0 : prevPercentage);
-              }, 0);
+              const previousPercentages = sumMoney(allocations.slice(0, index).map(a => toNumber(a.percentage)));
 
               const strokeDasharray = `${(percentage * 264) / 100} 264`;
               const strokeDashoffset = `${-(previousPercentages * 264) / 100}`;

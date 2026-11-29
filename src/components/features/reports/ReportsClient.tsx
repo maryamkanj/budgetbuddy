@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useSupabaseAuth } from '@/providers/SupabaseAuthProvider';
 import { Database } from '@/types/database';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -24,6 +24,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/utils/financial';
+import { convertMoney, safeRatioPct, sumMoney } from '@/lib/utils/money';
+import { useExchangeRate } from '@/hooks/useExchangeRate';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { StatCard } from '@/components/common/StatCard';
@@ -58,6 +60,7 @@ interface ReportsClientProps {
 export function ReportsClient({ initialTransactions, initialGoals, year }: ReportsClientProps) {
   const { userProfile } = useSupabaseAuth();
   const router = useRouter();
+  const rate = useExchangeRate();
   const searchParams = useSearchParams();
 
   const [selectedYear, setSelectedYear] = useState(year);
@@ -70,6 +73,8 @@ export function ReportsClient({ initialTransactions, initialGoals, year }: Repor
   };
 
   const transactions = initialTransactions;
+  // Reports are shown in USD: convert each row at the current rate before summing.
+  const toUsd = useCallback((t: Transaction) => convertMoney(t.amount, t.currency, 'USD', rate), [rate]);
   const goals = initialGoals;
 
   const monthlyReports = useMemo((): MonthlyReport[] => {
@@ -82,16 +87,16 @@ export function ReportsClient({ initialTransactions, initialGoals, year }: Repor
         return date.getMonth() === i && date.getFullYear().toString() === selectedYear;
       });
 
-      const income = monthTransactions
+      const income = sumMoney(monthTransactions
         .filter((t: Transaction) => t.type === 'Saving')
-        .reduce((sum: number, t: Transaction) => sum + t.amount, 0);
+        .map(toUsd));
 
-      const expenses = monthTransactions
+      const expenses = sumMoney(monthTransactions
         .filter((t: Transaction) => t.type === 'Spending')
-        .reduce((sum: number, t: Transaction) => sum + t.amount, 0);
+        .map(toUsd));
 
-      const savings = income - expenses;
-      const savingsRate = income > 0 ? (savings / income) * 100 : 0;
+      const savings = sumMoney([income, -expenses]);
+      const savingsRate = safeRatioPct(savings, income);
 
       reports.push({
         month: months[i],
@@ -103,7 +108,7 @@ export function ReportsClient({ initialTransactions, initialGoals, year }: Repor
     }
 
     return reports;
-  }, [transactions, selectedYear]);
+  }, [transactions, selectedYear, toUsd]);
 
   const categoryTrends = useMemo((): CategoryTrend[] => {
     const categories = Array.from(new Set(transactions.map((t: Transaction) => t.category)));
@@ -130,10 +135,10 @@ export function ReportsClient({ initialTransactions, initialGoals, year }: Repor
           date.getFullYear() === previousYear;
       });
 
-      const current = currentTransactions.reduce((sum: number, t: Transaction) => sum + t.amount, 0);
-      const previous = previousTransactions.reduce((sum: number, t: Transaction) => sum + t.amount, 0);
-      const change = current - previous;
-      const changePercent = previous > 0 ? (change / previous) * 100 : 0;
+      const current = sumMoney(currentTransactions.map(toUsd));
+      const previous = sumMoney(previousTransactions.map(toUsd));
+      const change = sumMoney([current, -previous]);
+      const changePercent = safeRatioPct(change, previous);
 
       return {
         category,
@@ -143,23 +148,23 @@ export function ReportsClient({ initialTransactions, initialGoals, year }: Repor
         changePercent
       };
     }).sort((a, b) => b.current - a.current);
-  }, [transactions, selectedYear]);
+  }, [transactions, selectedYear, toUsd]);
 
   const yearlySummary = useMemo(() => {
     const yearTransactions = transactions.filter(t => {
       return new Date(t.date).getFullYear().toString() === selectedYear;
     });
 
-    const income = yearTransactions
+    const income = sumMoney(yearTransactions
       .filter((t: Transaction) => t.type === 'Saving')
-      .reduce((sum: number, t: Transaction) => sum + t.amount, 0);
+      .map(toUsd));
 
-    const expenses = yearTransactions
+    const expenses = sumMoney(yearTransactions
       .filter((t: Transaction) => t.type === 'Spending')
-      .reduce((sum: number, t: Transaction) => sum + t.amount, 0);
+      .map(toUsd));
 
-    const savings = income - expenses;
-    const savingsRate = income > 0 ? (savings / income) * 100 : 0;
+    const savings = sumMoney([income, -expenses]);
+    const savingsRate = safeRatioPct(savings, income);
 
     const completedGoals = goals.filter((g: Goal) =>
       g.status === 'Completed' &&
@@ -167,7 +172,7 @@ export function ReportsClient({ initialTransactions, initialGoals, year }: Repor
     ).length;
 
     return { income, expenses, savings, savingsRate, completedGoals };
-  }, [transactions, goals, selectedYear]);
+  }, [transactions, goals, selectedYear, toUsd]);
 
   const downloadFile = (content: string, fileName: string, contentType: string) => {
     const blob = new Blob([content], { type: contentType });
@@ -447,7 +452,7 @@ export function ReportsClient({ initialTransactions, initialGoals, year }: Repor
             <CardContent>
               <div className="space-y-4">
                 {goals.filter((g: Goal) => new Date(g.deadline || '').getFullYear().toString() === selectedYear).map((goal: Goal) => {
-                  const progress = (goal.current_amount / goal.target_amount) * 100;
+                  const progress = safeRatioPct(goal.current_amount, goal.target_amount);
                   const isCompleted = goal.status === 'Completed';
 
                   return (
@@ -456,7 +461,7 @@ export function ReportsClient({ initialTransactions, initialGoals, year }: Repor
                         <div>
                           <p className="font-medium text-sm">{goal.title}</p>
                           <p className="text-xs text-muted-foreground">
-                            Target: {formatCurrency(goal.target_amount, 'USD')} •
+                            Target: {formatCurrency(convertMoney(goal.target_amount, goal.target_currency, 'USD', rate), 'USD')} •
                             Due: {new Date(goal.deadline).toLocaleDateString()}
                           </p>
                         </div>

@@ -13,6 +13,7 @@ import { DEFAULT_ALLOCATION_CATEGORIES } from '@/lib/actions/categoryConstants';
 import { useFeatureAccess } from '@/providers/SubscriptionProvider';
 import Link from 'next/link';
 import { Database } from '@/types/database';
+import { roundMoney, sumMoney, toNumber } from '@/lib/utils/money';
 
 type Salary = Database['public']['Tables']['salaries']['Row'];
 type SalaryAllocation = Database['public']['Tables']['salary_allocations']['Row'];
@@ -54,9 +55,9 @@ export function AllocationForm({
     setCategories([...new Set([...DEFAULT_ALLOCATION_CATEGORIES, ...customNames])]);
   }, [customCategories]);
 
-  const totalAllocated = allocations.reduce((sum, alloc) => sum + (Number(alloc.percentage) || 0), 0);
-  const remainingPercentage = Math.max(0, Math.round((100 - totalAllocated + (Number(currentPercentage) || 0)) * 100) / 100);
-  const currentAllocationPercentage = Math.round(totalAllocated * 100) / 100;
+  const totalAllocated = sumMoney(allocations.map(alloc => alloc.percentage));
+  const remainingPercentage = Math.max(0, sumMoney([100, -totalAllocated, toNumber(currentPercentage)]));
+  const currentAllocationPercentage = totalAllocated;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,7 +73,7 @@ export function AllocationForm({
       return;
     }
 
-    const allocatedAmount = ((salary.base_salary || 0) * percentage) / 100;
+    const allocatedAmount = roundMoney(((salary.base_salary || 0) * percentage) / 100, salary.currency);
     if (allocatedAmount > maxAmount) {
       toast.error(`Maximum allocation amount is ${formatCurrency(maxAmount, (salary.currency as 'USD' | 'LBP') || 'USD')}`);
       return;

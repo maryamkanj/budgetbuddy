@@ -9,6 +9,7 @@ import { GoalProvider } from '@/providers/GoalProvider';
 import { TransactionProvider } from '@/providers/TransactionProvider';
 import { getUsageStatsAction } from '@/lib/actions/usage';
 import { createServerSupabase } from '@/lib/db/server';
+import { getExchangeRate, EXCHANGE_RATE_KEY } from '@/lib/db/exchangeRate';
 
 export async function AppProviders({
   children
@@ -20,6 +21,8 @@ export async function AppProviders({
 
   const { data: profile } = user ? await supabase.from('users').select('*').eq('id', user.id).single() : { data: null };
   
+  const exchangeRate = user ? await getExchangeRate() : null;
+
   const usageResult = user ? await getUsageStatsAction() : { success: true, data: null };
   const initialUsage = usageResult.success && usageResult.data ? usageResult.data : {
     transactions: 0,
@@ -32,6 +35,7 @@ export async function AppProviders({
     <SupabaseAuthProvider
       initialUser={user}
       initialProfile={profile}
+      initialSystemConfig={exchangeRate ? { [EXCHANGE_RATE_KEY]: String(exchangeRate) } : {}}
     >
       <SubscriptionProvider initialUsage={initialUsage}>
         <CategoryProvider>

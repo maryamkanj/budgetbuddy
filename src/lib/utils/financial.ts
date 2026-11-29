@@ -1,13 +1,17 @@
 import { Database } from '@/types/database';
+import {
+  Currency,
+  DEFAULT_EXCHANGE_RATE,
+  convertMoney,
+  roundMoney,
+  safeRatioPct,
+  sumMoney,
+} from '@/lib/utils/money';
 
-export const DEFAULT_EXCHANGE_RATE = 89699.58;
+export { DEFAULT_EXCHANGE_RATE };
 
-export const convertToUSD = (amount: number, currency: 'USD' | 'LBP', rate: number = DEFAULT_EXCHANGE_RATE): number => {
-  if (currency === 'LBP') {
-    return amount / rate;
-  }
-  return amount;
-};
+export const convertToUSD = (amount: number, currency: Currency, rate: number = DEFAULT_EXCHANGE_RATE): number =>
+  convertMoney(amount, currency, 'USD', rate);
 
 export const formatCurrency = (amount: number, currency: string = 'USD'): string => {
   return new Intl.NumberFormat(currency === 'LBP' ? 'en-LB' : 'en-US', {
@@ -51,10 +55,18 @@ export interface SalaryAnalysis {
   allocationsByCategory: { category: string; amount: number; percentage: number }[];
 }
 
-export function calculateFinancialSummary(transactions: Transaction[]): FinancialSummary {
+/**
+ * Totals are returned in `displayCurrency` (default USD): every transaction is
+ * converted at `rate` (LBP per USD) before summing.
+ */
+export function calculateFinancialSummary(
+  transactions: Transaction[],
+  displayCurrency: Currency = 'USD',
+  rate: number = DEFAULT_EXCHANGE_RATE
+): FinancialSummary {
   const transactionsInUSD = transactions.map(tx => ({
     ...tx,
-    amount: convertToUSD(tx.amount || 0, (tx.currency as 'USD' | 'LBP') || 'USD')
+    amount: convertMoney(tx.amount || 0, (tx.currency as Currency) || 'USD', displayCurrency, rate)
   }));
 
   if (transactionsInUSD.length === 0) {
@@ -73,30 +85,32 @@ export function calculateFinancialSummary(transactions: Transaction[]): Financia
   const spendingTransactions = transactionsInUSD.filter(t => t.type === 'Spending');
   const savingTransactions = transactionsInUSD.filter(t => t.type === 'Saving');
 
-  const totalSpending = spendingTransactions.reduce((sum, t) => sum + (t.amount || 0), 0);
-  const totalSaving = savingTransactions.reduce((sum, t) => sum + (t.amount || 0), 0);
-  const netAmount = totalSaving - totalSpending;
+  const totalSpending = sumMoney(spendingTransactions.map(t => t.amount));
+  const totalSaving = sumMoney(savingTransactions.map(t => t.amount));
+  const netAmount = sumMoney([totalSaving, -totalSpending]);
 
-  const spendingByCategoryMap = new Map<string, number>();
+  const spendingByCategoryMap = new Map<string, number[]>();
   spendingTransactions.forEach(t => {
     const category = (t.category === 'Other' && t.user_category) ? t.user_category : (t.category || 'Other');
-    const current = spendingByCategoryMap.get(category) || 0;
-    spendingByCategoryMap.set(category, current + (t.amount || 0));
+    const list = spendingByCategoryMap.get(category) || [];
+    list.push(t.amount);
+    spendingByCategoryMap.set(category, list);
   });
 
-  const spendingByCategory = Array.from(spendingByCategoryMap.entries()).map(([category, amount]) => ({
-    category,
-    amount,
-    percentage: totalSpending > 0 ? (amount / totalSpending) * 100 : 0
-  })).sort((a, b) => b.amount - a.amount);
+  const spendingByCategory = Array.from(spendingByCategoryMap.entries()).map(([category, amounts]) => {
+    const amount = sumMoney(amounts);
+    return { category, amount, percentage: safeRatioPct(amount, totalSpending) };
+  }).sort((a, b) => b.amount - a.amount);
 
   const weeklyTrends = calculateWeeklyTrends(transactionsInUSD);
 
   const daysWithTransactions = new Set(transactionsInUSD.map(t => t.date?.split('T')[0])).size;
-  const averageDailySpending = daysWithTransactions > 0 ? totalSpending / daysWithTransactions : 0;
+  const averageDailySpending = daysWithTransactions > 0
+    ? roundMoney(totalSpending / daysWithTransactions, displayCurrency)
+    : 0;
   const biggestExpenseCategory = spendingByCategory[0]?.category || '';
-  const totalIncome = totalSpending + totalSaving;
-  const savingsRate = totalIncome > 0 ? (totalSaving / totalIncome) * 100 : 0;
+  // Share of tracked outflow (spending + saving) that went to saving.
+  const savingsRate = safeRatioPct(totalSaving, sumMoney([totalSpending, totalSaving]));
 
   return {
     totalSpending,
@@ -111,14 +125,14 @@ export function calculateFinancialSummary(transactions: Transaction[]): Financia
 }
 
 function calculateWeeklyTrends(transactions: (Transaction & { amount: number })[]): { week: string; spending: number; saving: number }[] {
-  const weeks: { [key: string]: { spending: number; saving: number } } = {};
+  const weeks: { [key: string]: { spending: number[]; saving: number[] } } = {};
   const now = new Date();
 
   for (let i = 3; i >= 0; i--) {
     const date = new Date(now);
     date.setDate(date.getDate() - i * 7);
     const weekKey = `Week ${4 - i}`;
-    weeks[weekKey] = { spending: 0, saving: 0 };
+    weeks[weekKey] = { spending: [], saving: [] };
   }
 
   transactions.forEach(transaction => {
@@ -131,9 +145,9 @@ function calculateWeeklyTrends(transactions: (Transaction & { amount: number })[
       const weekKey = `Week ${5 - diffWeeks}`;
       if (weeks[weekKey]) {
         if (transaction.type === 'Spending') {
-          weeks[weekKey].spending += (transaction.amount || 0);
+          weeks[weekKey].spending.push(transaction.amount || 0);
         } else {
-          weeks[weekKey].saving += (transaction.amount || 0);
+          weeks[weekKey].saving.push(transaction.amount || 0);
         }
       }
     }
@@ -141,8 +155,8 @@ function calculateWeeklyTrends(transactions: (Transaction & { amount: number })[
 
   return Object.entries(weeks).map(([week, data]) => ({
     week,
-    spending: data.spending,
-    saving: data.saving
+    spending: sumMoney(data.spending),
+    saving: sumMoney(data.saving)
   }));
 }
 
@@ -151,9 +165,9 @@ export function calculateGoalProgress(goals: Goal[], exchangeRate: number = DEFA
   const completed = goals.filter(g => g.status === 'Completed').length;
   const failed = goals.filter(g => g.status === 'Failed').length;
 
-  const totalSaved = goals.reduce((sum, g) => sum + convertToUSD(g.current_amount || 0, g.target_currency || 'USD', exchangeRate), 0);
-  const totalTarget = goals.reduce((sum, g) => sum + convertToUSD(g.target_amount || 0, g.target_currency || 'USD', exchangeRate), 0);
-  const overallProgress = totalTarget > 0 ? (totalSaved / totalTarget) * 100 : 0;
+  const totalSaved = sumMoney(goals.map(g => convertToUSD(g.current_amount || 0, g.target_currency || 'USD', exchangeRate)));
+  const totalTarget = sumMoney(goals.map(g => convertToUSD(g.target_amount || 0, g.target_currency || 'USD', exchangeRate)));
+  const overallProgress = safeRatioPct(totalSaved, totalTarget);
 
   return {
     active,
@@ -167,14 +181,16 @@ export function calculateGoalProgress(goals: Goal[], exchangeRate: number = DEFA
 
 export function analyzeSalary(salary: Salary, allocations: SalaryAllocation[], exchangeRate: number = DEFAULT_EXCHANGE_RATE): SalaryAnalysis {
   const totalSalary = convertToUSD(salary.base_salary || 0, (salary.currency as 'USD' | 'LBP') || 'USD', exchangeRate);
-  const totalAllocated = allocations.reduce((sum, alloc) => sum + (alloc.allocated_amount || 0), 0);
-  const allocationPercentage = totalSalary > 0 ? (totalAllocated / totalSalary) * 100 : 0;
-  const unallocatedAmount = totalSalary - totalAllocated;
+  // allocated_amount is stored in the salary's own currency: convert like the salary.
+  const salaryCurrency = (salary.currency as Currency) || 'USD';
+  const totalAllocated = sumMoney(allocations.map(a => convertToUSD(a.allocated_amount || 0, salaryCurrency, exchangeRate)));
+  const allocationPercentage = safeRatioPct(totalAllocated, totalSalary);
+  const unallocatedAmount = sumMoney([totalSalary, -totalAllocated]);
 
   const allocationsByCategory = allocations.map(alloc => ({
     category: alloc.category || 'Uncategorized',
-    amount: alloc.allocated_amount || 0,
-    percentage: totalAllocated > 0 ? ((alloc.allocated_amount || 0) / totalAllocated) * 100 : 0
+    amount: convertToUSD(alloc.allocated_amount || 0, salaryCurrency, exchangeRate),
+    percentage: safeRatioPct(convertToUSD(alloc.allocated_amount || 0, salaryCurrency, exchangeRate), totalAllocated)
   }));
 
   return {
@@ -197,19 +213,20 @@ export function analyzeBudgetPerformance(
   remainingBudget: number;
   budgetUtilization: number;
 } {
-  const financialSummary = calculateFinancialSummary(transactions);
+  const financialSummary = calculateFinancialSummary(transactions, 'USD', exchangeRate);
   const salaryAnalysis = analyzeSalary(salary, allocations, exchangeRate);
 
   const totalBudget = salaryAnalysis.totalAllocated;
   const actualSpending = financialSummary.totalSpending;
-  const remainingBudget = totalBudget - actualSpending;
-  const budgetUtilization = totalBudget > 0 ? (actualSpending / totalBudget) * 100 : 0;
+  const remainingBudget = sumMoney([totalBudget, -actualSpending]);
+  const budgetUtilization = safeRatioPct(actualSpending, totalBudget);
 
   const overspentCategories = allocations
     .filter(alloc => {
       const actualSpendingEntry = financialSummary.spendingByCategory.find(s => s.category === alloc.category);
       const actualSpending = actualSpendingEntry?.amount || 0;
-      return actualSpending > (alloc.allocated_amount || 0);
+      const allocated = convertToUSD(alloc.allocated_amount || 0, (salary.currency as Currency) || 'USD', exchangeRate);
+      return actualSpending > allocated;
     })
     .map(alloc => alloc.category || 'Other');
 

@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { TrendingUp, PiggyBank, CreditCard, Edit, Trash2, PieChart } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils/financial';
+import { sumMoney } from '@/lib/utils/money';
 import Link from 'next/link';
 import { TierBadge } from '@/components/features/saas/BadgeTier';
 import { TransactionUsageMeter, GoalUsageMeter, SalaryUsageMeter } from '@/components/features/saas/UsageMeter';
@@ -68,7 +69,9 @@ export function DashboardClient({
   const [transactionToDelete, setTransactionToDelete] = useState<string | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
-  const { summary, salary, currency, activeGoalsCount, avgTransactionAmount } = useFinancialSummary(transactions, salaries, goals);
+  const { summary, salary, salaryInDisplayCurrency, currency, activeGoalsCount, avgTransactionAmount } = useFinancialSummary(transactions, salaries, goals);
+
+  const spentRatio = salaryInDisplayCurrency > 0 ? summary.totalSpending / salaryInDisplayCurrency : 0;
 
   const handleDeleteClick = (id: string) => {
     setTransactionToDelete(id);
@@ -203,7 +206,7 @@ export function DashboardClient({
                 <div className="flex justify-between items-center">
                   <span className="text-sm text-muted-foreground">Avg. Transaction</span>
                   <span className="font-mono font-bold">
-                    {formatCurrency(avgTransactionAmount, currency as "USD" | "LBP")}
+                    {formatCurrency(avgTransactionAmount, currency)}
                   </span>
                 </div>
               </div>
@@ -232,13 +235,13 @@ export function DashboardClient({
                   <div className="flex justify-between items-center mb-2">
                     <span className="text-sm text-muted-foreground">Spent</span>
                     <span className="font-mono font-bold text-foreground">
-                      {formatCurrency(summary.totalSpending, currency as "USD" | "LBP")}
+                      {formatCurrency(summary.totalSpending, currency)}
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-muted-foreground">Remaining</span>
                     <span className="font-mono font-bold text-primary">
-                      {salary ? formatCurrency(salary.base_salary - summary.totalSpending, salary.currency) : 'N/A'}
+                      {salary ? formatCurrency(sumMoney([salaryInDisplayCurrency, -summary.totalSpending]), currency) : 'N/A'}
                     </span>
                   </div>
                 </div>
@@ -247,11 +250,11 @@ export function DashboardClient({
                     <div
                       className={cn(
                         "h-full rounded-full transition-all duration-700 ease-in-out",
-                        (summary.totalSpending / salary.base_salary) > 0.9 ? "bg-destructive shadow-[0_0_10px_rgba(239,68,68,0.3)]" :
-                        (summary.totalSpending / salary.base_salary) > 0.7 ? "bg-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.3)]" :
+                        spentRatio > 0.9 ? "bg-destructive shadow-[0_0_10px_rgba(239,68,68,0.3)]" :
+                        spentRatio > 0.7 ? "bg-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.3)]" :
                         "bg-primary shadow-[0_0_10px_rgba(37,99,235,0.3)]"
                       )}
-                      style={{ width: `${Math.min((summary.totalSpending / salary.base_salary) * 100, 100)}%` }}
+                      style={{ width: `${Math.min(spentRatio * 100, 100)}%` }}
                     />
                   </div>
                 )}

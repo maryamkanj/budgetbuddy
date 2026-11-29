@@ -3,6 +3,8 @@
 import { useMemo, useState, useEffect, useRef } from 'react';
 import { useTransactions } from '@/providers/TransactionProvider';
 import { convertToUSD, formatCurrency } from '@/lib/utils/financial';
+import { sumMoney } from '@/lib/utils/money';
+import { useExchangeRate } from '@/hooks/useExchangeRate';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -46,6 +48,7 @@ export function TransactionsList({
   const hasMoreTransactions = initializedRef.current ? ctxHasMore : initialHasMore;
 
   const { openEditModal, openDeleteModal } = useTransactionsPage();
+  const rate = useExchangeRate();
 
   const [filter, setFilter] = useState<'all' | 'Spending' | 'Saving'>('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -71,14 +74,14 @@ export function TransactionsList({
   }, [filteredTransactions]);
 
   const stats = useMemo(() => {
-    const spending = transactions
+    const spending = sumMoney(transactions
       .filter(t => t.type === 'Spending')
-      .reduce((sum, t) => sum + convertToUSD(t.amount, t.currency), 0);
-    const saving = transactions
+      .map(t => convertToUSD(t.amount, t.currency, rate)));
+    const saving = sumMoney(transactions
       .filter(t => t.type === 'Saving')
-      .reduce((sum, t) => sum + convertToUSD(t.amount, t.currency), 0);
-    return { spending, saving, net: saving - spending };
-  }, [transactions]);
+      .map(t => convertToUSD(t.amount, t.currency, rate)));
+    return { spending, saving, net: sumMoney([saving, -spending]) };
+  }, [transactions, rate]);
 
   if (loading && !transactions.length) {
     return <LoadingPage />;
@@ -230,7 +233,7 @@ export function TransactionsList({
                         </p>
                         {transaction.currency === 'LBP' && (
                           <p className="text-[9px] sm:text-[10px] text-muted-foreground font-mono opacity-60 uppercase tracking-widest mt-0.5">
-                            ≈ {formatCurrency(convertToUSD(transaction.amount, 'LBP'), 'USD')}
+                            ≈ {formatCurrency(convertToUSD(transaction.amount, 'LBP', rate), 'USD')}
                           </p>
                         )}
                       </div>

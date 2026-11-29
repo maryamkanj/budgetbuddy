@@ -12,6 +12,7 @@ import { ArrowLeft, Edit, Trash2, Plus, PieChart } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
+import { safeRatioPct, sumMoney } from '@/lib/utils/money';
 
 type Salary = Database['public']['Tables']['salaries']['Row'];
 type SalaryAllocation = Database['public']['Tables']['salary_allocations']['Row'];
@@ -45,9 +46,9 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
     }
   };
 
-  const totalAllocated = allocations.reduce((sum, alloc) => sum + alloc.allocated_amount, 0);
-  const allocatedPercentage = salary.base_salary > 0 ? (totalAllocated / salary.base_salary) * 100 : 0;
-  const remainingAmount = salary.base_salary - totalAllocated;
+  const totalAllocated = sumMoney(allocations.map(alloc => alloc.allocated_amount));
+  const allocatedPercentage = safeRatioPct(totalAllocated, salary.base_salary);
+  const remainingAmount = sumMoney([salary.base_salary, -totalAllocated]);
   const remainingPercentage = 100 - allocatedPercentage;
 
   return (
@@ -207,7 +208,7 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
                         {formatCurrency(allocation.allocated_amount, salary.currency as 'USD' | 'LBP')}
                       </p>
                       <p className="text-sm text-muted-foreground mt-0.5">
-                        {((allocation.allocated_amount / salary.base_salary) * 100).toFixed(1)}% of total
+                        {safeRatioPct(allocation.allocated_amount, salary.base_salary).toFixed(1)}% of total
                       </p>
                     </div>
                   </div>
