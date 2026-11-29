@@ -28,8 +28,10 @@ export default async function ReportsPage({ searchParams }: PageProps) {
   return (
     <Suspense fallback={<LoadingPage label="Loading reports..." />}>
       <ReportsClient 
-        initialTransactions={result.data.transactions} 
-        initialGoals={result.data.goals} 
+        yearRows={result.data.yearRows}
+        trendRows={result.data.trendRows}
+        trendMonths={result.data.trendMonths}
+        initialGoals={result.data.goals}
         year={year}
       />
     </Suspense>

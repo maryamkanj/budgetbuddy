@@ -315,7 +315,21 @@ export interface Database {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_transaction_aggregates: {
+        Args: {
+          p_from: string
+          p_to: string
+          p_bucket?: 'week' | 'month'
+        }
+        Returns: {
+          bucket_start: string
+          type: 'Spending' | 'Saving'
+          category_label: string
+          currency: 'USD' | 'LBP'
+          total: number
+          tx_count: number
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

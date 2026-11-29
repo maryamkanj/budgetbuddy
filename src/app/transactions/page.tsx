@@ -3,12 +3,16 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { Database } from 'lucide-react';
 import { TransactionsClient, AddTransactionButton } from '@/components/features/transactions/TransactionsClient';
 import { TransactionsList } from '@/components/features/transactions/TransactionsList';
-import { getTransactionsAction } from '@/lib/actions/transactionFetchActions';
+import { getTransactionsPageAction, getTransactionsOverviewAction } from '@/lib/actions/transactionFetchActions';
 
 export default async function TransactionsPage() {
-  const result = await getTransactionsAction(0, 50);
-  const initialData = (result.success && result.data?.data) || [];
-  const hasMoreInitial = (result.success && result.data?.hasMore) || false;
+  const [pageResult, overviewResult] = await Promise.all([
+    getTransactionsPageAction(null),
+    getTransactionsOverviewAction(),
+  ]);
+  const initialData = pageResult.success ? pageResult.data.rows : [];
+  const initialCursor = pageResult.success ? pageResult.data.nextCursor : null;
+  const overview = overviewResult.success ? overviewResult.data : null;
 
   return (
     <div className="min-h-screen bg-background text-foreground pb-12">
@@ -20,7 +24,11 @@ export default async function TransactionsPage() {
             icon={Database}
             action={<AddTransactionButton />}
           />
-          <TransactionsList initialTransactions={initialData} initialHasMore={hasMoreInitial} />
+          <TransactionsList
+            initialTransactions={initialData}
+            initialCursor={initialCursor}
+            overview={overview}
+          />
         </TransactionsClient>
       </PageContainer>
     </div>

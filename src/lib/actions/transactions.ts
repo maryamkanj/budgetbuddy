@@ -28,6 +28,8 @@ export async function createTransactionAction(input: unknown): Promise<ActionRes
   if (error) return { success: false, error: mapError(error, 'transactions') }
   revalidatePath('/')
   revalidatePath('/transactions')
+  revalidatePath('/dashboard')
+  revalidatePath('/reports')
   return { success: true, data: created }
 }
 
@@ -53,6 +55,8 @@ export async function updateTransactionAction(id: unknown, input: unknown): Prom
   if (error) return { success: false, error: mapError(error, 'transactions') }
   revalidatePath('/')
   revalidatePath('/transactions')
+  revalidatePath('/dashboard')
+  revalidatePath('/reports')
   return { success: true, data: updated }
 }
 
@@ -75,29 +79,9 @@ export async function deleteTransactionAction(id: unknown): Promise<ActionResult
 
   revalidatePath('/')
   revalidatePath('/transactions')
+  revalidatePath('/dashboard')
+  revalidatePath('/reports')
 
   return { success: true, data: null }
-}
-
-export async function refreshTransactionsAction(page: number = 0, pageSize: number = 50): Promise<ActionResult<Database['public']['Tables']['transactions']['Row'][]>> {
-  noStore()
-  try {
-    const supabase = await createServerSupabase()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { success: false, error: 'Not authenticated' }
-
-    const { data, error } = await supabase
-      .from('transactions')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('date', { ascending: false })
-      .range(page * pageSize, page * pageSize + pageSize - 1)
-
-    if (error) throw error
-    return { success: true, data: data || [] }
-  } catch (err: unknown) {
-    console.error('Transactions refresh fail:', err)
-    return { success: false, error: mapError(err, 'transactions', 'Server error refreshing transactions') }
-  }
 }
 

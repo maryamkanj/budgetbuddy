@@ -24,19 +24,22 @@ import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { LoadingPage } from '@/components/common/LoadingSpinner';
+import type { DashboardStats } from '@/lib/actions/dashboard';
 
 interface DashboardClientProps {
   initialTransactions?: Database['public']['Tables']['transactions']['Row'][];
   initialGoals?: Database['public']['Tables']['goals']['Row'][];
   initialSalaries?: Database['public']['Tables']['salaries']['Row'][];
   initialAllocations?: Database['public']['Tables']['salary_allocations']['Row'][];
+  stats?: DashboardStats;
 }
 
 export function DashboardClient({
   initialTransactions = [],
   initialGoals = [],
   initialSalaries = [],
-  initialAllocations = []
+  initialAllocations = [],
+  stats
 }: DashboardClientProps) {
   const {
     transactions: ctxTransactions,
@@ -55,7 +58,7 @@ export function DashboardClient({
   // Sync server data to context
   useEffect(() => {
     if (!initialized) {
-      if (initialTransactions.length > 0) initializeTransactions(initialTransactions, false);
+      if (initialTransactions.length > 0) initializeTransactions(initialTransactions, null);
       if (initialGoals.length > 0) initializeGoals(initialGoals);
       if (initialSalaries.length > 0) initializeSalaries(initialSalaries, initialAllocations);
       setInitialized(true);
@@ -69,7 +72,7 @@ export function DashboardClient({
   const [transactionToDelete, setTransactionToDelete] = useState<string | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
-  const { summary, salary, salaryInDisplayCurrency, currency, activeGoalsCount, avgTransactionAmount } = useFinancialSummary(transactions, salaries, goals);
+  const { summary, salary, salaryInDisplayCurrency, currency, activeGoalsCount, avgTransactionAmount } = useFinancialSummary(stats, salaries, goals);
 
   const spentRatio = salaryInDisplayCurrency > 0 ? summary.totalSpending / salaryInDisplayCurrency : 0;
 
@@ -196,15 +199,15 @@ export function DashboardClient({
             <CardContent>
               <div className="space-y-4">
                 <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">Total Transactions</span>
-                  <span className="font-bold">{transactions.length}</span>
+                  <span className="text-sm text-muted-foreground">Transactions this month</span>
+                  <span className="font-bold">{summary.count}</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-sm text-muted-foreground">Active Goals</span>
                   <span className="font-bold">{activeGoalsCount}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">Avg. Transaction</span>
+                  <span className="text-sm text-muted-foreground">Avg. Transaction (month)</span>
                   <span className="font-mono font-bold">
                     {formatCurrency(avgTransactionAmount, currency)}
                   </span>
@@ -233,7 +236,7 @@ export function DashboardClient({
                     </span>
                   </div>
                   <div className="flex justify-between items-center mb-2">
-                    <span className="text-sm text-muted-foreground">Spent</span>
+                    <span className="text-sm text-muted-foreground">Spent this month</span>
                     <span className="font-mono font-bold text-foreground">
                       {formatCurrency(summary.totalSpending, currency)}
                     </span>

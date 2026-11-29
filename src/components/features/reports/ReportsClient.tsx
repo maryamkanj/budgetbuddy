@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo } from 'react';
 import { useSupabaseAuth } from '@/providers/SupabaseAuthProvider';
 import { Database } from '@/types/database';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -25,6 +25,7 @@ import {
 import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/utils/financial';
 import { convertMoney, safeRatioPct, sumMoney } from '@/lib/utils/money';
+import { AggregateRow, bucketSeries, rowsInBucket, spendingByCategory, summarizeTotals } from '@/lib/utils/aggregates';
 import { useExchangeRate } from '@/hooks/useExchangeRate';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageContainer } from '@/components/layout/PageContainer';
@@ -33,7 +34,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { sanitizeText, csvCell } from '@/lib/utils/exportSafe';
 
 type Goal = Database['public']['Tables']['goals']['Row'];
-type Transaction = Database['public']['Tables']['transactions']['Row'];
 
 interface MonthlyReport {
   month: string;
@@ -52,12 +52,17 @@ interface CategoryTrend {
 }
 
 interface ReportsClientProps {
-  initialTransactions: Transaction[];
+  /** Monthly sums for the selected year (server aggregates, native currencies). */
+  yearRows: AggregateRow[];
+  /** Monthly sums for the two months compared in Category Trends. */
+  trendRows: AggregateRow[];
+  /** First day of the compared months (YYYY-MM-01). */
+  trendMonths: { current: string; previous: string };
   initialGoals: Goal[];
   year: string;
 }
 
-export function ReportsClient({ initialTransactions, initialGoals, year }: ReportsClientProps) {
+export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, year }: ReportsClientProps) {
   const { userProfile } = useSupabaseAuth();
   const router = useRouter();
   const rate = useExchangeRate();
@@ -72,97 +77,52 @@ export function ReportsClient({ initialTransactions, initialGoals, year }: Repor
     router.push(`/reports?${params.toString()}`);
   };
 
-  const transactions = initialTransactions;
-  // Reports are shown in USD: convert each row at the current rate before summing.
-  const toUsd = useCallback((t: Transaction) => convertMoney(t.amount, t.currency, 'USD', rate), [rate]);
+  // Reports are shown in USD: each currency group is converted once at the current rate.
   const goals = initialGoals;
 
   const monthlyReports = useMemo((): MonthlyReport[] => {
-    const reports: MonthlyReport[] = [];
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const starts = months.map((_, i) => `${year}-${String(i + 1).padStart(2, '0')}-01`);
 
-    for (let i = 0; i < 12; i++) {
-      const monthTransactions = transactions.filter(t => {
-        const date = new Date(t.date);
-        return date.getMonth() === i && date.getFullYear().toString() === selectedYear;
-      });
-
-      const income = sumMoney(monthTransactions
-        .filter((t: Transaction) => t.type === 'Saving')
-        .map(toUsd));
-
-      const expenses = sumMoney(monthTransactions
-        .filter((t: Transaction) => t.type === 'Spending')
-        .map(toUsd));
-
+    return bucketSeries(yearRows, starts, 'USD', rate).map((b, i) => {
+      const income = b.saving;
+      const expenses = b.spending;
       const savings = sumMoney([income, -expenses]);
-      const savingsRate = safeRatioPct(savings, income);
-
-      reports.push({
+      return {
         month: months[i],
         income,
         expenses,
         savings,
-        savingsRate
-      });
-    }
+        savingsRate: safeRatioPct(savings, income)
+      };
+    });
+  }, [yearRows, year, rate]);
 
-    return reports;
-  }, [transactions, selectedYear, toUsd]);
-
+  // Spending only: current reference month vs the month before it.
   const categoryTrends = useMemo((): CategoryTrend[] => {
-    const categories = Array.from(new Set(transactions.map((t: Transaction) => t.category)));
+    const current = spendingByCategory(rowsInBucket(trendRows, trendMonths.current), 'USD', rate);
+    const previous = spendingByCategory(rowsInBucket(trendRows, trendMonths.previous), 'USD', rate);
+    const prevMap = new Map(previous.map(c => [c.category, c.amount]));
+    const categories = Array.from(new Set([...current.map(c => c.category), ...previous.map(c => c.category)]));
 
     return categories.map((category: string) => {
-      const now = new Date();
-      const currentMonth = now.getMonth();
-      const currentYear = parseInt(selectedYear);
-
-      const currentTransactions = transactions.filter(t => {
-        const date = new Date(t.date);
-        return t.category === category &&
-          date.getMonth() === currentMonth &&
-          date.getFullYear() === currentYear;
-      });
-
-      const previousMonth = currentMonth === 0 ? 11 : currentMonth - 1;
-      const previousYear = currentMonth === 0 ? currentYear - 1 : currentYear;
-
-      const previousTransactions = transactions.filter(t => {
-        const date = new Date(t.date);
-        return t.category === category &&
-          date.getMonth() === previousMonth &&
-          date.getFullYear() === previousYear;
-      });
-
-      const current = sumMoney(currentTransactions.map(toUsd));
-      const previous = sumMoney(previousTransactions.map(toUsd));
-      const change = sumMoney([current, -previous]);
-      const changePercent = safeRatioPct(change, previous);
-
+      const cur = current.find(c => c.category === category)?.amount ?? 0;
+      const prev = prevMap.get(category) ?? 0;
+      const change = sumMoney([cur, -prev]);
       return {
         category,
-        current,
-        previous,
+        current: cur,
+        previous: prev,
         change,
-        changePercent
+        changePercent: safeRatioPct(change, prev)
       };
     }).sort((a, b) => b.current - a.current);
-  }, [transactions, selectedYear, toUsd]);
+  }, [trendRows, trendMonths, rate]);
 
   const yearlySummary = useMemo(() => {
-    const yearTransactions = transactions.filter(t => {
-      return new Date(t.date).getFullYear().toString() === selectedYear;
-    });
-
-    const income = sumMoney(yearTransactions
-      .filter((t: Transaction) => t.type === 'Saving')
-      .map(toUsd));
-
-    const expenses = sumMoney(yearTransactions
-      .filter((t: Transaction) => t.type === 'Spending')
-      .map(toUsd));
-
+    const totals = summarizeTotals(yearRows, 'USD', rate);
+    const income = totals.totalSaving;
+    const expenses = totals.totalSpending;
     const savings = sumMoney([income, -expenses]);
     const savingsRate = safeRatioPct(savings, income);
 
@@ -172,7 +132,7 @@ export function ReportsClient({ initialTransactions, initialGoals, year }: Repor
     ).length;
 
     return { income, expenses, savings, savingsRate, completedGoals };
-  }, [transactions, goals, selectedYear, toUsd]);
+  }, [yearRows, goals, selectedYear, rate]);
 
   const downloadFile = (content: string, fileName: string, contentType: string) => {
     const blob = new Blob([content], { type: contentType });

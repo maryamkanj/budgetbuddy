@@ -3,8 +3,11 @@
 import { useMemo, useState, useEffect, useRef } from 'react';
 import { useTransactions } from '@/providers/TransactionProvider';
 import { convertToUSD, formatCurrency } from '@/lib/utils/financial';
-import { sumMoney } from '@/lib/utils/money';
+import { Currency } from '@/lib/utils/money';
+import { summarizeTotals } from '@/lib/utils/aggregates';
 import { useExchangeRate } from '@/hooks/useExchangeRate';
+import { useSupabaseAuth } from '@/providers/SupabaseAuthProvider';
+import type { TransactionCursor, TransactionsOverview } from '@/lib/actions/transactionFetchActions';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -19,12 +22,15 @@ import { LoadingPage } from '@/components/common/LoadingSpinner';
 
 type Transaction = Database['public']['Tables']['transactions']['Row'];
 
-export function TransactionsList({ 
-  initialTransactions = [], 
-  initialHasMore = false 
-}: { 
-  initialTransactions?: Transaction[], 
-  initialHasMore?: boolean 
+export function TransactionsList({
+  initialTransactions = [],
+  initialCursor = null,
+  overview = null
+}: {
+  initialTransactions?: Transaction[],
+  initialCursor?: TransactionCursor,
+  /** Server-side month totals and exact count (null if the fetch failed). */
+  overview?: TransactionsOverview | null
 }) {
   const {
     transactions: ctxTransactions,
@@ -39,16 +45,18 @@ export function TransactionsList({
 
   useEffect(() => {
     if (!initializedRef.current) {
-      initializeTransactions(initialTransactions, initialHasMore);
+      initializeTransactions(initialTransactions, initialCursor);
       initializedRef.current = true;
     }
-  }, [initialTransactions, initialHasMore, initializeTransactions]);
+  }, [initialTransactions, initialCursor, initializeTransactions]);
 
   const transactions = initializedRef.current ? ctxTransactions : initialTransactions;
-  const hasMoreTransactions = initializedRef.current ? ctxHasMore : initialHasMore;
+  const hasMoreTransactions = initializedRef.current ? ctxHasMore : initialCursor !== null;
 
   const { openEditModal, openDeleteModal } = useTransactionsPage();
   const rate = useExchangeRate();
+  const { userProfile } = useSupabaseAuth();
+  const currency: Currency = userProfile?.currency || 'USD';
 
   const [filter, setFilter] = useState<'all' | 'Spending' | 'Saving'>('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -73,15 +81,11 @@ export function TransactionsList({
     return Object.entries(groups).sort((a, b) => new Date(b[0]).getTime() - new Date(a[0]).getTime());
   }, [filteredTransactions]);
 
+  // This month's totals over ALL rows (server aggregates), not just loaded pages.
   const stats = useMemo(() => {
-    const spending = sumMoney(transactions
-      .filter(t => t.type === 'Spending')
-      .map(t => convertToUSD(t.amount, t.currency, rate)));
-    const saving = sumMoney(transactions
-      .filter(t => t.type === 'Saving')
-      .map(t => convertToUSD(t.amount, t.currency, rate)));
-    return { spending, saving, net: sumMoney([saving, -spending]) };
-  }, [transactions, rate]);
+    const t = summarizeTotals(overview?.monthRows ?? [], currency, rate);
+    return { spending: t.totalSpending, saving: t.totalSaving, net: t.netAmount };
+  }, [overview, currency, rate]);
 
   if (loading && !transactions.length) {
     return <LoadingPage />;
@@ -92,7 +96,7 @@ export function TransactionsList({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         <StatCard
           title="Monthly Spending"
-          value={<FinancialNumber amount={-Math.abs(stats.spending)} currency="USD" showSign={false} />}
+          value={<FinancialNumber amount={-Math.abs(stats.spending)} currency={currency} showSign={false} />}
           icon={TrendingDown}
           iconColor="text-destructive"
           iconBgColor="bg-destructive/10"
@@ -101,7 +105,7 @@ export function TransactionsList({
 
         <StatCard
           title="Monthly Savings"
-          value={<FinancialNumber amount={stats.saving} currency="USD" />}
+          value={<FinancialNumber amount={stats.saving} currency={currency} />}
           icon={TrendingUp}
           iconColor="text-primary"
           iconBgColor="bg-primary/10"
@@ -110,7 +114,7 @@ export function TransactionsList({
 
         <StatCard
           title="Net Position"
-          value={<FinancialNumber amount={stats.net} currency="USD" />}
+          value={<FinancialNumber amount={stats.net} currency={currency} />}
           icon={DollarSign}
           iconColor="text-accent"
           iconBgColor="bg-accent/10"
@@ -123,7 +127,7 @@ export function TransactionsList({
 
         <StatCard
           title="Total Activity"
-          value={transactions.length}
+          value={overview?.totalCount ?? transactions.length}
           icon={DatabaseIcon}
           iconColor="text-accent"
           iconBgColor="bg-accent/10"

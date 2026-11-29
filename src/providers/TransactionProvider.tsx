@@ -5,11 +5,18 @@ import { useSupabaseAuth } from './SupabaseAuthProvider'
 import { useSubscription } from './SubscriptionProvider'
 import { Database } from '@/types/database'
 import {
-    createTransactionAction, updateTransactionAction, deleteTransactionAction, refreshTransactionsAction
+    createTransactionAction, updateTransactionAction, deleteTransactionAction
 } from '@/lib/actions/transactions'
+import { getTransactionsPageAction, type TransactionCursor } from '@/lib/actions/transactionFetchActions'
 
 
 type Transaction = Database['public']['Tables']['transactions']['Row']
+
+/** Appends rows whose id is not already in the list (keeps the first copy). */
+function appendUnique(prev: Transaction[], next: Transaction[]): Transaction[] {
+    const seen = new Set(prev.map(t => t.id))
+    return [...prev, ...next.filter(t => !seen.has(t.id))]
+}
 
 interface TransactionContextType {
     transactions: Transaction[]
@@ -21,7 +28,7 @@ interface TransactionContextType {
     createTransaction: (data: Omit<Database['public']['Tables']['transactions']['Insert'], 'user_id'>) => Promise<Transaction>
     updateTransaction: (id: string, data: Database['public']['Tables']['transactions']['Update']) => Promise<Transaction | null>
     deleteTransaction: (id: string) => Promise<void>
-    initializeTransactions: (transactions: Transaction[], hasMore: boolean) => void
+    initializeTransactions: (transactions: Transaction[], nextCursor: TransactionCursor) => void
 }
 
 const TransactionContext = createContext<TransactionContextType | undefined>(undefined)
@@ -38,9 +45,8 @@ export function TransactionProvider({
     const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions)
     const [loading, setLoading] = useState(false)
 
-    const PAGE_SIZE = 50
-    const [transactionsPage, setTransactionsPage] = useState(0)
-    const [hasMoreTransactions, setHasMoreTransactions] = useState(false)
+    const [nextCursor, setNextCursor] = useState<TransactionCursor>(null)
+    const hasMoreTransactions = nextCursor !== null
     const [isFetchingMore, setIsFetchingMore] = useState(false)
 
     const isRefreshing = useRef(false)
@@ -50,16 +56,14 @@ export function TransactionProvider({
         isRefreshing.current = true
 
         try {
-            const result = await refreshTransactionsAction(0, PAGE_SIZE)
+            const result = await getTransactionsPageAction(null)
             if (!result.success) {
                 if (result.error === 'Not authenticated') return
                 throw new Error(result.error)
             }
 
-            const data = result.data
-            setTransactions(data)
-            setHasMoreTransactions(data.length === PAGE_SIZE)
-            setTransactionsPage(0)
+            setTransactions(result.data.rows)
+            setNextCursor(result.data.nextCursor)
         } catch (err) {
             console.error('Error refreshing transactions:', err)
         } finally {
@@ -73,33 +77,29 @@ export function TransactionProvider({
         if (!userProfile && !authLoading) {
             setTransactions([])
             setLoading(false)
-            setHasMoreTransactions(false)
-            setTransactionsPage(0)
+            setNextCursor(null)
         }
     }, [userProfile, authLoading])
 
     const fetchMoreTransactions = useCallback(async () => {
-        if (!userProfile || isFetchingMore || !hasMoreTransactions) return
+        if (!userProfile || isFetchingMore || !nextCursor) return
 
         setIsFetchingMore(true)
-        const nextPage = transactionsPage + 1
         try {
-            const result = await refreshTransactionsAction(nextPage, PAGE_SIZE)
+            const result = await getTransactionsPageAction(nextCursor)
             if (!result.success) {
                 if (result.error === 'Not authenticated') return
                 throw new Error(result.error)
             }
 
-            const data = result.data
-            setTransactions(prev => [...prev, ...data])
-            setHasMoreTransactions(data.length === PAGE_SIZE)
-            setTransactionsPage(nextPage)
+            setTransactions(prev => appendUnique(prev, result.data.rows))
+            setNextCursor(result.data.nextCursor)
         } catch (err) {
             console.error('Error fetching more transactions:', err)
         } finally {
             setIsFetchingMore(false)
         }
-    }, [userProfile, isFetchingMore, hasMoreTransactions, transactionsPage]);
+    }, [userProfile, isFetchingMore, nextCursor]);
 
     const createTransaction = useCallback(async (transactionData: Omit<Database['public']['Tables']['transactions']['Insert'], 'user_id'>) => {
         if (!userProfile) throw new Error('User not authenticated')
@@ -188,15 +188,13 @@ export function TransactionProvider({
         }
     }, [userProfile, transactions, trackUsage]);
 
-    const initializeTransactions = useCallback((initialData: Transaction[], hasMore: boolean) => {
+    const initializeTransactions = useCallback((initialData: Transaction[], cursor: TransactionCursor) => {
         setTransactions((prev: Transaction[]) => {
+            // Keep pending optimistic rows on top of the fresh server data
             const optimistic = prev.filter((t: Transaction) => t.id.startsWith('temp-'));
-            // Merge optimistic with fresh initial data
-            // We prepend optimistic items to the fresh data
-            return [...optimistic, ...initialData];
+            return appendUnique(optimistic, initialData);
         })
-        setHasMoreTransactions(hasMore)
-        setTransactionsPage(0)
+        setNextCursor(cursor)
     }, [])
 
     const value = useMemo(() => ({

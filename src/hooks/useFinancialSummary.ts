@@ -1,26 +1,42 @@
 import { useMemo } from 'react';
-import { calculateFinancialSummary } from '@/lib/utils/financial';
-import { sumMoney, toNumber, convertMoney, roundMoney, Currency } from '@/lib/utils/money';
+import { convertMoney, roundMoney, Currency } from '@/lib/utils/money';
+import { bucketSeries, spendingByCategory, summarizeTotals } from '@/lib/utils/aggregates';
+import { shortDateLabel } from '@/lib/utils/date';
 import { useExchangeRate } from '@/hooks/useExchangeRate';
 import { useSupabaseAuth } from '@/providers/SupabaseAuthProvider';
+import type { DashboardStats } from '@/lib/actions/dashboard';
 import { Database } from '@/types/database';
 
-type Transaction = Database['public']['Tables']['transactions']['Row'];
 type Salary = Database['public']['Tables']['salaries']['Row'];
 type Goal = Database['public']['Tables']['goals']['Row'];
 
-export function useFinancialSummary(transactions: Transaction[], salaries: Salary[], goals: Goal[]) {
+const EMPTY_STATS: DashboardStats = { monthRows: [], weekRows: [], weekStarts: [] };
+
+/**
+ * Dashboard numbers from server-side aggregates (all of this month's rows,
+ * not just the recent list), converted to the profile currency.
+ */
+export function useFinancialSummary(stats: DashboardStats | undefined, salaries: Salary[], goals: Goal[]) {
   const rate = useExchangeRate();
   const { userProfile } = useSupabaseAuth();
   const salary = useMemo(() => (salaries.length > 0 ? salaries[0] : null), [salaries]);
+  const { monthRows, weekRows, weekStarts } = stats ?? EMPTY_STATS;
 
   // Totals are shown in the profile currency (fallback: salary currency, then USD).
   const currency: Currency = userProfile?.currency || salary?.currency || 'USD';
 
-  const summary = useMemo(
-    () => calculateFinancialSummary(transactions, currency, rate),
-    [transactions, currency, rate]
-  );
+  const summary = useMemo(() => {
+    const totals = summarizeTotals(monthRows, currency, rate);
+    return {
+      ...totals,
+      spendingByCategory: spendingByCategory(monthRows, currency, rate),
+      weeklyTrends: bucketSeries(weekRows, weekStarts, currency, rate).map(b => ({
+        week: shortDateLabel(b.bucket),
+        spending: b.spending,
+        saving: b.saving,
+      })),
+    };
+  }, [monthRows, weekRows, weekStarts, currency, rate]);
 
   // Salary expressed in the display currency, for budget comparisons.
   const salaryInDisplayCurrency = useMemo(
@@ -28,16 +44,16 @@ export function useFinancialSummary(transactions: Transaction[], salaries: Salar
     [salary, currency, rate]
   );
 
-  const activeGoalsCount = useMemo(() => 
-    goals.filter(g => g.status === 'Active' && g.current_amount < g.target_amount).length, 
+  const activeGoalsCount = useMemo(() =>
+    goals.filter(g => g.status === 'Active' && g.current_amount < g.target_amount).length,
     [goals]
   );
 
+  // Average size of this month's transactions (spending and saving).
   const avgTransactionAmount = useMemo(() => {
-    if (transactions.length === 0) return 0;
-    const total = sumMoney(transactions.map(t => convertMoney(toNumber(t.amount), t.currency, currency, rate)));
-    return roundMoney(total / transactions.length, currency);
-  }, [transactions, currency, rate]);
+    if (summary.count === 0) return 0;
+    return roundMoney((summary.totalSpending + summary.totalSaving) / summary.count, currency);
+  }, [summary, currency]);
 
   return useMemo(
     () => ({
