@@ -5,16 +5,28 @@ import { unstable_noStore as noStore } from 'next/cache'
 import { parseOrError, yearSchema } from '@/lib/validation'
 import { fetchAggregates, getUserToday } from '@/lib/db/aggregates'
 import { addDays, monthRange } from '@/lib/utils/date'
+import { ActionResult, mapError } from '@/lib/actions/actionUtils'
+import type { AggregateRow } from '@/lib/utils/aggregates'
+import type { Database } from '@/types/database'
 
-export async function getReportsDataAction(rawYear: unknown) {
+export interface ReportsData {
+  /** Monthly sums for the whole year, in native currencies. */
+  yearRows: AggregateRow[]
+  /** Monthly sums for the reference month and the one before it. */
+  trendRows: AggregateRow[]
+  trendMonths: { current: string; previous: string }
+  goals: Database['public']['Tables']['goals']['Row'][]
+}
+
+export async function getReportsDataAction(rawYear: unknown): Promise<ActionResult<ReportsData>> {
   noStore()
   const parsedYear = parseOrError(yearSchema, rawYear)
-  if (!parsedYear.success) return { error: parsedYear.error }
+  if (!parsedYear.success) return parsedYear
   const year = parsedYear.data
   try {
     const supabase = await createServerSupabase()
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { error: 'Not authenticated' }
+    if (!user) return { success: false, error: 'Not authenticated' }
 
     const startOfYear = `${year}-01-01`;
     const endOfYear = `${year}-12-31`;
@@ -36,6 +48,7 @@ export async function getReportsDataAction(rawYear: unknown) {
     if (gRes.error) throw gRes.error
 
     return {
+      success: true,
       data: {
         yearRows,
         trendRows,
@@ -44,7 +57,6 @@ export async function getReportsDataAction(rawYear: unknown) {
       }
     }
   } catch (err: unknown) {
-    console.error('Reports fetch fail:', err)
-    return { error: 'Failed to fetch report data' }
+    return { success: false, error: mapError(err, 'reports', 'Failed to fetch report data') }
   }
 }

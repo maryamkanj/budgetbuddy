@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { AlertTriangle, Home, RefreshCcw } from 'lucide-react';
 import { PageContainer } from '@/components/layout/PageContainer';
@@ -17,11 +18,23 @@ export function ErrorFallback({
   error,
   reset,
   title = "Something went wrong",
-  description = "A critical error occurred in the application. We've been notified and are looking into it."
+  description = "We couldn't load this page. Check your connection and try again."
 }: ErrorFallbackProps) {
+  const router = useRouter();
+  const [isRetrying, startTransition] = useTransition();
+
   useEffect(() => {
     console.error(error);
   }, [error]);
+
+  // reset() alone only re-renders the client part; refresh() re-runs the
+  // server component fetch so a transient failure can actually recover.
+  const retry = () => {
+    startTransition(() => {
+      router.refresh();
+      reset();
+    });
+  };
 
   return (
     <PageContainer>
@@ -39,19 +52,20 @@ export function ErrorFallback({
 
         <div className="flex flex-col sm:flex-row gap-4 pt-4">
           <Button
-            onClick={() => reset()}
+            onClick={retry}
+            disabled={isRetrying}
             className="rounded-xl px-8 h-12 font-bold flex items-center gap-2"
           >
-            <RefreshCcw className="h-4 w-4" />
-            Try again
+            <RefreshCcw className={`h-4 w-4 ${isRetrying ? 'animate-spin' : ''}`} />
+            {isRetrying ? 'Retrying...' : 'Try again'}
           </Button>
-          <Link href="/">
+          <Link href="/dashboard">
             <Button
                 variant="outline"
                 className="rounded-xl px-8 h-12 font-bold flex items-center gap-2"
             >
                 <Home className="h-4 w-4" />
-                Go Home
+                Go to Dashboard
             </Button>
           </Link>
         </div>

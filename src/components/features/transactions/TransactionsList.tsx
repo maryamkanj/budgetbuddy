@@ -16,7 +16,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { FinancialNumber } from '@/components/common/FinancialNumber';
 import { StatCard } from '@/components/common/StatCard';
-import { Search, Filter, TrendingDown, TrendingUp, DollarSign, Database as DatabaseIcon, Calendar, Edit, Trash2 } from 'lucide-react';
+import { Search, Filter, TrendingDown, TrendingUp, DollarSign, Database as DatabaseIcon, Calendar, Edit, Trash2, Plus } from 'lucide-react';
 import { useTransactionsPage } from '@/components/features/transactions/TransactionsClient';
 import { Database } from '@/types/database';
 
@@ -33,6 +33,7 @@ export function TransactionsList({
     fetchMore: fetchMoreTransactions,
     hasMore: hasMoreTransactions,
     isFetchingMore,
+    openAddModal,
     openEditModal,
     openDeleteModal
   } = useTransactionsPage();
@@ -144,7 +145,25 @@ export function TransactionsList({
       </div>
 
       <div className="space-y-8 pb-20">
-        {groupedTransactions.length === 0 ? (
+        {transactions.length === 0 ? (
+          <Card className="bg-card/20 border-2 border-dashed border-border p-12 sm:p-24 text-center rounded-xl backdrop-blur-sm">
+            <div className="flex flex-col items-center gap-6">
+              <div className="p-8 bg-white/5 rounded-2xl ring-1 ring-border shadow-xl">
+                <Calendar className="h-12 w-12 text-muted-foreground opacity-40" />
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-2xl font-bold text-foreground tracking-tight">No transactions yet</h3>
+                <p className="text-muted-foreground text-base max-w-sm mx-auto font-medium">
+                  Add your first transaction to start tracking your spending and savings.
+                </p>
+              </div>
+              <Button onClick={openAddModal} className="font-bold px-8 rounded-xl">
+                <Plus className="h-4 w-4 mr-2" />
+                Add your first transaction
+              </Button>
+            </div>
+          </Card>
+        ) : groupedTransactions.length === 0 ? (
           <Card className="bg-card/20 border-2 border-dashed border-border p-12 sm:p-24 text-center rounded-xl backdrop-blur-sm group">
             <div className="flex flex-col items-center gap-6">
               <div className="p-8 bg-white/5 rounded-2xl ring-1 ring-border group-hover:scale-110 transition-transform duration-500 shadow-xl">

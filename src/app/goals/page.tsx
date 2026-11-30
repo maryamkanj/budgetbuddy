@@ -4,10 +4,10 @@ import { PiggyBank } from 'lucide-react';
 import { GoalsClient, AddGoalButton } from '@/components/features/goals/GoalsClient';
 import { GoalsList } from '@/components/features/goals/GoalsList';
 import { refreshGoalsAction } from '@/lib/actions/goals';
+import { unwrapPageResult } from '@/lib/utils/pageData';
 
 export default async function GoalsPage() {
-  const result = await refreshGoalsAction();
-  const initialGoals = result.success ? result.data : [];
+  const initialGoals = unwrapPageResult(await refreshGoalsAction());
 
   return (
     <div className="min-h-screen bg-background text-foreground pb-20">

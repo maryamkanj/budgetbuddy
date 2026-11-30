@@ -47,7 +47,8 @@ type UserProfile = Database['public']['Tables']['users']['Row'];
 type Transaction = Database['public']['Tables']['transactions']['Row'];
 
 export default function SettingsPage() {
-  const { userProfile, signOut, updateProfile, changePassword, deleteAccount } = useSupabaseAuth();
+  const { userProfile, loading: authLoading, refreshProfile, signOut, updateProfile, changePassword, deleteAccount } = useSupabaseAuth();
+  const [retryingProfile, setRetryingProfile] = useState(false);
   const { goals } = useGoals();
   const { salaries } = useSalaries();
   const { tier: subscriptionTier, plan: currentPlan } = useSubscription();
@@ -237,6 +238,28 @@ export default function SettingsPage() {
     await signOut();
     router.push('/login');
   };
+
+  // Auth finished but the profile could not be loaded: offer a retry instead of an endless spinner.
+  if (!authLoading && !userProfile) {
+    return (
+      <div className="min-h-[60vh] bg-background flex items-center justify-center p-4">
+        <div className="text-center space-y-4 max-w-md">
+          <h1 className="text-2xl font-bold text-foreground">Couldn&apos;t load your profile</h1>
+          <p className="text-muted-foreground">Check your connection and try again.</p>
+          <Button
+            disabled={retryingProfile}
+            onClick={async () => {
+              setRetryingProfile(true);
+              await refreshProfile();
+              setRetryingProfile(false);
+            }}
+          >
+            {retryingProfile ? 'Retrying...' : 'Try again'}
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   if (showSkeleton) {
     return (

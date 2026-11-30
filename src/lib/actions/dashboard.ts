@@ -2,7 +2,8 @@
 
 import { createServerSupabase } from '@/lib/db/server'
 import { unstable_noStore as noStore } from 'next/cache'
-import { mapError } from '@/lib/actions/actionUtils'
+import { ActionResult, mapError } from '@/lib/actions/actionUtils'
+import type { Database } from '@/types/database'
 import { fetchAggregates, getUserToday } from '@/lib/db/aggregates'
 import { addDays, lastWeekStarts, monthRange } from '@/lib/utils/date'
 import type { AggregateRow } from '@/lib/utils/aggregates'
@@ -19,12 +20,22 @@ export interface DashboardStats {
   weekStarts: string[]
 }
 
-export async function getDashboardDataAction() {
+type Tables = Database['public']['Tables']
+
+export interface DashboardData {
+  /** The 10 most recent transactions (totals come from stats). */
+  transactions: Tables['transactions']['Row'][]
+  goals: Tables['goals']['Row'][]
+  salaries: Tables['salaries']['Row'][]
+  stats: DashboardStats
+}
+
+export async function getDashboardDataAction(): Promise<ActionResult<DashboardData>> {
   noStore()
   try {
     const supabase = await createServerSupabase()
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { error: 'Not authenticated' }
+    if (!user) return { success: false, error: 'Not authenticated' }
 
     const client = supabase
     const today = await getUserToday(user.id)
@@ -62,6 +73,7 @@ export async function getDashboardDataAction() {
     const stats: DashboardStats = { monthRows, weekRows, weekStarts }
 
     return {
+      success: true,
       data: {
         transactions: tRes.data,
         goals: gRes.data,
@@ -70,7 +82,6 @@ export async function getDashboardDataAction() {
       }
     }
   } catch (err: unknown) {
-    console.error('Dashboard fetch fail:', err)
-    return { error: mapError(err, 'dashboard', 'Server error') }
+    return { success: false, error: mapError(err, 'dashboard', 'Server error') }
   }
 }

@@ -3,23 +3,11 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { SalariesClient, AddSalaryButton } from '@/components/features/salaries/SalariesClient';
 import { MainSalariesList } from '@/components/features/salaries/MainSalariesList';
 import { refreshSalariesAction } from '@/lib/actions/salaries';
-
-// Needed: the try/catch below would otherwise swallow Next's dynamic-usage signal at build time
-export const dynamic = 'force-dynamic'
+import { unwrapPageResult } from '@/lib/utils/pageData';
 
 export default async function SalariesPage() {
-  let result;
-  try {
-    result = await refreshSalariesAction();
-  } catch (error) {
-    console.error('Failed to refresh salaries on page load:', error);
-    result = { success: false, error: 'Failed to load salaries data' };
-  }
-  
-  // Safe extraction of data
-  const initialData = result.success ? result.data : null;
-  const initialSalaries = initialData?.salaries || [];
-  const initialAllocations = initialData?.salaryAllocations || [];
+  const { salaries: initialSalaries, salaryAllocations: initialAllocations } =
+    unwrapPageResult(await refreshSalariesAction());
 
   return (
     <div className="min-h-screen bg-background text-foreground pb-12">

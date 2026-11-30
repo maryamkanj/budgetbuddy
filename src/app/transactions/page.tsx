@@ -4,15 +4,15 @@ import { Database } from 'lucide-react';
 import { TransactionsClient, AddTransactionButton } from '@/components/features/transactions/TransactionsClient';
 import { TransactionsList } from '@/components/features/transactions/TransactionsList';
 import { getTransactionsPageAction, getTransactionsOverviewAction } from '@/lib/actions/transactionFetchActions';
+import { unwrapPageResult } from '@/lib/utils/pageData';
 
 export default async function TransactionsPage() {
   const [pageResult, overviewResult] = await Promise.all([
     getTransactionsPageAction(null),
     getTransactionsOverviewAction(),
   ]);
-  const initialData = pageResult.success ? pageResult.data.rows : [];
-  const initialCursor = pageResult.success ? pageResult.data.nextCursor : null;
-  const overview = overviewResult.success ? overviewResult.data : null;
+  const { rows: initialData, nextCursor: initialCursor } = unwrapPageResult(pageResult);
+  const overview = unwrapPageResult(overviewResult);
 
   return (
     <div className="min-h-screen bg-background text-foreground pb-12">
