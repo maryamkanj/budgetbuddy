@@ -10,7 +10,9 @@ export const goalCreateSchema = z
     target_currency: currencySchema,
     current_amount: nonNegativeAmountSchema,
     deadline: isoDateSchema,
-    status: z.enum(['Active', 'Completed', 'Failed', 'Overdue'], { message: 'Invalid status' }).optional(),
+    // Only an explicit fail / un-fail is accepted: Completed is derived from the
+    // amounts and Overdue from the deadline (see src/lib/utils/goals.ts).
+    status: z.enum(['Active', 'Failed'], { message: 'Invalid status' }).optional(),
   })
   .strict()
 

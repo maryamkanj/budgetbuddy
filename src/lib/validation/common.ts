@@ -21,14 +21,6 @@ export const nonNegativeAmountSchema = z
   .max(MAX_AMOUNT, 'Amount is too large')
   .refine(hasAtMostTwoDecimals, 'Amount can have at most 2 decimals')
 
-/** For values computed by the client (e.g. base x percentage): rounds to 2 decimals instead of rejecting. */
-export const computedAmountSchema = z
-  .number({ message: 'Amount must be a number' })
-  .finite('Amount must be a number')
-  .min(0, 'Amount cannot be negative')
-  .max(MAX_AMOUNT, 'Amount is too large')
-  .transform((v) => Math.round(v * 100) / 100)
-
 /** For form inputs that hold numbers as strings: same rules as the server. */
 export const amountStringSchema = (opts: { allowZero?: boolean; message: string }) =>
   z.string().refine((val) => {

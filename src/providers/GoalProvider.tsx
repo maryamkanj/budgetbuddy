@@ -7,7 +7,7 @@ import { Database } from '@/types/database'
 import {
     createGoalAction, updateGoalAction, deleteGoalAction, refreshGoalsAction
 } from '@/lib/actions/goals'
-import { updateOverdueGoalsAction } from '@/lib/actions/goalStatus'
+import { storedGoalStatus } from '@/lib/utils/goals'
 
 
 type Goal = Database['public']['Tables']['goals']['Row']
@@ -66,23 +66,6 @@ export function GoalProvider({
         }
     }, [userProfile, authLoading])
 
-    // Check for overdue goals when goals are loaded
-    useEffect(() => {
-        if (goals.length > 0 && userProfile) {
-            const checkOverdueGoals = async () => {
-                try {
-                    await updateOverdueGoalsAction()
-                    // Refresh goals to get updated status
-                    await refreshGoals()
-                } catch (error) {
-                    console.error('Error checking overdue goals:', error)
-                }
-            }
-            
-            checkOverdueGoals()
-        }
-    }, [goals.length, userProfile, refreshGoals]) // Only run when goals count changes or user profile loads
-
     const createGoal = useCallback(async (goalData: Omit<Database['public']['Tables']['goals']['Insert'], 'user_id'>) => {
         if (!userProfile) throw new Error('User not authenticated')
 
@@ -98,7 +81,7 @@ export function GoalProvider({
             user_id: userProfile.id,
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
-            status: goalData.status || 'Active'
+            status: storedGoalStatus(goalData.current_amount ?? 0, goalData.target_amount, goalData.status === 'Failed')
         } as Goal
 
         setGoals((prev: Goal[]) => [optimisticGoal, ...prev])

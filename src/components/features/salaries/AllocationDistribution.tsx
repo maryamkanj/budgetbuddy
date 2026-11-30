@@ -7,6 +7,7 @@ import { Edit, Trash2 } from 'lucide-react';
 import { Database } from '@/types/database';
 import { formatCurrency } from '@/lib/utils/financial';
 import { roundMoney, sumMoney, toNumber } from '@/lib/utils/money';
+import { allocationAmount } from '@/lib/utils/allocations';
 
 type Salary = Database['public']['Tables']['salaries']['Row'];
 type SalaryAllocation = Database['public']['Tables']['salary_allocations']['Row'];
@@ -166,6 +167,7 @@ export function AllocationDistribution({
                           value={editAllocationForm.category}
                           onChange={(e) => setEditAllocationForm(prev => ({ ...prev, category: e.target.value }))}
                           className="h-10 text-xs col-span-2 rounded-xl bg-background/50 border-white/10"
+                          aria-label="Allocation category"
                           placeholder="Category"
                           autoFocus
                         />
@@ -174,6 +176,8 @@ export function AllocationDistribution({
                           value={editAllocationForm.percentage}
                           onChange={(e) => setEditAllocationForm(prev => ({ ...prev, percentage: parseFloat(e.target.value) || 0 }))}
                           className="h-10 text-xs rounded-xl font-mono bg-background/50 border-white/10"
+                          aria-label="Allocation percentage"
+                          step="0.01"
                           placeholder="%"
                         />
                       </div>
@@ -191,11 +195,11 @@ export function AllocationDistribution({
                         </div>
                         <div className="flex items-center gap-3">
                           <span className="text-xs font-mono font-bold text-muted-foreground/80">
-                            {formatCurrency(allocation.allocated_amount || 0, selectedSalary.currency as 'USD' | 'LBP')}
+                            {formatCurrency(allocationAmount(selectedSalary.base_salary, allocation.percentage, selectedSalary.currency), selectedSalary.currency as 'USD' | 'LBP')}
                           </span>
                           <div className="flex opacity-0 group-hover:opacity-100 transition-all duration-300 translate-x-1 group-hover:translate-x-0 gap-1">
-                            <button onClick={() => handleEditAllocation(allocation)} className="p-1.5 rounded-lg bg-white/5 text-muted-foreground hover:text-primary transition-colors"><Edit className="w-3.5 h-3.5" /></button>
-                            <button onClick={() => handleDeleteAllocation(allocation.id)} className="p-1.5 rounded-lg bg-white/5 text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
+                            <button type="button" aria-label={`Edit allocation ${allocation.category}`} onClick={() => handleEditAllocation(allocation)} className="p-1.5 rounded-lg bg-white/5 text-muted-foreground hover:text-primary transition-colors"><Edit className="w-3.5 h-3.5" /></button>
+                            <button type="button" aria-label={`Delete allocation ${allocation.category}`} onClick={() => handleDeleteAllocation(allocation.id)} className="p-1.5 rounded-lg bg-white/5 text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                           </div>
                         </div>
                       </div>

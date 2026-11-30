@@ -18,6 +18,8 @@ interface SalaryOverviewProps {
   onEditSalary: (salary: Salary) => void;
   onDeleteSalary: () => void;
   onAddAllocation: (allocation: { category: string; percentage: number }) => void;
+  onUpdateAllocation: (id: string, data: { category: string; percentage: number }) => Promise<boolean>;
+  onDeleteAllocation: (id: string) => void;
 }
 
 export function SalaryOverview({
@@ -25,7 +27,9 @@ export function SalaryOverview({
   allocations,
   onEditSalary,
   onDeleteSalary,
-  onAddAllocation
+  onAddAllocation,
+  onUpdateAllocation,
+  onDeleteAllocation
 }: SalaryOverviewProps) {
   const [editingAllocationId, setEditingAllocationId] = useState<string | null>(null);
   const [editAllocationForm, setEditAllocationForm] = useState({ category: '', percentage: 0 });
@@ -40,15 +44,19 @@ export function SalaryOverview({
     });
   };
 
-  const handleUpdateAllocation = (e: React.FormEvent) => {
+  const handleUpdateAllocation = async (e: React.FormEvent) => {
     e.preventDefault();
-    // This would need to be implemented - for now just close editing
-    setEditingAllocationId(null);
+    if (!editingAllocationId) return;
+    const ok = await onUpdateAllocation(editingAllocationId, {
+      category: editAllocationForm.category.trim(),
+      percentage: editAllocationForm.percentage
+    });
+    if (ok) setEditingAllocationId(null);
   };
 
-  const handleDeleteAllocation = () => {
-    // This would need to be implemented - for now just close editing
+  const handleDeleteAllocation = (id: string) => {
     setEditingAllocationId(null);
+    onDeleteAllocation(id);
   };
 
   return (

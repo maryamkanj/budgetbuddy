@@ -6,6 +6,7 @@ import { useExchangeRate } from '@/hooks/useExchangeRate';
 import { useSupabaseAuth } from '@/providers/SupabaseAuthProvider';
 import type { DashboardStats } from '@/lib/actions/dashboard';
 import { Database } from '@/types/database';
+import { getGoalEffectiveStatus } from '@/lib/utils/goals';
 
 type Salary = Database['public']['Tables']['salaries']['Row'];
 type Goal = Database['public']['Tables']['goals']['Row'];
@@ -45,7 +46,7 @@ export function useFinancialSummary(stats: DashboardStats | undefined, salaries:
   );
 
   const activeGoalsCount = useMemo(() =>
-    goals.filter(g => g.status === 'Active' && g.current_amount < g.target_amount).length,
+    goals.filter(g => getGoalEffectiveStatus(g) === 'Active').length,
     [goals]
   );
 

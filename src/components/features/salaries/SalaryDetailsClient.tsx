@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
 import { safeRatioPct, sumMoney } from '@/lib/utils/money';
+import { allocationAmount } from '@/lib/utils/allocations';
 
 type Salary = Database['public']['Tables']['salaries']['Row'];
 type SalaryAllocation = Database['public']['Tables']['salary_allocations']['Row'];
@@ -46,7 +47,8 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
     }
   };
 
-  const totalAllocated = sumMoney(allocations.map(alloc => alloc.allocated_amount));
+  const amountOf = (alloc: SalaryAllocation) => allocationAmount(salary.base_salary, alloc.percentage, salary.currency);
+  const totalAllocated = sumMoney(allocations.map(amountOf));
   const allocatedPercentage = safeRatioPct(totalAllocated, salary.base_salary);
   const remainingAmount = sumMoney([salary.base_salary, -totalAllocated]);
   const remainingPercentage = 100 - allocatedPercentage;
@@ -205,10 +207,10 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
                     </div>
                     <div className="text-right">
                       <p className="font-mono font-bold text-brand-blue">
-                        {formatCurrency(allocation.allocated_amount, salary.currency as 'USD' | 'LBP')}
+                        {formatCurrency(amountOf(allocation), salary.currency as 'USD' | 'LBP')}
                       </p>
                       <p className="text-sm text-muted-foreground mt-0.5">
-                        {safeRatioPct(allocation.allocated_amount, salary.base_salary).toFixed(1)}% of total
+                        {safeRatioPct(amountOf(allocation), salary.base_salary).toFixed(1)}% of total
                       </p>
                     </div>
                   </div>

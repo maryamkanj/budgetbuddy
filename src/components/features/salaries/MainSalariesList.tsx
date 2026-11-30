@@ -18,6 +18,8 @@ export function MainSalariesList() {
     handleEditSalary,
     handleDeleteSalaryClick,
     handleAddAllocation,
+    handleUpdateAllocation,
+    handleDeleteAllocationClick,
     handleAddNewSalary,
     mobileMenuOpen,
     setMobileMenuOpen
@@ -65,6 +67,8 @@ export function MainSalariesList() {
             onEditSalary={handleEditSalary}
             onDeleteSalary={handleDeleteSalaryClick}
             onAddAllocation={handleAddAllocation}
+            onUpdateAllocation={handleUpdateAllocation}
+            onDeleteAllocation={handleDeleteAllocationClick}
           />
         )}
       </div>

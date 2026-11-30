@@ -1,5 +1,7 @@
 import { Database } from '@/types/database';
 import { categoryLabel } from '@/lib/utils/category';
+import { getGoalEffectiveStatus } from '@/lib/utils/goals';
+import { allocationAmount } from '@/lib/utils/allocations';
 import {
   Currency,
   DEFAULT_EXCHANGE_RATE,
@@ -162,9 +164,10 @@ function calculateWeeklyTrends(transactions: (Transaction & { amount: number })[
 }
 
 export function calculateGoalProgress(goals: Goal[], exchangeRate: number = DEFAULT_EXCHANGE_RATE): GoalProgress {
-  const active = goals.filter(g => g.status === 'Active').length;
-  const completed = goals.filter(g => g.status === 'Completed').length;
-  const failed = goals.filter(g => g.status === 'Failed').length;
+  const statuses = goals.map(g => getGoalEffectiveStatus(g));
+  const active = statuses.filter(s => s === 'Active').length;
+  const completed = statuses.filter(s => s === 'Completed').length;
+  const failed = statuses.filter(s => s === 'Failed').length;
 
   const totalSaved = sumMoney(goals.map(g => convertToUSD(g.current_amount || 0, g.target_currency || 'USD', exchangeRate)));
   const totalTarget = sumMoney(goals.map(g => convertToUSD(g.target_amount || 0, g.target_currency || 'USD', exchangeRate)));
@@ -182,16 +185,17 @@ export function calculateGoalProgress(goals: Goal[], exchangeRate: number = DEFA
 
 export function analyzeSalary(salary: Salary, allocations: SalaryAllocation[], exchangeRate: number = DEFAULT_EXCHANGE_RATE): SalaryAnalysis {
   const totalSalary = convertToUSD(salary.base_salary || 0, (salary.currency as 'USD' | 'LBP') || 'USD', exchangeRate);
-  // allocated_amount is stored in the salary's own currency: convert like the salary.
+  // Allocation amounts are in the salary's own currency (derived from base x %): convert like the salary.
   const salaryCurrency = (salary.currency as Currency) || 'USD';
-  const totalAllocated = sumMoney(allocations.map(a => convertToUSD(a.allocated_amount || 0, salaryCurrency, exchangeRate)));
+  const amountOf = (a: SalaryAllocation) => convertToUSD(allocationAmount(salary.base_salary, a.percentage, salaryCurrency), salaryCurrency, exchangeRate);
+  const totalAllocated = sumMoney(allocations.map(amountOf));
   const allocationPercentage = safeRatioPct(totalAllocated, totalSalary);
   const unallocatedAmount = sumMoney([totalSalary, -totalAllocated]);
 
   const allocationsByCategory = allocations.map(alloc => ({
     category: alloc.category || 'Uncategorized',
-    amount: convertToUSD(alloc.allocated_amount || 0, salaryCurrency, exchangeRate),
-    percentage: safeRatioPct(convertToUSD(alloc.allocated_amount || 0, salaryCurrency, exchangeRate), totalAllocated)
+    amount: amountOf(alloc),
+    percentage: safeRatioPct(amountOf(alloc), totalAllocated)
   }));
 
   return {
@@ -226,7 +230,8 @@ export function analyzeBudgetPerformance(
     .filter(alloc => {
       const actualSpendingEntry = financialSummary.spendingByCategory.find(s => s.category === alloc.category);
       const actualSpending = actualSpendingEntry?.amount || 0;
-      const allocated = convertToUSD(alloc.allocated_amount || 0, (salary.currency as Currency) || 'USD', exchangeRate);
+      const currency = (salary.currency as Currency) || 'USD';
+      const allocated = convertToUSD(allocationAmount(salary.base_salary, alloc.percentage, currency), currency, exchangeRate);
       return actualSpending > allocated;
     })
     .map(alloc => alloc.category || 'Other');

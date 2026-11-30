@@ -12,7 +12,8 @@ import { toast } from 'sonner';
 import { useFeatureAccess } from '@/providers/SubscriptionProvider';
 import Link from 'next/link';
 import { Database } from '@/types/database';
-import { roundMoney, sumMoney, toNumber } from '@/lib/utils/money';
+import { roundMoney, toNumber } from '@/lib/utils/money';
+import { remainingPercentage as freePercentage, totalAllocatedPercentage } from '@/lib/utils/allocations';
 
 type Salary = Database['public']['Tables']['salaries']['Row'];
 type SalaryAllocation = Database['public']['Tables']['salary_allocations']['Row'];
@@ -44,14 +45,14 @@ export function AllocationForm({
 
   const { categories: allCategories, addCategory } = useCategories();
 
-  // Allocations still store the category name (moves to category_id in step 13)
+  // Allocations still store the category name (category_id move deferred to a later cleanup)
   const categories = useMemo(
     () => [...new Set(allCategories.filter(cat => cat.kind === 'allocation').map(cat => cat.name))],
     [allCategories]
   );
 
-  const totalAllocated = sumMoney(allocations.map(alloc => alloc.percentage));
-  const remainingPercentage = Math.max(0, sumMoney([100, -totalAllocated, toNumber(currentPercentage)]));
+  const totalAllocated = totalAllocatedPercentage(allocations);
+  const remainingPercentage = Math.min(100, freePercentage(allocations) + toNumber(currentPercentage));
   const currentAllocationPercentage = totalAllocated;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -223,6 +224,7 @@ export function AllocationForm({
             <div className="flex items-center gap-2">
               <div className="relative flex-1">
                 <Input
+                  id="percentage"
                   type="number"
                   min="0.01"
                   max={remainingPercentage}

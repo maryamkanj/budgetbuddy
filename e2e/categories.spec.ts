@@ -1,22 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
+import { login } from './helpers';
 
 // Step 12 smoke test: unified categories end to end.
 // login -> add transaction with a new custom category -> see it in list and dashboard
 // -> deleting the category is blocked while in use -> delete transaction -> delete category -> logout
 
 const CATEGORY = `E2E Gym ${Date.now().toString(36)}`;
-
-async function login(page: Page) {
-  const email = process.env.E2E_EMAIL;
-  const password = process.env.E2E_PASSWORD;
-  if (!email || !password) throw new Error('E2E credentials missing (global setup did not run)');
-
-  await page.goto('/login');
-  await page.locator('#email').fill(email);
-  await page.locator('#password').fill(password);
-  await page.getByRole('button', { name: 'Sign In' }).click();
-  await page.waitForURL('**/dashboard', { timeout: 60_000 });
-}
 
 async function deleteCategoryInSettings(page: Page) {
   await page.goto('/settings?tab=data');

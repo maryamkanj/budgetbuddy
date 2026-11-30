@@ -32,6 +32,7 @@ import { PageContainer } from '@/components/layout/PageContainer';
 import { StatCard } from '@/components/common/StatCard';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { sanitizeText, csvCell } from '@/lib/utils/exportSafe';
+import { getGoalEffectiveStatus } from '@/lib/utils/goals';
 
 type Goal = Database['public']['Tables']['goals']['Row'];
 
@@ -413,7 +414,7 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, 
               <div className="space-y-4">
                 {goals.filter((g: Goal) => new Date(g.deadline || '').getFullYear().toString() === selectedYear).map((goal: Goal) => {
                   const progress = safeRatioPct(goal.current_amount, goal.target_amount);
-                  const isCompleted = goal.status === 'Completed';
+                  const isCompleted = getGoalEffectiveStatus(goal) === 'Completed';
 
                   return (
                     <div key={goal.id} className="space-y-2">

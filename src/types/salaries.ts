@@ -1,4 +1,5 @@
 import { Database } from './database';
+import type { AllocationCreateInput, AllocationUpdateInput } from '@/lib/validation/allocation';
 
 // Salary types
 export type Salary = Database['public']['Tables']['salaries']['Row'];
@@ -7,8 +8,8 @@ export type SalaryUpdate = Omit<Database['public']['Tables']['salaries']['Update
 
 // Salary Allocation types
 export type SalaryAllocation = Database['public']['Tables']['salary_allocations']['Row'];
-export type SalaryAllocationInsert = Omit<Database['public']['Tables']['salary_allocations']['Insert'], 'user_id'>;
-export type SalaryAllocationUpdate = Omit<Database['public']['Tables']['salary_allocations']['Update'], 'user_id'>;
+export type SalaryAllocationInsert = AllocationCreateInput;
+export type SalaryAllocationUpdate = AllocationUpdateInput;
 
 // Form types
 export interface SalaryFormValues {
@@ -37,6 +38,8 @@ export interface SalariesContextType {
   deleteSalary: (id: string) => Promise<void>;
   createSalaryAllocation: (data: SalaryAllocationInsert) => Promise<SalaryAllocation>;
   deleteSalaryAllocation: (id: string) => Promise<void>;
+  handleUpdateAllocation: (id: string, data: SalaryAllocationUpdate) => Promise<boolean>;
+  handleDeleteAllocationClick: (id: string) => void;
   handleAddNewSalary: () => void;
   handleEditSalary: (salary: Salary) => void;
   handleDeleteSalaryClick: () => void;

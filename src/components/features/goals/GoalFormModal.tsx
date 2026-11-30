@@ -85,20 +85,12 @@ export function GoalFormModal({
       const current = parseFloat(values.current_amount || '0');
       const target = parseFloat(values.target_amount);
       
-      let newStatus = editingGoal?.status || 'Active';
-      if (current >= target) {
-        newStatus = 'Completed';
-      } else if (newStatus === 'Completed' && current < target) {
-        newStatus = 'Active';
-      }
-
       const goalData = {
         title: values.title,
         target_amount: target,
         target_currency: values.target_currency,
         current_amount: current,
         deadline: values.deadline,
-        status: newStatus
       };
 
       onClose();

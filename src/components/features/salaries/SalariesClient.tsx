@@ -11,6 +11,7 @@ import {
   Salary, 
   SalaryAllocation, 
   SalaryFormValues, 
+  SalaryAllocationUpdate,
   AllocationFormValues,
   SalariesContextType 
 } from '@/types/salaries';
@@ -55,6 +56,7 @@ export function SalariesClient({
     updateSalary,
     deleteSalary,
     createSalaryAllocation,
+    updateSalaryAllocation,
     deleteSalaryAllocation
   } = useSalaries();
 
@@ -67,7 +69,7 @@ export function SalariesClient({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [showDeleteSalaryModal, setShowDeleteSalaryModal] = useState(false);
-  const [showDeleteAllocationModal, setShowDeleteAllocationModal] = useState(false);
+  const [allocationToDelete, setAllocationToDelete] = useState<string | null>(null);
 
   // Initialize global provider with server data
   useEffect(() => {
@@ -159,13 +161,11 @@ export function SalariesClient({
     try {
       const percentage = allocation.percentage ?? 0;
       const category = allocation.category ?? 'Uncategorized';
-      const amount = (selectedSalary.base_salary * percentage) / 100;
-      
+      // allocated_amount is derived on the server from base_salary x percentage
       await createSalaryAllocation({
         salary_id: selectedSalaryId,
         category: category,
         percentage: percentage,
-        allocated_amount: amount
       });
       toast.success('Added', { id: toastId });
       
@@ -182,23 +182,38 @@ export function SalariesClient({
     }
   }, [selectedSalaryId, selectedSalary, createSalaryAllocation, initializeSalaries]);
 
-  // TODO: Implement allocation deletion functionality
-  // const confirmDeleteAllocation = useCallback(async () => {
-  //   if (!allocationToDelete) return;
-  //   const toastId = toast.loading('Deleting...');
-  //   try {
-  //     await deleteSalaryAllocation(allocationToDelete);
-  //     setShowDeleteAllocationModal(false);
-  //     toast.success('Removed', { id: toastId });
-  //   } catch (err: unknown) {
-  //     toast.error(err instanceof Error ? err.message : 'Removal failed', { id: toastId });
-  //   }
-  // }, [allocationToDelete, deleteSalaryAllocation]);
+  const handleUpdateAllocation = useCallback(async (id: string, data: SalaryAllocationUpdate) => {
+    const toastId = toast.loading('Updating...');
+    try {
+      await updateSalaryAllocation(id, data);
+      toast.success('Allocation updated', { id: toastId });
+      return true;
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Update failed', { id: toastId });
+      return false;
+    }
+  }, [updateSalaryAllocation]);
 
-  const placeholderConfirmDeleteAllocation = () => {
-    // Placeholder until allocation deletion is implemented
-    setShowDeleteAllocationModal(false);
-  };
+  const handleDeleteAllocationClick = useCallback((id: string) => {
+    setAllocationToDelete(id);
+  }, []);
+
+  const confirmDeleteAllocation = useCallback(async () => {
+    if (!allocationToDelete) return;
+    const toastId = toast.loading('Deleting...');
+    try {
+      await deleteSalaryAllocation(allocationToDelete);
+      setAllocationToDelete(null);
+      toast.success('Allocation removed', { id: toastId });
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Removal failed', { id: toastId });
+    }
+  }, [allocationToDelete, deleteSalaryAllocation]);
+
+  const allocationToDeleteName = useMemo(
+    () => salaryAllocations.find(a => a.id === allocationToDelete)?.category,
+    [salaryAllocations, allocationToDelete]
+  );
 
   const contextValue = useMemo(() => ({
     salaries,
@@ -217,6 +232,8 @@ export function SalariesClient({
     handleEditSalary,
     handleDeleteSalaryClick,
     handleAddAllocation,
+    handleUpdateAllocation,
+    handleDeleteAllocationClick,
     mobileMenuOpen,
     setMobileMenuOpen
   }), [
@@ -235,6 +252,8 @@ export function SalariesClient({
     handleEditSalary,
     handleDeleteSalaryClick,
     handleAddAllocation,
+    handleUpdateAllocation,
+    handleDeleteAllocationClick,
     mobileMenuOpen,
     setMobileMenuOpen
   ]);
@@ -260,11 +279,12 @@ export function SalariesClient({
       />
 
       <DeleteConfirmModal
-        isOpen={showDeleteAllocationModal}
-        onClose={() => setShowDeleteAllocationModal(false)}
-        onConfirm={placeholderConfirmDeleteAllocation}
+        isOpen={allocationToDelete !== null}
+        onClose={() => setAllocationToDelete(null)}
+        onConfirm={confirmDeleteAllocation}
         title="Delete Allocation"
         description="Are you sure you want to remove this category allocation?"
+        itemName={allocationToDeleteName}
       />
     </SalariesContext.Provider>
   );

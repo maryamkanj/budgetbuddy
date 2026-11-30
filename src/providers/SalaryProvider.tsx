@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useCallback, ReactNode, useEffect, useRef, useMemo } from 'react'
 import { useSupabaseAuth } from './SupabaseAuthProvider'
 import { Database } from '@/types/database'
+import type { AllocationCreateInput, AllocationUpdateInput } from '@/lib/validation/allocation'
 import { 
     refreshSalariesAction, 
     createSalaryAction, 
@@ -24,8 +25,8 @@ interface SalaryContextType {
     createSalary: (data: Omit<Database['public']['Tables']['salaries']['Insert'], 'user_id'>) => Promise<Salary>
     updateSalary: (id: string, data: Database['public']['Tables']['salaries']['Update']) => Promise<Salary>
     deleteSalary: (id: string) => Promise<void>
-    createSalaryAllocation: (data: Database['public']['Tables']['salary_allocations']['Insert']) => Promise<SalaryAllocation>
-    updateSalaryAllocation: (id: string, data: Database['public']['Tables']['salary_allocations']['Update']) => Promise<SalaryAllocation>
+    createSalaryAllocation: (data: AllocationCreateInput) => Promise<SalaryAllocation>
+    updateSalaryAllocation: (id: string, data: AllocationUpdateInput) => Promise<SalaryAllocation>
     deleteSalaryAllocation: (id: string) => Promise<void>
     initializeSalaries: (salaries: Salary[], allocations: SalaryAllocation[]) => void
 }
@@ -86,14 +87,14 @@ export function SalaryProvider({
         setSalaryAllocations(prev => prev.filter(a => a.salary_id !== id));
     }, []);
 
-    const createSalaryAllocation = useCallback(async (data: Database['public']['Tables']['salary_allocations']['Insert']) => {
+    const createSalaryAllocation = useCallback(async (data: AllocationCreateInput) => {
         const result = await createSalaryAllocationAction(data);
         if (!result.success) throw new Error(result.error);
         setSalaryAllocations(prev => [...prev, result.data]);
         return result.data;
     }, []);
 
-    const updateSalaryAllocation = useCallback(async (id: string, data: Database['public']['Tables']['salary_allocations']['Update']) => {
+    const updateSalaryAllocation = useCallback(async (id: string, data: AllocationUpdateInput) => {
         const result = await updateSalaryAllocationAction(id, data);
         if (!result.success) throw new Error(result.error);
         setSalaryAllocations(prev => prev.map(a => a.id === id ? result.data : a));

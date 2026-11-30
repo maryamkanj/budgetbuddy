@@ -5,6 +5,7 @@ import { Database } from '@/types/database'
 import { revalidatePath, unstable_noStore as noStore } from 'next/cache'
 import { getAuthenticatedUser, enforcePlanLimit, ActionResult, mapError } from '@/lib/actions/actionUtils'
 import { parseOrError, uuidSchema, goalCreateSchema, goalUpdateSchema } from '@/lib/validation'
+import { storedGoalStatus } from '@/lib/utils/goals'
 
 export async function createGoalAction(input: unknown): Promise<ActionResult<Database['public']['Tables']['goals']['Row']>> {
   noStore()
@@ -18,10 +19,13 @@ export async function createGoalAction(input: unknown): Promise<ActionResult<Dat
   const limitError = await enforcePlanLimit(supabase, user.id, tier, 'goals')
   if (limitError) return limitError
 
+  const { status: requested, ...fields } = parsed.data
+  const status = storedGoalStatus(fields.current_amount, fields.target_amount, requested === 'Failed')
+
   const client = supabase
   const { data: created, error } = await client
     .from('goals')
-    .insert({ ...parsed.data, user_id: user.id })
+    .insert({ ...fields, status, user_id: user.id })
     .select()
     .single()
 
@@ -42,9 +46,26 @@ export async function updateGoalAction(id: unknown, input: unknown): Promise<Act
   if (!user) return { success: false, error: 'Not authenticated' }
 
   const client = supabase
+  const { data: existing } = await client
+    .from('goals')
+    .select('status, current_amount, target_amount')
+    .eq('id', parsedId.data)
+    .eq('user_id', user.id)
+    .single()
+  if (!existing) return { success: false, error: 'Goal not found or access denied' }
+
+  // Status is always re-derived from the merged amounts; Failed sticks until explicitly reset.
+  const { status: requested, ...fields } = parsed.data
+  const markedFailed = requested ? requested === 'Failed' : existing.status === 'Failed'
+  const status = storedGoalStatus(
+    fields.current_amount ?? existing.current_amount,
+    fields.target_amount ?? existing.target_amount,
+    markedFailed
+  )
+
   const { data: updated, error } = await client
     .from('goals')
-    .update(parsed.data)
+    .update({ ...fields, status })
     .eq('id', parsedId.data)
     .eq('user_id', user.id)
     .select()

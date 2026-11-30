@@ -34,8 +34,7 @@ export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['publ
   const filteredGoals = useMemo(() => {
     return goals.filter(goal => {
       if (filter === 'all') return true;
-      if (filter === 'overdue') return getGoalEffectiveStatus(goal) === 'Overdue';
-      return goal.status.toLowerCase() === filter;
+      return getGoalEffectiveStatus(goal).toLowerCase() === filter;
     });
   }, [goals, filter]);
 
@@ -197,6 +196,7 @@ export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['publ
                       <Button
                         variant="ghost"
                         onClick={() => openEditModal(goal)}
+                        aria-label={`Edit goal ${goal.title}`}
                         className="flex-1 h-11 rounded-xl bg-secondary/30 hover:bg-secondary/50 text-foreground transition-all"
                       >
                         <Edit className="h-4 w-4 mr-2" />
@@ -205,6 +205,7 @@ export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['publ
                       <Button
                         variant="ghost"
                         onClick={() => openDeleteModal(goal.id)}
+                        aria-label={`Delete goal ${goal.title}`}
                         className="h-11 w-11 rounded-xl bg-rose-500/5 hover:bg-rose-500/10 text-rose-500 transition-all border border-rose-500/10"
                       >
                         <Trash2 className="h-4 w-4" />

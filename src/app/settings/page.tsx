@@ -41,6 +41,7 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { LoadingPage } from '@/components/common/LoadingSpinner';
 import { categoryLabel } from '@/lib/utils/category';
+import { getGoalEffectiveStatus } from '@/lib/utils/goals';
 
 type UserProfile = Database['public']['Tables']['users']['Row'];
 type Transaction = Database['public']['Tables']['transactions']['Row'];
@@ -182,7 +183,7 @@ export default function SettingsPage() {
       csv += "FINANCIAL GOALS\n";
       csv += "Title,Target,Current,Status,Deadline\n";
       goals.forEach((g) => {
-        const status = g.status || (g.current_amount >= g.target_amount ? "Completed" : "Active");
+        const status = getGoalEffectiveStatus(g);
         csv += `${esc(g.title)},${g.target_amount},${g.current_amount},${status},${esc(g.deadline)}\n`;
       });
       csv += "\n";

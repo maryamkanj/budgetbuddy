@@ -8,6 +8,28 @@ import {
   parseOrError, uuidSchema, salaryCreateSchema, salaryUpdateSchema,
   allocationCreateSchema, allocationUpdateSchema
 } from '@/lib/validation'
+import { allocationAmount, fitsWithinSalary, remainingPercentage } from '@/lib/utils/allocations'
+
+type ServerClient = Awaited<ReturnType<typeof createServerSupabase>>
+type AllocationRow = Database['public']['Tables']['salary_allocations']['Row']
+
+/** Re-derive allocated_amount for every allocation of a salary (after base_salary/currency changes). */
+async function recomputeAllocationAmounts(client: ServerClient, salary: { id: string; base_salary: number; currency: string }) {
+  const { data: allocations, error } = await client
+    .from('salary_allocations')
+    .select('id, percentage, allocated_amount')
+    .eq('salary_id', salary.id)
+  if (error) throw error
+  for (const a of (allocations ?? []) as Pick<AllocationRow, 'id' | 'percentage' | 'allocated_amount'>[]) {
+    const amount = allocationAmount(salary.base_salary, a.percentage, salary.currency)
+    if (amount === Number(a.allocated_amount)) continue
+    const { error: updateError } = await client.from('salary_allocations').update({ allocated_amount: amount }).eq('id', a.id)
+    if (updateError) throw updateError
+  }
+}
+
+const overAllocatedError = (allocations: Pick<AllocationRow, 'id' | 'percentage'>[], excludeId?: string) =>
+  ({ success: false as const, error: `Total allocation cannot exceed 100% (${remainingPercentage(allocations, excludeId)}% left)` })
 
 export async function createSalaryAction(input: unknown): Promise<ActionResult<Database['public']['Tables']['salaries']['Row']>> {
   noStore()
@@ -56,6 +78,13 @@ export async function updateSalaryAction(id: unknown, input: unknown): Promise<A
 
   if (error) return { success: false, error: mapError(error, 'salaries') }
   if (!updated) return { success: false, error: 'Failed to update salary' }
+  if (parsed.data.base_salary !== undefined || parsed.data.currency !== undefined) {
+    try {
+      await recomputeAllocationAmounts(client, updated)
+    } catch (err) {
+      return { success: false, error: mapError(err, 'salaries', 'Salary updated, but allocations could not be recalculated') }
+    }
+  }
   revalidatePath('/')
   revalidatePath('/salaries')
   return { success: true, data: updated }
@@ -95,16 +124,29 @@ export async function createSalaryAllocationAction(input: unknown): Promise<Acti
   const client = supabase
   const { data: salary } = await client
     .from('salaries')
-    .select('id')
+    .select('id, base_salary, currency')
     .eq('id', parsed.data.salary_id)
     .eq('user_id', user.id)
     .single()
 
   if (!salary) return { success: false, error: 'Salary not found or access denied' }
 
+  const { data: siblings, error: siblingsError } = await client
+    .from('salary_allocations')
+    .select('id, percentage')
+    .eq('salary_id', salary.id)
+  if (siblingsError) return { success: false, error: mapError(siblingsError, 'salaries') }
+  const existing = (siblings ?? []) as Pick<AllocationRow, 'id' | 'percentage'>[]
+  if (!fitsWithinSalary(existing, parsed.data.percentage)) return overAllocatedError(existing)
+
   const { data: created, error } = await (client
     .from('salary_allocations')
-    .insert(parsed.data)
+    .insert({
+      salary_id: salary.id,
+      category: parsed.data.category,
+      percentage: parsed.data.percentage,
+      allocated_amount: allocationAmount(salary.base_salary, parsed.data.percentage, salary.currency),
+    })
     .select()
     .single() as unknown as Promise<{ data: Database['public']['Tables']['salary_allocations']['Row'] | null; error: { message: string } | null }>)
 
@@ -129,16 +171,32 @@ export async function updateSalaryAllocationAction(id: unknown, input: unknown):
 
   const { data: existing } = await (client
     .from('salary_allocations')
-    .select('id, salaries!inner(user_id)')
+    .select('id, percentage, salary_id, salaries!inner(user_id, base_salary, currency)')
     .eq('id', parsedId.data)
     .eq('salaries.user_id', user.id)
-    .single() as unknown as Promise<{ data: { id: string; salaries: { user_id: string } | { user_id: string }[] | null } | null; error: unknown }>)
+    .single() as unknown as Promise<{
+      data: (Pick<AllocationRow, 'id' | 'percentage' | 'salary_id'> & { salaries: { base_salary: number; currency: string } | { base_salary: number; currency: string }[] | null }) | null
+      error: unknown
+    }>)
 
   if (!existing) return { success: false, error: 'Allocation not found or access denied' }
+  const salary = Array.isArray(existing.salaries) ? existing.salaries[0] : existing.salaries
+  if (!salary) return { success: false, error: 'Allocation not found or access denied' }
+
+  const percentage = parsed.data.percentage ?? existing.percentage
+  if (parsed.data.percentage !== undefined) {
+    const { data: siblings, error: siblingsError } = await client
+      .from('salary_allocations')
+      .select('id, percentage')
+      .eq('salary_id', existing.salary_id)
+    if (siblingsError) return { success: false, error: mapError(siblingsError, 'salaries') }
+    const all = (siblings ?? []) as Pick<AllocationRow, 'id' | 'percentage'>[]
+    if (!fitsWithinSalary(all, percentage, existing.id)) return overAllocatedError(all, existing.id)
+  }
 
   const { data: updated, error: updateError } = await (client
     .from('salary_allocations')
-    .update(parsed.data)
+    .update({ ...parsed.data, allocated_amount: allocationAmount(salary.base_salary, percentage, salary.currency) })
     .eq('id', parsedId.data)
     .select()
     .single() as unknown as Promise<{ data: Database['public']['Tables']['salary_allocations']['Row'] | null; error: { message: string } | null }>)
