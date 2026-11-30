@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { TierBadge } from '@/components/features/saas/BadgeTier';
 import { toast } from 'sonner';
-import { useTransactions } from '@/providers/TransactionProvider';
+import { getAllTransactionsForExportAction } from '@/lib/actions/transactionFetchActions';
 import { useSalaries } from '@/providers/SalaryProvider';
 import { useGoals } from '@/providers/GoalProvider';
 import { useSubscription, useUsageLimits } from '@/providers/SubscriptionProvider';
@@ -48,7 +48,6 @@ type Transaction = Database['public']['Tables']['transactions']['Row'];
 
 export default function SettingsPage() {
   const { userProfile, signOut, updateProfile, changePassword, deleteAccount } = useSupabaseAuth();
-  const { transactions } = useTransactions();
   const { goals } = useGoals();
   const { salaries } = useSalaries();
   const { tier: subscriptionTier, plan: currentPlan } = useSubscription();
@@ -160,8 +159,16 @@ export default function SettingsPage() {
   };
 
 
-  const handleExportData = () => {
+  const handleExportData = async () => {
     if (!user || !userProfile) return;
+
+    // Fetch every transaction from the server: client state only holds loaded pages.
+    const txResult = await getAllTransactionsForExportAction();
+    if (!txResult.success) {
+      toast.error('Could not export your data. Please try again.');
+      return;
+    }
+    const transactions = txResult.data;
 
     const esc = (v: string | number | null | undefined) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
@@ -170,7 +177,7 @@ export default function SettingsPage() {
     csv += "PROFILE\n";
     csv += "Name,Email,Subscription,Joined Date\n";
     csv += `${esc(userProfile.name)},${esc(userProfile.email)},${esc(userProfile.subscription_tier)},${esc(userProfile.created_at)}\n\n`;
-    if (transactions && transactions.length > 0) {
+    if (transactions.length > 0) {
       csv += "TRANSACTIONS\n";
       csv += "Date,Type,Category,Amount,Note\n";
       transactions.forEach((t: Transaction) => {

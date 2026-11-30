@@ -8,7 +8,6 @@ import { parseOrError, uuidSchema, goalCreateSchema, goalUpdateSchema } from '@/
 import { storedGoalStatus } from '@/lib/utils/goals'
 
 export async function createGoalAction(input: unknown): Promise<ActionResult<Database['public']['Tables']['goals']['Row']>> {
-  noStore()
   const parsed = parseOrError(goalCreateSchema, input)
   if (!parsed.success) return parsed
   const supabase = await createServerSupabase()
@@ -31,12 +30,12 @@ export async function createGoalAction(input: unknown): Promise<ActionResult<Dat
 
   if (error) return { success: false, error: mapError(error, 'goals') }
   revalidatePath('/')
+  revalidatePath('/dashboard')
   revalidatePath('/goals')
   return { success: true, data: created }
 }
 
 export async function updateGoalAction(id: unknown, input: unknown): Promise<ActionResult<Database['public']['Tables']['goals']['Row']>> {
-  noStore()
   const parsedId = parseOrError(uuidSchema, id)
   if (!parsedId.success) return parsedId
   const parsed = parseOrError(goalUpdateSchema, input)
@@ -73,12 +72,12 @@ export async function updateGoalAction(id: unknown, input: unknown): Promise<Act
 
   if (error) return { success: false, error: mapError(error, 'goals') }
   revalidatePath('/')
+  revalidatePath('/dashboard')
   revalidatePath('/goals')
   return { success: true, data: updated }
 }
 
 export async function deleteGoalAction(id: unknown): Promise<ActionResult<null>> {
-  noStore()
   const parsedId = parseOrError(uuidSchema, id)
   if (!parsedId.success) return parsedId
   const supabase = await createServerSupabase()
@@ -94,6 +93,7 @@ export async function deleteGoalAction(id: unknown): Promise<ActionResult<null>>
 
   if (error) return { success: false, error: mapError(error, 'goals') }
   revalidatePath('/')
+  revalidatePath('/dashboard')
   revalidatePath('/goals')
   return { success: true, data: null }
 }

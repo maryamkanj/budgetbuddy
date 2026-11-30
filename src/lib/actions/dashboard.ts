@@ -1,7 +1,6 @@
 'use server'
 
 import { createServerSupabase } from '@/lib/db/server'
-import { Database } from '@/types/database'
 import { unstable_noStore as noStore } from 'next/cache'
 import { mapError } from '@/lib/actions/actionUtils'
 import { fetchAggregates, getUserToday } from '@/lib/db/aggregates'
@@ -60,28 +59,13 @@ export async function getDashboardDataAction() {
     if (gRes.error) throw gRes.error
     if (sRes.error) throw sRes.error
 
-    const salaries = sRes.data
-    let allocations: Database['public']['Tables']['salary_allocations']['Row'][] = []
-
-    if (salaries.length > 0) {
-      const salaryIds = salaries.map(s => s.id)
-      const { data: aRes, error: aErr } = await client
-        .from('salary_allocations')
-        .select('*')
-        .in('salary_id', salaryIds)
-
-      if (aErr) throw aErr
-      allocations = aRes
-    }
-
     const stats: DashboardStats = { monthRows, weekRows, weekStarts }
 
     return {
       data: {
         transactions: tRes.data,
         goals: gRes.data,
-        salaries,
-        allocations,
+        salaries: sRes.data,
         stats
       }
     }

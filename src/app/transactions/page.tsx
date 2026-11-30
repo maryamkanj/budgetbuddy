@@ -17,18 +17,14 @@ export default async function TransactionsPage() {
   return (
     <div className="min-h-screen bg-background text-foreground pb-12">
       <PageContainer>
-        <TransactionsClient>
+        <TransactionsClient initialTransactions={initialData} initialCursor={initialCursor}>
           <PageHeader
             title="Transactions"
             description="Analyze your financial movements, manage categories, and drill down into your spending habits with real-time tracking."
             icon={Database}
             action={<AddTransactionButton />}
           />
-          <TransactionsList
-            initialTransactions={initialData}
-            initialCursor={initialCursor}
-            overview={overview}
-          />
+          <TransactionsList overview={overview} />
         </TransactionsClient>
       </PageContainer>
     </div>

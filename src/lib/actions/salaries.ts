@@ -32,7 +32,6 @@ const overAllocatedError = (allocations: Pick<AllocationRow, 'id' | 'percentage'
   ({ success: false as const, error: `Total allocation cannot exceed 100% (${remainingPercentage(allocations, excludeId)}% left)` })
 
 export async function createSalaryAction(input: unknown): Promise<ActionResult<Database['public']['Tables']['salaries']['Row']>> {
-  noStore()
   const parsed = parseOrError(salaryCreateSchema, input)
   if (!parsed.success) return parsed
   const supabase = await createServerSupabase()
@@ -53,12 +52,12 @@ export async function createSalaryAction(input: unknown): Promise<ActionResult<D
   if (error) return { success: false, error: mapError(error, 'salaries') }
   if (!created) return { success: false, error: 'Failed to create salary' }
   revalidatePath('/')
+  revalidatePath('/dashboard')
   revalidatePath('/salaries')
   return { success: true, data: created }
 }
 
 export async function updateSalaryAction(id: unknown, input: unknown): Promise<ActionResult<Database['public']['Tables']['salaries']['Row']>> {
-  noStore()
   const parsedId = parseOrError(uuidSchema, id)
   if (!parsedId.success) return parsedId
   const parsed = parseOrError(salaryUpdateSchema, input)
@@ -86,12 +85,12 @@ export async function updateSalaryAction(id: unknown, input: unknown): Promise<A
     }
   }
   revalidatePath('/')
+  revalidatePath('/dashboard')
   revalidatePath('/salaries')
   return { success: true, data: updated }
 }
 
 export async function deleteSalaryAction(id: unknown): Promise<ActionResult<null>> {
-  noStore()
   const parsedId = parseOrError(uuidSchema, id)
   if (!parsedId.success) return parsedId
   const supabase = await createServerSupabase()
@@ -108,13 +107,13 @@ export async function deleteSalaryAction(id: unknown): Promise<ActionResult<null
 
   if (error) return { success: false, error: mapError(error, 'salaries') }
   revalidatePath('/')
+  revalidatePath('/dashboard')
   revalidatePath('/salaries')
   return { success: true, data: null }
 }
 
 
 export async function createSalaryAllocationAction(input: unknown): Promise<ActionResult<Database['public']['Tables']['salary_allocations']['Row']>> {
-  noStore()
   const parsed = parseOrError(allocationCreateSchema, input)
   if (!parsed.success) return parsed
   const supabase = await createServerSupabase()
@@ -153,12 +152,12 @@ export async function createSalaryAllocationAction(input: unknown): Promise<Acti
   if (error) return { success: false, error: mapError(error, 'salaries') }
   if (!created) return { success: false, error: 'Failed to create allocation' }
   revalidatePath('/')
+  revalidatePath('/dashboard')
   revalidatePath('/salaries')
   return { success: true, data: created }
 }
 
 export async function updateSalaryAllocationAction(id: unknown, input: unknown): Promise<ActionResult<Database['public']['Tables']['salary_allocations']['Row']>> {
-  noStore()
   const parsedId = parseOrError(uuidSchema, id)
   if (!parsedId.success) return parsedId
   const parsed = parseOrError(allocationUpdateSchema, input)
@@ -204,12 +203,12 @@ export async function updateSalaryAllocationAction(id: unknown, input: unknown):
   if (updateError) return { success: false, error: mapError(updateError, 'salaries') }
   if (!updated) return { success: false, error: 'Failed to update allocation' }
   revalidatePath('/')
+  revalidatePath('/dashboard')
   revalidatePath('/salaries')
   return { success: true, data: updated }
 }
 
 export async function deleteSalaryAllocationAction(id: unknown): Promise<ActionResult<null>> {
-  noStore()
   const parsedId = parseOrError(uuidSchema, id)
   if (!parsedId.success) return parsedId
   const supabase = await createServerSupabase()
@@ -234,6 +233,7 @@ export async function deleteSalaryAllocationAction(id: unknown): Promise<ActionR
 
   if (error) return { success: false, error: mapError(error, 'salaries') }
   revalidatePath('/')
+  revalidatePath('/dashboard')
   revalidatePath('/salaries')
   return { success: true, data: null }
 }

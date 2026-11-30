@@ -4,7 +4,7 @@ import { SalariesClient, AddSalaryButton } from '@/components/features/salaries/
 import { MainSalariesList } from '@/components/features/salaries/MainSalariesList';
 import { refreshSalariesAction } from '@/lib/actions/salaries';
 
-// Opt out of static generation to allow dynamic data fetching
+// Needed: the try/catch below would otherwise swallow Next's dynamic-usage signal at build time
 export const dynamic = 'force-dynamic'
 
 export default async function SalariesPage() {

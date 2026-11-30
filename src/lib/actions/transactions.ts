@@ -2,12 +2,11 @@
 
 import { createServerSupabase } from '@/lib/db/server'
 import { Database } from '@/types/database'
-import { revalidatePath, unstable_noStore as noStore } from 'next/cache'
+import { revalidatePath } from 'next/cache'
 import { getAuthenticatedUser, enforcePlanLimit, ActionResult, mapError } from '@/lib/actions/actionUtils'
 import { parseOrError, uuidSchema, transactionCreateSchema, transactionUpdateSchema } from '@/lib/validation'
 
 export async function createTransactionAction(input: unknown): Promise<ActionResult<Database['public']['Tables']['transactions']['Row']>> {
-  noStore()
   const parsed = parseOrError(transactionCreateSchema, input)
   if (!parsed.success) return parsed
   const supabase = await createServerSupabase()
@@ -34,7 +33,6 @@ export async function createTransactionAction(input: unknown): Promise<ActionRes
 }
 
 export async function updateTransactionAction(id: unknown, input: unknown): Promise<ActionResult<Database['public']['Tables']['transactions']['Row']>> {
-  noStore()
   const parsedId = parseOrError(uuidSchema, id)
   if (!parsedId.success) return parsedId
   const parsed = parseOrError(transactionUpdateSchema, input)
@@ -61,7 +59,6 @@ export async function updateTransactionAction(id: unknown, input: unknown): Prom
 }
 
 export async function deleteTransactionAction(id: unknown): Promise<ActionResult<null>> {
-  noStore()
   const parsedId = parseOrError(uuidSchema, id)
   if (!parsedId.success) return parsedId
   const supabase = await createServerSupabase()

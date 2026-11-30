@@ -2,7 +2,7 @@
 
 import { Database } from '@/types/database';
 
-import { useState, useEffect } from 'react';
+import { useState, useOptimistic, useTransition } from 'react';
 import { useFinancialSummary } from '@/hooks/useFinancialSummary';
 import { SummaryCards } from '@/components/features/dashboard/SummaryCards';
 import { CategoryChart } from '@/components/features/dashboard/CategoryChart';
@@ -17,22 +17,18 @@ import Link from 'next/link';
 import { TierBadge } from '@/components/features/saas/BadgeTier';
 import { TransactionUsageMeter, GoalUsageMeter, SalaryUsageMeter } from '@/components/features/saas/UsageMeter';
 import { useSubscription, useUsageLimits } from '@/providers/SubscriptionProvider';
-import { useTransactions } from '@/providers/TransactionProvider';
-import { useGoals } from '@/providers/GoalProvider';
-import { useSalaries } from '@/providers/SalaryProvider';
 import { useCategories } from '@/providers/CategoryProvider';
 import { categoryLabel } from '@/lib/utils/category';
 import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-import { LoadingPage } from '@/components/common/LoadingSpinner';
+import { deleteTransactionAction } from '@/lib/actions/transactions';
 import type { DashboardStats } from '@/lib/actions/dashboard';
 
 interface DashboardClientProps {
   initialTransactions?: Database['public']['Tables']['transactions']['Row'][];
   initialGoals?: Database['public']['Tables']['goals']['Row'][];
   initialSalaries?: Database['public']['Tables']['salaries']['Row'][];
-  initialAllocations?: Database['public']['Tables']['salary_allocations']['Row'][];
   stats?: DashboardStats;
 }
 
@@ -40,37 +36,22 @@ export function DashboardClient({
   initialTransactions = [],
   initialGoals = [],
   initialSalaries = [],
-  initialAllocations = [],
   stats
 }: DashboardClientProps) {
-  const {
-    transactions: ctxTransactions,
-    deleteTransaction,
-    loading: txLoading,
-    initializeTransactions
-  } = useTransactions();
-  const { goals: ctxGoals, initializeGoals } = useGoals();
-  const { salaries: ctxSalaries, initializeSalaries } = useSalaries();
   const { categoryNames } = useCategories();
 
-  const { tier } = useSubscription();
+  const { tier, trackUsage } = useSubscription();
   const usageLimits = useUsageLimits();
 
-  const [initialized, setInitialized] = useState(false);
-
-  // Sync server data to context
-  useEffect(() => {
-    if (!initialized) {
-      if (initialTransactions.length > 0) initializeTransactions(initialTransactions, null);
-      if (initialGoals.length > 0) initializeGoals(initialGoals);
-      if (initialSalaries.length > 0) initializeSalaries(initialSalaries, initialAllocations);
-      setInitialized(true);
-    }
-  }, [initialTransactions, initialGoals, initialSalaries, initialAllocations, initializeTransactions, initializeGoals, initializeSalaries, initialized]);
-
-  const transactions = initialized ? ctxTransactions : initialTransactions;
-  const goals = initialized ? ctxGoals : initialGoals;
-  const salaries = initialized ? ctxSalaries : initialSalaries;
+  // Server data comes in as props; deleteTransactionAction calls revalidatePath,
+  // so the page re-renders with fresh props (list, totals, charts) in the same request.
+  const [transactions, removeOptimistic] = useOptimistic(
+    initialTransactions,
+    (current, id: string) => current.filter(t => t.id !== id)
+  );
+  const [, startTransition] = useTransition();
+  const goals = initialGoals;
+  const salaries = initialSalaries;
 
   const [transactionToDelete, setTransactionToDelete] = useState<string | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -84,22 +65,22 @@ export function DashboardClient({
     setShowDeleteModal(true);
   };
 
-  const confirmDelete = async () => {
-    if (!transactionToDelete) return;
-    try {
-      await deleteTransaction(transactionToDelete);
+  const confirmDelete = () => {
+    const id = transactionToDelete;
+    if (!id) return;
+    setShowDeleteModal(false);
+    setTransactionToDelete(null);
+    startTransition(async () => {
+      removeOptimistic(id);
+      const result = await deleteTransactionAction(id);
+      if (!result.success) {
+        toast.error('Failed to delete transaction');
+        return;
+      }
+      trackUsage('transactions', -1);
       toast.success('Transaction deleted');
-      setShowDeleteModal(false);
-      setTransactionToDelete(null);
-    } catch (err) {
-      console.error(err);
-      toast.error('Failed to delete transaction');
-    }
+    });
   };
-
-  if (txLoading && !transactions.length) {
-    return <LoadingPage />;
-  }
 
   return (
     <div className="space-y-8">

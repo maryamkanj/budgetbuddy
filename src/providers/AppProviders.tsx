@@ -6,7 +6,6 @@ import { SubscriptionProvider } from '@/providers/SubscriptionProvider';
 import { CategoryProvider } from '@/providers/CategoryProvider';
 import { SalaryProvider } from '@/providers/SalaryProvider';
 import { GoalProvider } from '@/providers/GoalProvider';
-import { TransactionProvider } from '@/providers/TransactionProvider';
 import { getUsageStatsAction } from '@/lib/actions/usage';
 import { createServerSupabase } from '@/lib/db/server';
 import { getExchangeRate, EXCHANGE_RATE_KEY } from '@/lib/db/exchangeRate';
@@ -43,14 +42,12 @@ export async function AppProviders({
         <CategoryProvider initialCategories={categories}>
           <SalaryProvider>
             <GoalProvider>
-              <TransactionProvider>
-                <Suspense fallback={<div className="h-screen w-full flex items-center justify-center bg-background text-foreground">Loading...</div>}>
-                  <ShellLayout>
-                    {children}
-                  </ShellLayout>
-                </Suspense>
-                <Toaster position="top-right" />
-              </TransactionProvider>
+              <Suspense fallback={<div className="h-screen w-full flex items-center justify-center bg-background text-foreground">Loading...</div>}>
+                <ShellLayout>
+                  {children}
+                </ShellLayout>
+              </Suspense>
+              <Toaster position="top-right" />
             </GoalProvider>
           </SalaryProvider>
         </CategoryProvider>

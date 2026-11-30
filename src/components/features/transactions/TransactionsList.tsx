@@ -1,7 +1,6 @@
 'use client';
 
-import { useMemo, useState, useEffect, useRef } from 'react';
-import { useTransactions } from '@/providers/TransactionProvider';
+import { useMemo, useState } from 'react';
 import { convertToUSD, formatCurrency } from '@/lib/utils/financial';
 import { Currency } from '@/lib/utils/money';
 import { summarizeTotals } from '@/lib/utils/aggregates';
@@ -9,7 +8,7 @@ import { useExchangeRate } from '@/hooks/useExchangeRate';
 import { useSupabaseAuth } from '@/providers/SupabaseAuthProvider';
 import { useCategories } from '@/providers/CategoryProvider';
 import { categoryLabel } from '@/lib/utils/category';
-import type { TransactionCursor, TransactionsOverview } from '@/lib/actions/transactionFetchActions';
+import type { TransactionsOverview } from '@/lib/actions/transactionFetchActions';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -20,42 +19,23 @@ import { StatCard } from '@/components/common/StatCard';
 import { Search, Filter, TrendingDown, TrendingUp, DollarSign, Database as DatabaseIcon, Calendar, Edit, Trash2 } from 'lucide-react';
 import { useTransactionsPage } from '@/components/features/transactions/TransactionsClient';
 import { Database } from '@/types/database';
-import { LoadingPage } from '@/components/common/LoadingSpinner';
 
 type Transaction = Database['public']['Tables']['transactions']['Row'];
 
 export function TransactionsList({
-  initialTransactions = [],
-  initialCursor = null,
   overview = null
 }: {
-  initialTransactions?: Transaction[],
-  initialCursor?: TransactionCursor,
   /** Server-side month totals and exact count (null if the fetch failed). */
   overview?: TransactionsOverview | null
 }) {
   const {
-    transactions: ctxTransactions,
-    fetchMoreTransactions,
-    hasMoreTransactions: ctxHasMore,
+    transactions,
+    fetchMore: fetchMoreTransactions,
+    hasMore: hasMoreTransactions,
     isFetchingMore,
-    loading,
-    initializeTransactions
-  } = useTransactions();
-
-  const initializedRef = useRef(false);
-
-  useEffect(() => {
-    if (!initializedRef.current) {
-      initializeTransactions(initialTransactions, initialCursor);
-      initializedRef.current = true;
-    }
-  }, [initialTransactions, initialCursor, initializeTransactions]);
-
-  const transactions = initializedRef.current ? ctxTransactions : initialTransactions;
-  const hasMoreTransactions = initializedRef.current ? ctxHasMore : initialCursor !== null;
-
-  const { openEditModal, openDeleteModal } = useTransactionsPage();
+    openEditModal,
+    openDeleteModal
+  } = useTransactionsPage();
   const rate = useExchangeRate();
   const { userProfile } = useSupabaseAuth();
   const { categoryNames } = useCategories();
@@ -88,10 +68,6 @@ export function TransactionsList({
     const t = summarizeTotals(overview?.monthRows ?? [], currency, rate);
     return { spending: t.totalSpending, saving: t.totalSaving, net: t.netAmount };
   }, [overview, currency, rate]);
-
-  if (loading && !transactions.length) {
-    return <LoadingPage />;
-  }
 
   return (
     <div className="space-y-8">

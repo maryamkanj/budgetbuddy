@@ -1,20 +1,26 @@
 'use client';
 
-import { createContext, useContext, useState, useMemo, useEffect } from 'react';
+import { createContext, useContext, useState, useMemo, useEffect, useCallback } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
-import { useTransactions } from '@/providers/TransactionProvider';
 import { useCategories } from '@/providers/CategoryProvider';
-import { useUsageLimits } from '@/providers/SubscriptionProvider';
+import { useSubscription, useUsageLimits } from '@/providers/SubscriptionProvider';
 import { Database } from '@/types/database';
 import { toast } from 'sonner';
 import { TransactionFormModal, TransactionInput } from '@/components/features/transactions/TransactionFormModal';
 import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { createTransactionAction, updateTransactionAction, deleteTransactionAction } from '@/lib/actions/transactions';
+import { getTransactionsPageAction, type TransactionCursor } from '@/lib/actions/transactionFetchActions';
 
 type Transaction = Database['public']['Tables']['transactions']['Row'];
 
 interface TransactionsContextType {
+  /** Loaded pages, newest first. */
+  transactions: Transaction[];
+  hasMore: boolean;
+  isFetchingMore: boolean;
+  fetchMore: () => Promise<void>;
   openAddModal: () => void;
   openEditModal: (t: Transaction) => void;
   openDeleteModal: (id: string) => void;
@@ -28,8 +34,31 @@ export function useTransactionsPage() {
   return context;
 }
 
-export function TransactionsClient({ children }: { children: React.ReactNode }) {
-  const { transactions, createTransaction, updateTransaction, deleteTransaction } = useTransactions();
+/** Appends rows whose id is not already in the list (keeps the first copy). */
+function appendUnique(prev: Transaction[], next: Transaction[]): Transaction[] {
+  const seen = new Set(prev.map(t => t.id));
+  return [...prev, ...next.filter(t => !seen.has(t.id))];
+}
+
+/**
+ * Page-level owner of the transaction list. The server page fetches the first
+ * page and passes it in; mutations call Server Actions directly and patch the
+ * local list with the row the server returns. revalidatePath in those actions
+ * refreshes the server-computed props (month totals, count) automatically.
+ */
+export function TransactionsClient({
+  children,
+  initialTransactions,
+  initialCursor,
+}: {
+  children: React.ReactNode;
+  initialTransactions: Transaction[];
+  initialCursor: TransactionCursor;
+}) {
+  const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
+  const [nextCursor, setNextCursor] = useState<TransactionCursor>(initialCursor);
+  const [isFetchingMore, setIsFetchingMore] = useState(false);
+  const { trackUsage } = useSubscription();
   const { categories, addCategory } = useCategories();
   const limits = useUsageLimits();
 
@@ -54,19 +83,61 @@ export function TransactionsClient({ children }: { children: React.ReactNode }) 
     }
   }, [searchParams, transactions, router, pathname]);
 
-  const openAddModal = () => {
+  const openAddModal = useCallback(() => {
     setEditingTransaction(null);
     setShowModal(true);
-  };
+  }, []);
 
-  const openEditModal = (t: Transaction) => {
+  const openEditModal = useCallback((t: Transaction) => {
     setEditingTransaction(t);
     setShowModal(true);
-  };
+  }, []);
 
-  const openDeleteModal = (id: string) => {
+  const openDeleteModal = useCallback((id: string) => {
     setTransactionToDelete(id);
     setShowDeleteModal(true);
+  }, []);
+
+  const fetchMore = useCallback(async () => {
+    if (isFetchingMore || !nextCursor) return;
+    setIsFetchingMore(true);
+    try {
+      const result = await getTransactionsPageAction(nextCursor);
+      if (!result.success) throw new Error(result.error);
+      setTransactions(prev => appendUnique(prev, result.data.rows));
+      setNextCursor(result.data.nextCursor);
+    } catch (err) {
+      console.error('Error fetching more transactions:', err);
+      toast.error('Could not load more transactions');
+    } finally {
+      setIsFetchingMore(false);
+    }
+  }, [isFetchingMore, nextCursor]);
+
+  const createTransaction = async (data: TransactionInput) => {
+    const result = await createTransactionAction(data);
+    if (!result.success) throw new Error(result.error);
+    trackUsage('transactions', 1);
+    // Keep newest-first order (date DESC, id DESC) like the server
+    setTransactions(prev => [result.data, ...prev].sort((a, b) =>
+      a.date === b.date ? (a.id < b.id ? 1 : -1) : (a.date < b.date ? 1 : -1)));
+  };
+
+  const updateTransaction = async (id: string, data: TransactionInput) => {
+    const result = await updateTransactionAction(id, data);
+    if (!result.success) throw new Error(result.error);
+    setTransactions(prev => prev.map(t => (t.id === id ? result.data : t)));
+  };
+
+  const deleteTransaction = async (id: string) => {
+    const previous = transactions;
+    setTransactions(prev => prev.filter(t => t.id !== id)); // optimistic
+    const result = await deleteTransactionAction(id);
+    if (!result.success) {
+      setTransactions(previous);
+      throw new Error(result.error);
+    }
+    trackUsage('transactions', -1);
   };
 
   const handleSubmit = async (data: TransactionInput) => {
@@ -106,10 +177,14 @@ export function TransactionsClient({ children }: { children: React.ReactNode }) 
   };
 
   const contextValue = useMemo(() => ({
+    transactions,
+    hasMore: nextCursor !== null,
+    isFetchingMore,
+    fetchMore,
     openAddModal,
     openEditModal,
     openDeleteModal
-  }), []);
+  }), [transactions, nextCursor, isFetchingMore, fetchMore, openAddModal, openEditModal, openDeleteModal]);
 
   return (
     <TransactionsContext.Provider value={contextValue}>
