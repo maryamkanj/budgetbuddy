@@ -50,7 +50,7 @@ export function SalarySummaryCards({
         title="Current Allocations"
         value={`${totalAllocatedPercentage.toFixed(1)}%`}
         icon={PieChart}
-        iconColor="text-chart-3"
+        iconColor="text-income"
         iconBgColor="bg-muted/10"
       />
       

@@ -25,6 +25,16 @@ export const formatCurrency = (amount: number, currency: string = 'USD'): string
   }).format(amount);
 };
 
+/** Short form for chart axes: $1.2K, LBP 1.5M. Full amounts stay in tooltips and tables. */
+export const formatCurrencyCompact = (amount: number, currency: string = 'USD'): string => {
+  return new Intl.NumberFormat(currency === 'LBP' ? 'en-LB' : 'en-US', {
+    style: 'currency',
+    currency: currency,
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(amount);
+};
+
 type Transaction = Database['public']['Tables']['transactions']['Row'];
 type Goal = Database['public']['Tables']['goals']['Row'];
 type Salary = Database['public']['Tables']['salaries']['Row'];
