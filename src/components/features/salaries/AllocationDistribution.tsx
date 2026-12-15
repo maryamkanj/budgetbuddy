@@ -148,7 +148,7 @@ export function AllocationDistribution({
       {/* Enhanced Allocation List */}
       <div className="space-y-4 flex-1 overflow-y-auto max-h-96 pr-2 scrollbar-hide">
         {allocations.length === 0 ? (
-          <div className="p-8 text-center border-2 border-dashed border-border rounded-2xl bg-white/[0.02]">
+          <div className="p-8 text-center border-2 border-dashed border-border rounded-2xl bg-foreground/[0.02]">
             <p className="text-sm font-medium text-muted-foreground">Your salary is waiting to be stashed.</p>
             <p className="text-xs text-muted-foreground mt-1 italic">Click &apos;Add Allocation&apos; to start planning.</p>
           </div>
@@ -166,7 +166,7 @@ export function AllocationDistribution({
                          <Input 
                           value={editAllocationForm.category}
                           onChange={(e) => setEditAllocationForm(prev => ({ ...prev, category: e.target.value }))}
-                          className="h-10 text-xs col-span-2 rounded-xl bg-background/50 border-white/10"
+                          className="h-10 text-xs col-span-2 rounded-xl bg-background/50 border-foreground/10"
                           aria-label="Allocation category"
                           placeholder="Category"
                           autoFocus
@@ -175,7 +175,7 @@ export function AllocationDistribution({
                           type="number"
                           value={editAllocationForm.percentage}
                           onChange={(e) => setEditAllocationForm(prev => ({ ...prev, percentage: parseFloat(e.target.value) || 0 }))}
-                          className="h-10 text-xs rounded-xl font-mono bg-background/50 border-white/10"
+                          className="h-10 text-xs rounded-xl font-mono bg-background/50 border-foreground/10"
                           aria-label="Allocation percentage"
                           step="0.01"
                           placeholder="%"
@@ -187,7 +187,7 @@ export function AllocationDistribution({
                       </div>
                     </form>
                   ) : (
-                    <div className="p-4 bg-white/[0.03] rounded-2xl border border-white/5 hover:border-primary/20 hover:bg-white/[0.06] transition-all duration-300 group shadow-sm">
+                    <div className="p-4 bg-foreground/[0.03] rounded-2xl border border-foreground/5 hover:border-primary/20 hover:bg-foreground/[0.06] transition-all duration-300 group shadow-sm">
                       <div className="flex justify-between items-center mb-3">
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div className="w-2.5 h-2.5 rounded-full shadow-lg" style={{ backgroundColor: colors[index % colors.length] }} />
@@ -198,12 +198,12 @@ export function AllocationDistribution({
                             {formatCurrency(allocationAmount(selectedSalary.base_salary, allocation.percentage, selectedSalary.currency), selectedSalary.currency as 'USD' | 'LBP')}
                           </span>
                           <div className="flex opacity-0 group-hover:opacity-100 transition-all duration-300 translate-x-1 group-hover:translate-x-0 gap-1">
-                            <button type="button" aria-label={`Edit allocation ${allocation.category}`} onClick={() => handleEditAllocation(allocation)} className="p-1.5 rounded-lg bg-white/5 text-muted-foreground hover:text-primary-text transition-colors"><Edit className="w-3.5 h-3.5" /></button>
-                            <button type="button" aria-label={`Delete allocation ${allocation.category}`} onClick={() => handleDeleteAllocation(allocation.id)} className="p-1.5 rounded-lg bg-white/5 text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
+                            <button type="button" aria-label={`Edit allocation ${allocation.category}`} onClick={() => handleEditAllocation(allocation)} className="p-1.5 rounded-lg bg-foreground/5 text-muted-foreground hover:text-primary-text transition-colors"><Edit className="w-3.5 h-3.5" /></button>
+                            <button type="button" aria-label={`Delete allocation ${allocation.category}`} onClick={() => handleDeleteAllocation(allocation.id)} className="p-1.5 rounded-lg bg-foreground/5 text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                           </div>
                         </div>
                       </div>
-                      <div className="relative h-2 w-full bg-white/5 rounded-full overflow-hidden">
+                      <div className="relative h-2 w-full bg-foreground/5 rounded-full overflow-hidden">
                         <div 
                           className="absolute inset-y-0 left-0 rounded-full transition-all duration-1000 ease-out" 
                           style={{ 

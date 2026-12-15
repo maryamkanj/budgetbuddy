@@ -105,6 +105,62 @@ input, button {
 
 :root {
   --radius: 0.75rem;
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --surface: #f1f5f9;
+
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+
+  --primary: #2563eb; /* fills only: 5.17:1 with white text */
+  --primary-foreground: #ffffff;
+  --primary-text: #1d4ed8; /* primary as text on light: 6.7:1 on card */
+
+  --secondary: #e2e8f0;
+  --secondary-foreground: #0f172a;
+
+  --muted: #f1f5f9;
+  --muted-foreground: #475569; /* 7.6:1 on card */
+
+  --accent: #0284c7;
+  --accent-foreground: #ffffff;
+
+  --destructive: #dc2626; /* 4.83:1 on card */
+  --destructive-solid: #dc2626;
+  --destructive-foreground: #ffffff;
+
+  --income: #047857; /* 5.5:1 on card */
+  --expense: #be123c; /* 6.3:1 on card */
+  --warning: #b45309; /* 5.0:1 on card */
+
+  --border: rgba(15, 23, 42, 0.1); /* decorative separators only */
+  --border-strong: rgba(15, 23, 42, 0.55); /* UI component edges: 3.8:1 */
+  --input: rgba(15, 23, 42, 0.55);
+  --ring: #2563eb;
+
+  --chart-1: #2563eb;
+  --chart-2: #0284c7;
+  --chart-3: #047857;
+  --chart-4: #b45309;
+  --chart-5: #475569;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0f172a;
+  --sidebar-primary: #2563eb;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1f5f9;
+  --sidebar-accent-foreground: #0f172a;
+  --sidebar-border: rgba(15, 23, 42, 0.1);
+  --sidebar-ring: #2563eb;
+
+  --glass-border: rgba(15, 23, 42, 0.1);
+}
+
+.dark {
+  --radius: 0.75rem;
   --background: #020617;
   --foreground: #f8fafc;
   --surface: #0b1224; /* between background and card */

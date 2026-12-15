@@ -91,7 +91,7 @@ export function UsageMeter({
             </span>
           </div>
 
-          <div className="relative h-2 w-full bg-white/5 rounded-full overflow-hidden">
+          <div className="relative h-2 w-full bg-foreground/5 rounded-full overflow-hidden">
             <div
               className={`h-full rounded-full transition-all duration-1000 ease-out ${getProgressColor()}`}
               style={{ width: `${barPercentage}%` }}

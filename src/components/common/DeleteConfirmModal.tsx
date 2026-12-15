@@ -61,7 +61,7 @@ export function DeleteConfirmModal({
           >
             {isLoading ? (
               <div className="flex items-center gap-2">
-                <LoadingSpinner size="sm" className="border-white" />
+                <LoadingSpinner size="sm" className="border-foreground" />
                 Deleting...
               </div>
             ) : "Yes, Delete"}

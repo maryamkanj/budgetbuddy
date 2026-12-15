@@ -31,7 +31,7 @@ export function TrendsChart({ data, currency }: TrendsChartProps) {
     <div className="h-full w-full min-h-[320px]">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--border-strong)" strokeOpacity={0.25} />
           <XAxis
             dataKey="week"
             stroke="var(--muted-foreground)"

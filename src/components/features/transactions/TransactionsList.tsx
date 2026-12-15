@@ -128,7 +128,7 @@ export function TransactionsList({
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="w-full sm:w-64">
             <Select value={filter} onValueChange={(value: 'all' | 'Spending' | 'Saving') => setFilter(value)}>
-              <SelectTrigger className="bg-white/5 border-border h-14 rounded-xl focus:ring-1 focus:ring-primary/20 backdrop-blur-md transition-all hover:bg-white/10 px-6 font-semibold">
+              <SelectTrigger className="bg-foreground/5 border-border h-14 rounded-xl focus:ring-1 focus:ring-primary/20 backdrop-blur-md transition-all hover:bg-foreground/10 px-6 font-semibold">
                 <div className="flex items-center gap-3">
                   <Filter className="h-4 w-4 text-primary-text" />
                   <SelectValue placeholder="All Categories" />
@@ -148,7 +148,7 @@ export function TransactionsList({
         {transactions.length === 0 ? (
           <Card className="bg-card/20 border-2 border-dashed border-border p-12 sm:p-24 text-center rounded-xl backdrop-blur-sm">
             <div className="flex flex-col items-center gap-6">
-              <div className="p-8 bg-white/5 rounded-2xl ring-1 ring-border shadow-xl">
+              <div className="p-8 bg-foreground/5 rounded-2xl ring-1 ring-border shadow-xl">
                 <Calendar className="h-12 w-12 text-muted-foreground opacity-40" />
               </div>
               <div className="space-y-2">
@@ -166,11 +166,11 @@ export function TransactionsList({
         ) : groupedTransactions.length === 0 ? (
           <Card className="bg-card/20 border-2 border-dashed border-border p-12 sm:p-24 text-center rounded-xl backdrop-blur-sm group">
             <div className="flex flex-col items-center gap-6">
-              <div className="p-8 bg-white/5 rounded-2xl ring-1 ring-border group-hover:scale-110 transition-transform duration-500 shadow-xl">
+              <div className="p-8 bg-foreground/5 rounded-2xl ring-1 ring-border group-hover:scale-110 transition-transform duration-500 shadow-xl">
                 <Calendar className="h-12 w-12 text-muted-foreground opacity-20" />
               </div>
               <div className="space-y-2">
-                <h3 className="text-2xl font-bold text-white tracking-tight">No transactions found</h3>
+                <h3 className="text-2xl font-bold text-foreground tracking-tight">No transactions found</h3>
                 <p className="text-muted-foreground text-base max-w-sm mx-auto font-medium opacity-60">
                   We couldn&apos;t find any transactions matching your current filters.
                 </p>
@@ -189,7 +189,7 @@ export function TransactionsList({
             <div key={date} className="space-y-8">
               <div className="flex items-center gap-2 sm:gap-8 sticky top-12 z-20 py-4 pointer-events-none">
                 <div className="h-0.5 flex-1 bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
-                <Badge variant="outline" className="bg-brand-dark/80 border-white/10 py-2 px-4 sm:py-3 sm:px-8 text-muted-foreground font-mono text-2xs sm:text-sm uppercase tracking-[0.1em] sm:tracking-[0.2em] shadow-2xl backdrop-blur-2xl pointer-events-auto rounded-full ring-1 ring-white/5 whitespace-nowrap">
+                <Badge variant="outline" className="bg-brand-dark/80 border-foreground/10 py-2 px-4 sm:py-3 sm:px-8 text-muted-foreground font-mono text-2xs sm:text-sm uppercase tracking-[0.1em] sm:tracking-[0.2em] shadow-2xl backdrop-blur-2xl pointer-events-auto rounded-full ring-1 ring-foreground/5 whitespace-nowrap">
                   {new Date(date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
                 </Badge>
                 <div className="h-0.5 flex-1 bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
@@ -271,7 +271,7 @@ export function TransactionsList({
               variant="outline"
               onClick={fetchMoreTransactions}
               disabled={isFetchingMore}
-              className="w-full sm:w-auto px-8 sm:px-16 py-5 sm:py-8 border-white/10 hover:bg-white/5 rounded-2xl sm:rounded-3xl text-sm sm:text-xl text-muted-foreground hover:text-white font-bold hover:border-white/20 transition-all shadow-2xl backdrop-blur-md"
+              className="w-full sm:w-auto px-8 sm:px-16 py-5 sm:py-8 border-foreground/10 hover:bg-foreground/5 rounded-2xl sm:rounded-3xl text-sm sm:text-xl text-muted-foreground hover:text-white font-bold hover:border-foreground/20 transition-all shadow-2xl backdrop-blur-md"
             >
               {isFetchingMore ? 'Syncing...' : 'Historical Data'}
             </Button>

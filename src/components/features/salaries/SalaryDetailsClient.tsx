@@ -54,13 +54,13 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
   const remainingPercentage = 100 - allocatedPercentage;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh bg-background">
       <div className="container mx-auto p-4 space-y-6">
 
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="flex items-start gap-3">
             <Link href="/salaries">
-              <Button variant="outline" size="sm" className="mt-1 border-white/10 hover:bg-white/5">
+              <Button variant="outline" size="sm" className="mt-1 border-foreground/10 hover:bg-foreground/5">
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 Back
               </Button>
@@ -95,7 +95,7 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-          <Card className="border border-white/10 shadow-sm bg-card/70 backdrop-blur-md">
+          <Card className="border border-foreground/10 shadow-sm bg-card/70 backdrop-blur-md">
             <CardHeader className="pb-4">
               <CardTitle className="text-lg flex items-center gap-2">
                 <div className="bg-secondary-foreground/10 p-2 rounded-lg backdrop-blur-md">
@@ -126,7 +126,7 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
             </CardContent>
           </Card>
 
-          <Card className="border border-white/10 shadow-sm bg-card/70 backdrop-blur-md">
+          <Card className="border border-foreground/10 shadow-sm bg-card/70 backdrop-blur-md">
             <CardHeader className="pb-4">
               <CardTitle className="text-lg flex items-center gap-2">
                 <div className="bg-secondary-foreground/10 p-2 rounded-lg backdrop-blur-md">
@@ -146,7 +146,7 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
                     </span>
                   </span>
                 </div>
-                <Progress value={allocatedPercentage} className="h-2 bg-white/10" />
+                <Progress value={allocatedPercentage} className="h-2 bg-foreground/10" />
               </div>
 
               <div>
@@ -165,7 +165,7 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
           </Card>
         </div>
 
-        <Card className="border border-white/10 shadow-sm bg-card/70 backdrop-blur-md">
+        <Card className="border border-foreground/10 shadow-sm bg-card/70 backdrop-blur-md">
           <CardHeader>
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
               <CardTitle className="text-xl font-archivo">Allocations</CardTitle>
@@ -181,7 +181,7 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
           </CardHeader>
           <CardContent>
             {allocations.length === 0 ? (
-              <div className="text-center py-8 border border-white/10 border-dashed rounded-lg bg-brand-card/50">
+              <div className="text-center py-8 border border-foreground/10 border-dashed rounded-lg bg-brand-card/50">
                 <PieChart className="h-12 w-12 mx-auto text-muted-foreground opacity-50 mb-3" />
                 <p className="text-muted-foreground mb-4 text-lg">No allocations yet</p>
                 <Button
@@ -197,7 +197,7 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
                 {allocations.map((allocation) => (
                   <div
                     key={allocation.id}
-                    className="flex items-center justify-between p-4 border border-white/10 rounded-lg bg-white/5 hover:bg-white/10 transition-colors duration-300"
+                    className="flex items-center justify-between p-4 border border-foreground/10 rounded-lg bg-foreground/5 hover:bg-foreground/10 transition-colors duration-300"
                   >
                     <div className="flex-1 min-w-0">
                       <h3 className="font-semibold text-foreground truncate">{allocation.category}</h3>

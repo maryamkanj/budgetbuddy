@@ -92,7 +92,7 @@ export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['publ
               key={opt}
               variant={filter === opt ? 'default' : 'ghost'}
               onClick={() => setFilter(opt)}
-              className={`flex-1 min-w-[100px] h-11 rounded-xl capitalize font-semibold transition-all ${filter === opt ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'text-muted-foreground hover:bg-white/5'
+              className={`flex-1 min-w-[100px] h-11 rounded-xl capitalize font-semibold transition-all ${filter === opt ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'text-muted-foreground hover:bg-foreground/5'
                 }`}
             >
               {opt}
@@ -116,7 +116,7 @@ export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['publ
             <Button
               onClick={openAddModal}
               variant="outline"
-              className="rounded-xl border-border hover:bg-white/5"
+              className="rounded-xl border-border hover:bg-foreground/5"
             >
               <Plus className="h-4 w-4 mr-2" />
               Add Your First Goal
@@ -186,7 +186,7 @@ export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['publ
                         <Progress 
                           value={progress} 
                           className={`h-3 rounded-full ${
-                            effectiveStatus === 'Overdue' ? 'bg-expense/20' : 'bg-white/5'
+                            effectiveStatus === 'Overdue' ? 'bg-expense/20' : 'bg-foreground/5'
                           }`} 
                         />
                       </div>

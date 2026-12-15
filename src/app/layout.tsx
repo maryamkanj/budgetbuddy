@@ -4,6 +4,7 @@ import {
 } from 'next/font/google';
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import { ThemeProvider } from 'next-themes';
 import { AppProviders } from '@/providers';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
@@ -32,7 +33,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#020617',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f8fafc' },
+    { media: '(prefers-color-scheme: dark)', color: '#020617' },
+  ],
 };
 
 export default async function RootLayout({
@@ -41,11 +45,13 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="h-full dark">
-      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans h-full overflow-hidden antialiased bg-background text-foreground`}>
-        <AppProviders>
-          {children}
-        </AppProviders>
+    <html lang="en" className="h-full" suppressHydrationWarning>
+      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans h-full antialiased bg-background text-foreground`}>
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+          <AppProviders>
+            {children}
+          </AppProviders>
+        </ThemeProvider>
       </body>
     </html>
   );

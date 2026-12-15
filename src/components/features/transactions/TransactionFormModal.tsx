@@ -285,7 +285,7 @@ export function TransactionFormModal({
                     <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
                   ))}
 
-                  <div className="border-t border-white/10 mt-2 pt-2">
+                  <div className="border-t border-foreground/10 mt-2 pt-2">
                     <Button
                       type="button"
                       variant="ghost"

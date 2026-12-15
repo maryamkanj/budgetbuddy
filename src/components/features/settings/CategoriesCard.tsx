@@ -38,7 +38,7 @@ export function CategoriesCard() {
   };
 
   return (
-    <div className="p-5 rounded-2xl bg-white/5 border border-white/5">
+    <div className="p-5 rounded-2xl bg-foreground/5 border border-foreground/5">
       <p className="font-display font-bold text-foreground mb-1.5">Your Categories</p>
       <p className="text-xs sm:text-sm text-muted-foreground mb-5">
         Custom categories you created. A category that is still used by a transaction or allocation cannot be deleted.
@@ -47,7 +47,7 @@ export function CategoriesCard() {
       {own.length === 0 ? (
         <p className="text-sm text-muted-foreground">You have no custom categories yet.</p>
       ) : (
-        <ul className="divide-y divide-white/5">
+        <ul className="divide-y divide-foreground/5">
           {own.map(cat => (
             <li key={cat.id} className="flex items-center justify-between gap-3 py-2">
               <div className="flex items-center gap-2 min-w-0">

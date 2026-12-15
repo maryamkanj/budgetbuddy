@@ -136,7 +136,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                   required
                   disabled={isLoading || authLoading}
                   placeholder="John Doe"
-                  className="pl-10 h-10 sm:h-11 bg-transparent border-white/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground [&:-webkit-autofill]:shadow-[0_0_0_1000px_var(--card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
+                  className="pl-10 h-10 sm:h-11 bg-transparent border-foreground/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground [&:-webkit-autofill]:shadow-[0_0_0_1000px_var(--card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
                 />
               </div>
             </div>
@@ -157,7 +157,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                 required
                 disabled={isLoading || authLoading}
                 placeholder="you@example.com"
-                className="pl-10 h-10 sm:h-11 bg-transparent border-white/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground [&:-webkit-autofill]:shadow-[0_0_0_1000px_var(--card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
+                className="pl-10 h-10 sm:h-11 bg-transparent border-foreground/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground [&:-webkit-autofill]:shadow-[0_0_0_1000px_var(--card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
               />
             </div>
           </div>
@@ -177,7 +177,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                 required
                 disabled={isLoading || authLoading}
                 placeholder="••••••••"
-                className="pl-10 pr-10 h-10 sm:h-11 bg-transparent border-white/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground [&:-webkit-autofill]:shadow-[0_0_0_1000px_var(--card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
+                className="pl-10 pr-10 h-10 sm:h-11 bg-transparent border-foreground/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground [&:-webkit-autofill]:shadow-[0_0_0_1000px_var(--card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
               />
               <button
                 type="button"
@@ -189,7 +189,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             </div>
 
             {mode === 'register' && formData.password && (
-              <div className="space-y-2 mt-2 sm:mt-3 bg-black/20 p-3 rounded-lg border border-white/5">
+              <div className="space-y-2 mt-2 sm:mt-3 bg-foreground/5 p-3 rounded-lg border border-foreground/5">
                 <p className="text-xs sm:text-sm font-medium text-muted-foreground">Password must contain:</p>
                 <div className="space-y-1">
                   {remainingRequirements.map((req) => (
@@ -225,7 +225,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                   required
                   disabled={isLoading || authLoading}
                   placeholder="••••••••"
-                  className="pl-10 pr-10 h-10 sm:h-11 bg-transparent border-white/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground [&:-webkit-autofill]:shadow-[0_0_0_1000px_var(--card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
+                  className="pl-10 pr-10 h-10 sm:h-11 bg-transparent border-foreground/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground [&:-webkit-autofill]:shadow-[0_0_0_1000px_var(--card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
                 />
                 <button
                   type="button"
@@ -260,7 +260,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           >
             {isLoading || authLoading ? (
               <div className="flex items-center gap-2">
-                <LoadingSpinner size="sm" className="border-white" />
+                <LoadingSpinner size="sm" className="border-foreground" />
                 <span className="text-xs sm:text-sm">
                   {mode === 'login' ? 'Signing in...' : 'Creating account...'}
                 </span>
@@ -271,7 +271,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           </Button>
         </form>
 
-        <div className="mt-6 sm:mt-8 text-center pt-4 sm:pt-6 border-t border-white/10">
+        <div className="mt-6 sm:mt-8 text-center pt-4 sm:pt-6 border-t border-foreground/10">
           <p className="text-xs sm:text-sm text-muted-foreground">
             {mode === 'login' ? "Don't have an account?" : "Already have an account?"}{' '}
             <Link

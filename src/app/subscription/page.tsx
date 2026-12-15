@@ -5,7 +5,7 @@ import { SubscriptionClient } from '@/components/features/subscription/Subscript
 
 export default function SubscriptionPage() {
   return (
-    <div className="min-h-screen bg-background text-foreground pb-20">
+    <div className="min-h-dvh bg-background text-foreground pb-20">
       <PageContainer>
         <PageHeader
           title="Subscription Management"

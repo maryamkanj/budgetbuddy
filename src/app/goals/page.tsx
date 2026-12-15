@@ -10,7 +10,7 @@ export default async function GoalsPage() {
   const initialGoals = unwrapPageResult(await refreshGoalsAction());
 
   return (
-    <div className="min-h-screen bg-background text-foreground pb-20">
+    <div className="min-h-dvh bg-background text-foreground pb-20">
       <PageContainer>
         <GoalsClient>
           <PageHeader

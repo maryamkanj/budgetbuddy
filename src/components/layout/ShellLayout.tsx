@@ -10,16 +10,16 @@ export function ShellLayout({ children }: { children: ReactNode }) {
 
   if (isAuthPage) {
     return (
-      <main className="h-screen w-full overflow-y-auto bg-background">
+      <main className="h-dvh w-full overflow-y-auto bg-background">
         {children}
       </main>
     );
   }
 
   return (
-    <div className="flex h-screen bg-background text-foreground">
+    <div className="flex h-dvh bg-background text-foreground">
       <Sidebar />
-      <main className="flex-1 overflow-y-auto">
+      <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden">
         {children}
       </main>
     </div>

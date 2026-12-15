@@ -42,7 +42,7 @@ export async function AppProviders({
         <CategoryProvider initialCategories={categories}>
           <SalaryProvider>
             <GoalProvider>
-              <Suspense fallback={<div className="h-screen w-full flex items-center justify-center bg-background text-foreground">Loading...</div>}>
+              <Suspense fallback={<div className="h-dvh w-full flex items-center justify-center bg-background text-foreground">Loading...</div>}>
                 <ShellLayout>
                   {children}
                 </ShellLayout>

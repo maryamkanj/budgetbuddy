@@ -223,7 +223,7 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, 
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh bg-background">
       <PageContainer>
         <PageHeader
           title="Reports & Insights"

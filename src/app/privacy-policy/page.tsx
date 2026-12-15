@@ -25,7 +25,7 @@ export default function PrivacyPolicyPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground pb-20">
+    <div className="min-h-dvh bg-background text-foreground pb-20">
       <PageContainer maxWidth="4xl">
         <PageHeader
           title="Privacy Policy"

@@ -60,7 +60,7 @@ export function SalaryOverview({
   };
 
   return (
-    <Card className="border border-white/10 shadow-sm bg-card/70 backdrop-blur-md rounded-2xl">
+    <Card className="border border-foreground/10 shadow-sm bg-card/70 backdrop-blur-md rounded-2xl">
       <CardHeader className="pb-4">
         <div className="flex justify-between items-start gap-4">
           <div>
@@ -118,7 +118,7 @@ export function SalaryOverview({
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-0">
               {/* Allocation Form Container */}
-              <Card className="border border-white/10 shadow-sm bg-card/70 backdrop-blur-md rounded-2xl lg:rounded-r-none">
+              <Card className="border border-foreground/10 shadow-sm bg-card/70 backdrop-blur-md rounded-2xl lg:rounded-r-none">
                 <CardHeader className="pb-4">
                   <CardTitle className="text-lg flex items-center gap-2 font-bold">
                     <DollarSign className="h-5 w-5 text-primary-text" />
@@ -136,7 +136,7 @@ export function SalaryOverview({
               </Card>
               
               {/* Pie Chart Container */}
-              <Card className="border border-white/10 shadow-sm bg-card/70 backdrop-blur-md rounded-2xl lg:rounded-l-none lg:border-l-0">
+              <Card className="border border-foreground/10 shadow-sm bg-card/70 backdrop-blur-md rounded-2xl lg:rounded-l-none lg:border-l-0">
                 <CardHeader className="pb-4">
                   <CardTitle className="text-lg flex items-center gap-2 font-bold">
                     <PieChart className="h-5 w-5 text-primary-text" />

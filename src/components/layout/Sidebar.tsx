@@ -22,6 +22,7 @@ import {
   Shield,
   Download
 } from 'lucide-react';
+import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { useSupabaseAuth } from '@/providers/SupabaseAuthProvider';
 import { useSubscription } from '@/providers/SubscriptionProvider';
 
@@ -58,6 +59,20 @@ export default function Sidebar() {
     setMounted(true);
   }, []);
 
+  // Close the drawer on navigation and on Escape
+  React.useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
+
+  React.useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [mobileMenuOpen]);
+
   const handleLogout = async () => {
     try {
       await signOut();
@@ -79,10 +94,13 @@ export default function Sidebar() {
 
   return (
     <>
-      <div className="lg:hidden fixed top-4 left-4 z-mobile-nav">
+      <div className="md:hidden fixed top-4 left-4 z-mobile-nav">
         <Button
           variant="outline"
           size="icon"
+          aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={mobileMenuOpen}
+          aria-controls="app-sidebar"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
         >
           {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
@@ -92,16 +110,16 @@ export default function Sidebar() {
       {/* Mobile Menu Backdrop Overlay */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/60 lg:hidden backdrop-blur-sm transition-opacity duration-300"
+          className="fixed inset-0 z-40 bg-black/60 md:hidden backdrop-blur-sm transition-opacity duration-300"
           onClick={() => setMobileMenuOpen(false)}
         />
       )}
 
       {/* Sidebar Container */}
-      <div className={`
+      <div id="app-sidebar" className={`
         fixed inset-y-0 left-0 z-50 w-64 bg-background border-r border-border shadow-2xl transform transition-transform duration-300 ease-in-out
-        lg:translate-x-0 lg:static lg:flex lg:flex-col lg:h-screen
-        ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}
+        md:translate-x-0 md:static md:flex md:flex-col md:h-dvh
+        ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full max-md:invisible'}
       `}>
 
         <div className="flex flex-col h-full">
@@ -114,7 +132,7 @@ export default function Sidebar() {
                 width={400}
                 height={150}
                 priority
-                className="h-32 w-auto object-contain brightness-200"
+                className="h-32 w-auto object-contain dark:brightness-200"
               />
             </Link>
           </div>
@@ -168,7 +186,7 @@ export default function Sidebar() {
                         w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-all
                         ${isItemActive && !settingsExpanded
                           ? 'bg-accent/10 text-primary-text border-l-2 border-primary'
-                          : 'text-muted-foreground hover:bg-white/5 hover:text-foreground'
+                          : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground'
                         }
                       `}
                     >
@@ -186,7 +204,7 @@ export default function Sidebar() {
                         flex items-center px-3 py-2 text-sm font-medium rounded-md transition-all
                         ${isActive(item.href)
                           ? 'bg-accent/10 text-primary-text border-l-2 border-primary shadow-nav-active'
-                          : 'text-muted-foreground hover:bg-white/5 hover:text-foreground'
+                          : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground'
                         }
                       `}
                     >
@@ -206,7 +224,7 @@ export default function Sidebar() {
                             flex items-center px-3 py-1.5 text-xs font-medium rounded-md transition-all
                             ${isActive(subItem.href)
                               ? 'bg-accent/5 text-accent'
-                              : 'text-muted-foreground/70 hover:bg-white/5 hover:text-foreground'
+                              : 'text-muted-foreground/70 hover:bg-foreground/5 hover:text-foreground'
                             }
                           `}
                         >
@@ -221,11 +239,15 @@ export default function Sidebar() {
             })}
           </nav>
 
+          <div className="px-3 pt-3 border-t border-border">
+            <ThemeToggle />
+          </div>
+
           {mounted && userProfile && (
-            <div className="p-3 border-t border-border">
+            <div className="p-3">
               <Button
                 variant="ghost"
-                className="w-full justify-start text-muted-foreground hover:text-foreground hover:bg-white/5"
+                className="w-full justify-start text-muted-foreground hover:text-foreground hover:bg-foreground/5"
                 onClick={handleLogout}
               >
                 <LogOut className="mr-3 h-5 w-5" />

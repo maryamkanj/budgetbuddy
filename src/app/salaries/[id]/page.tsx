@@ -15,14 +15,14 @@ export default async function SalaryDetailsPage({ params }: PageProps) {
   if (!result.success) {
     if (result.error === 'Not authenticated') {
       return (
-        <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <div className="min-h-dvh bg-background flex items-center justify-center p-4">
           <p className="text-muted-foreground">Please sign in to view this page.</p>
         </div>
       );
     }
 
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="min-h-dvh bg-background flex items-center justify-center p-4">
         <div className="text-center max-w-md">
           <div className="bg-brand-card p-4 rounded-full inline-flex mb-4">
             <Trash2 className="h-8 w-8 text-brand-muted" />

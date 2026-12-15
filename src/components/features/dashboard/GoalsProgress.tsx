@@ -77,7 +77,7 @@ export function GoalsProgress({ goals, limit = 3 }: GoalsProgressProps) {
           const deadlineStatus = getDeadlineStatus(goal);
 
           return (
-            <div key={goal.id} className="space-y-3 p-3 sm:p-4 border border-white/5 rounded-2xl bg-card/40 hover:bg-card/60 transition-all duration-300 group relative overflow-hidden">
+            <div key={goal.id} className="space-y-3 p-3 sm:p-4 border border-foreground/5 rounded-2xl bg-card/40 hover:bg-card/60 transition-all duration-300 group relative overflow-hidden">
               <div className="absolute top-0 right-0 p-2 opacity-5 pointer-events-none">
                 <PiggyBank className="h-12 w-12 text-primary-text" />
               </div>

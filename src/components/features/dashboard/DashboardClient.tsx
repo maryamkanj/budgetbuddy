@@ -120,7 +120,7 @@ export function DashboardClient({
                 {transactions.slice(0, 5).map((transaction) => (
                   <div
                     key={transaction.id}
-                    className="group flex items-center justify-between p-3 rounded-2xl hover:bg-white/5 transition-all duration-300 border border-transparent hover:border-white/5 hover:translate-x-1"
+                    className="group flex items-center justify-between p-3 rounded-2xl hover:bg-foreground/5 transition-all duration-300 border border-transparent hover:border-foreground/5 hover:translate-x-1"
                   >
                     <div className="flex items-center gap-4">
                       <div className={`p-2 rounded-full transition-colors ${transaction.type === 'Saving' ? 'bg-brand-success/10 text-brand-success' : 'bg-muted text-muted-foreground group-hover:bg-destructive/10 group-hover:text-destructive'}`} />
@@ -266,7 +266,7 @@ export function DashboardClient({
                     </span>
                   </div>
                   <Link href="/salaries" className="w-full">
-                    <Button variant="outline" className="w-full h-11 rounded-xl border-border hover:bg-white/5 font-semibold text-xs uppercase tracking-widest transition-all">
+                    <Button variant="outline" className="w-full h-11 rounded-xl border-border hover:bg-foreground/5 font-semibold text-xs uppercase tracking-widest transition-all">
                       Manage Salary
                     </Button>
                   </Link>

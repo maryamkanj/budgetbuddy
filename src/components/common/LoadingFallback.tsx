@@ -12,7 +12,7 @@ interface LoadingFallbackProps {
 
 export function LoadingFallback({ title = "Loading...", description = "Please wait a moment.", icon }: LoadingFallbackProps) {
   return (
-    <div className="min-h-screen bg-background text-foreground pb-12">
+    <div className="min-h-dvh bg-background text-foreground pb-12">
       <PageContainer>
         <PageHeader title={title} description={description} icon={icon} />
 

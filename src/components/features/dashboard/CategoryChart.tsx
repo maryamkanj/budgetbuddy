@@ -58,7 +58,7 @@ export function CategoryChart({ data, currency }: CategoryChartProps) {
             outerRadius={80}
             fill="var(--color-primary)"
             dataKey="value"
-            stroke="rgba(255,255,255,0.05)"
+            stroke="var(--border-strong)" strokeOpacity={0.25}
           >
             {chartData.map((entry, index) => (
               <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />

@@ -15,7 +15,7 @@ export default async function TransactionsPage() {
   const overview = unwrapPageResult(overviewResult);
 
   return (
-    <div className="min-h-screen bg-background text-foreground pb-12">
+    <div className="min-h-dvh bg-background text-foreground pb-12">
       <PageContainer>
         <TransactionsClient initialTransactions={initialData} initialCursor={initialCursor}>
           <PageHeader

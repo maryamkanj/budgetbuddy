@@ -10,7 +10,7 @@ export default async function SalariesPage() {
     unwrapPageResult(await refreshSalariesAction());
 
   return (
-    <div className="min-h-screen bg-background text-foreground pb-12">
+    <div className="min-h-dvh bg-background text-foreground pb-12">
       <PageContainer>
         <SalariesClient 
           initialSalaries={initialSalaries} 

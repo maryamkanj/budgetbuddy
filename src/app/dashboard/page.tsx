@@ -11,7 +11,7 @@ export default async function DashboardPage() {
   const dashData = unwrapPageResult(await getDashboardDataAction());
 
   return (
-    <div className="min-h-screen bg-background text-foreground pb-12">
+    <div className="min-h-dvh bg-background text-foreground pb-12">
       <PageContainer>
         <PageHeader
           title="Financial Dashboard"

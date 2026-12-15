@@ -9,17 +9,17 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-gradient-to-br from-primary via-primary/95 to-primary/80 text-primary-foreground hover:scale-[1.02] active:scale-95 shadow-lg shadow-primary/25 transition-all duration-300 border border-white/10",
+        default: "bg-gradient-to-br from-primary via-primary/95 to-primary/80 text-primary-foreground hover:scale-[1.02] active:scale-95 shadow-lg shadow-primary/25 transition-all duration-300 border border-foreground/10",
         destructive:
           "bg-gradient-to-br from-destructive-solid to-destructive-solid/80 text-destructive-foreground hover:scale-[1.02] active:scale-95 shadow-lg shadow-destructive/20 focus-visible:ring-destructive/20 transition-all duration-300",
         success:
           "bg-income text-slate-950 hover:bg-income/90 active:scale-95 shadow-lg shadow-income/20 transition-all duration-300",
         outline:
-          "border border-border-strong bg-background/50 backdrop-blur-md shadow-xs hover:bg-white/5 hover:text-foreground dark:hover:bg-white/5",
+          "border border-border-strong bg-background/50 backdrop-blur-md shadow-xs hover:bg-foreground/5 hover:text-foreground dark:hover:bg-foreground/5",
         secondary:
-          "bg-secondary/80 text-secondary-foreground hover:bg-secondary backdrop-blur-md border border-white/5",
+          "bg-secondary/80 text-secondary-foreground hover:bg-secondary backdrop-blur-md border border-foreground/5",
         ghost:
-          "hover:bg-white/5 hover:text-foreground",
+          "hover:bg-foreground/5 hover:text-foreground",
         link: "text-primary-text underline-offset-4 hover:underline",
       },
       size: {

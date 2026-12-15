@@ -263,7 +263,7 @@ export default function SettingsPage() {
 
   if (showSkeleton) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-dvh bg-background flex items-center justify-center">
         <LoadingPage label="Loading settings..." />
       </div>
     );
@@ -278,7 +278,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh bg-background">
       <PageContainer>
         <PageHeader
           title="Settings"
@@ -288,7 +288,7 @@ export default function SettingsPage() {
         <div className="flex flex-col gap-6 lg:gap-8 min-h-[60vh]">
           <div className="flex-1 w-full">
             {activeTab === 'profile' && (
-              <Card className="border-white/10 shadow-premium bg-card/50 backdrop-blur-md">
+              <Card className="border-foreground/10 shadow-premium bg-card/50 backdrop-blur-md">
                 <CardHeader className="pb-4 sm:pb-6">
                   <CardTitle className="flex items-center gap-3 text-lg sm:text-xl font-brand">
                     <UserIcon className="h-5 w-5 text-brand-blue" />
@@ -331,7 +331,7 @@ export default function SettingsPage() {
                         className="border-border opacity-70 bg-secondary"
                       />
                     </div>
-                    <div className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/5">
+                    <div className="flex items-center gap-3 p-3 rounded-xl bg-foreground/5 border border-foreground/5">
                       <TierBadge tier={subscriptionTier} />
                       <span className="text-xs sm:text-sm text-muted-foreground">Current subscription plan</span>
                     </div>
@@ -355,7 +355,7 @@ export default function SettingsPage() {
                               email: userProfile?.email || ''
                             });
                           }}
-                          className="border border-white/10 hover:bg-white/5"
+                          className="border border-foreground/10 hover:bg-foreground/5"
                         >
                           Cancel
                         </Button>
@@ -421,7 +421,7 @@ export default function SettingsPage() {
                       <CheckCircle2 className="h-5 w-5 text-income" />
                       Plan Benefits
                     </h3>
-                    <Card className="border-white/10 shadow-premium bg-white/5">
+                    <Card className="border-foreground/10 shadow-premium bg-foreground/5">
                       <CardContent className="p-5">
                         <ul className="space-y-4">
                           {currentPlan.features.slice(0, 6).map((feature, i) => (
@@ -450,7 +450,7 @@ export default function SettingsPage() {
             )}
 
             {activeTab === 'data' && (
-              <Card className="border-white/10 shadow-premium bg-card/50 backdrop-blur-md">
+              <Card className="border-foreground/10 shadow-premium bg-card/50 backdrop-blur-md">
                 <CardHeader className="pb-4 sm:pb-6">
                   <CardTitle className="flex items-center gap-3 text-lg sm:text-xl font-brand">
                     <Download className="h-5 w-5 text-brand-blue" />
@@ -459,7 +459,7 @@ export default function SettingsPage() {
                 </CardHeader>
                 <CardContent className="space-y-8">
                   <CategoriesCard />
-                  <div className="p-5 rounded-2xl bg-white/5 border border-white/5">
+                  <div className="p-5 rounded-2xl bg-foreground/5 border border-foreground/5">
                     <p className="font-display font-bold text-foreground mb-1.5">Export Your Data</p>
                     <p className="text-xs sm:text-sm text-muted-foreground mb-5">
                       Download all your transactions, goals, and profile data in a clear CSV format.
@@ -472,7 +472,7 @@ export default function SettingsPage() {
                       Export Data as CSV
                     </Button>
                   </div>
-                  <div className="p-5 rounded-2xl bg-white/5 border border-white/5">
+                  <div className="p-5 rounded-2xl bg-foreground/5 border border-foreground/5">
                     <p className="font-display font-bold text-foreground mb-1.5">Privacy Policy</p>
                     <p className="text-xs sm:text-sm text-muted-foreground mb-5">
                       Review how we process and protect your financial information.
@@ -480,7 +480,7 @@ export default function SettingsPage() {
                     <Link href="/privacy-policy" className="w-full">
                       <Button
                         variant="ghost"
-                        className="w-full border border-white/10 hover:bg-white/5"
+                        className="w-full border border-foreground/10 hover:bg-foreground/5"
                       >
                         Read Privacy Policy
                       </Button>
@@ -491,7 +491,7 @@ export default function SettingsPage() {
             )}
 
             {activeTab === 'account' && (
-              <Card className="border-white/10 shadow-premium bg-card/50 backdrop-blur-md">
+              <Card className="border-foreground/10 shadow-premium bg-card/50 backdrop-blur-md">
                 <CardHeader className="pb-4 sm:pb-6">
                   <CardTitle className="flex items-center gap-3 text-lg sm:text-xl font-brand">
                     <Shield className="h-5 w-5 text-brand-muted" />
@@ -508,7 +508,7 @@ export default function SettingsPage() {
                       <Button
                         variant="ghost"
                         onClick={() => setIsChangingPassword(true)}
-                        className="w-full flex items-center justify-center gap-2 border border-white/10 hover:bg-white/5"
+                        className="w-full flex items-center justify-center gap-2 border border-foreground/10 hover:bg-foreground/5"
                       >
                         <Key className="h-4 w-4" />
                         Update Security Password
@@ -516,7 +516,7 @@ export default function SettingsPage() {
                     </div>
                   ) : (
                     <form onSubmit={handlePasswordChange} className="space-y-6">
-                      <div className="flex items-center justify-between border-b border-white/5 pb-3">
+                      <div className="flex items-center justify-between border-b border-foreground/5 pb-3">
                         <p className="font-display font-bold text-foreground">Change Password</p>
                         <Button
                           type="button"
@@ -541,7 +541,7 @@ export default function SettingsPage() {
                               placeholder="Current account password"
                               value={passwordForm.oldPassword}
                               onChange={(e) => setPasswordForm(prev => ({ ...prev, oldPassword: e.target.value }))}
-                              className="bg-white/5 border-white/10 pr-10 focus:border-brand-blue"
+                              className="bg-foreground/5 border-foreground/10 pr-10 focus:border-brand-blue"
                               required
                             />
                             <button
@@ -563,7 +563,7 @@ export default function SettingsPage() {
                                 placeholder="Min 6 characters"
                                 value={passwordForm.newPassword}
                                 onChange={(e) => setPasswordForm(prev => ({ ...prev, newPassword: e.target.value }))}
-                                className="bg-white/5 border-white/10 pr-10 focus:border-brand-blue"
+                                className="bg-foreground/5 border-foreground/10 pr-10 focus:border-brand-blue"
                                 required
                               />
                               <button
@@ -584,7 +584,7 @@ export default function SettingsPage() {
                                 placeholder="Repeat new password"
                                 value={passwordForm.confirmPassword}
                                 onChange={(e) => setPasswordForm(prev => ({ ...prev, confirmPassword: e.target.value }))}
-                                className="bg-white/5 border-white/10 pr-10 focus:border-brand-blue"
+                                className="bg-foreground/5 border-foreground/10 pr-10 focus:border-brand-blue"
                                 required
                               />
                               <button
@@ -605,11 +605,11 @@ export default function SettingsPage() {
                     </form>
                   )}
 
-                  <div className="pt-6 border-t border-white/5">
+                  <div className="pt-6 border-t border-foreground/5">
                     <p className="font-display font-bold text-foreground mb-1.5">Danger Zone</p>
                     <p className="text-xs text-muted-foreground mb-5">Actions here are permanent and cannot be reversed.</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <Button onClick={handleLogout} variant="ghost" className="border border-white/10 hover:bg-white/5">
+                      <Button onClick={handleLogout} variant="ghost" className="border border-foreground/10 hover:bg-foreground/5">
                         <LogOut className="h-4 w-4 mr-2" />
                         Log Out
                       </Button>

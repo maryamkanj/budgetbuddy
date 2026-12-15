@@ -16,7 +16,7 @@ export function TierBadge({ tier, size = 'md', showIcon = true, className = '' }
       case 'Business':
         return 'bg-warning/10 text-warning border-warning/20';
       default:
-        return 'bg-muted/50 text-muted-foreground border-white/5';
+        return 'bg-muted/50 text-muted-foreground border-foreground/5';
     }
   };
 
