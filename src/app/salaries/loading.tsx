@@ -1,5 +1,5 @@
-import { LoadingFallback } from '@/components/common/LoadingFallback';
+import { RouteSkeleton } from '@/components/common/RouteSkeletons';
 
 export default function SalariesLoading() {
-  return <LoadingFallback title="Salaries" description="Loading your salaries..." />;
+  return <RouteSkeleton title="Salaries" description="Loading your salaries..." layout="salaries" />;
 }

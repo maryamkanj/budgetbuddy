@@ -145,6 +145,10 @@ export function TransactionFormModal({
         try {
           const created = await addCategory(values.customCategoryName.trim(), kindForType(values.type));
           categoryId = created.id;
+          // Use the category we just created so a retry after a failed save doesn't recreate it
+          setShowCustomCategory(false);
+          setValue('category_id', created.id);
+          setValue('customCategoryName', '');
         } catch (err) {
           toast.error(err instanceof Error ? err.message : 'Failed to create category');
           return;
@@ -165,11 +169,11 @@ export function TransactionFormModal({
         date: values.date
       };
 
-      onClose();
+      // The parent closes the modal on success; on failure it stays open with the user's input.
       await onSubmit(transactionData);
     } catch (error) {
       console.error('Error in modal submit:', error);
-      toast.error('An error occurred while saving the transaction.');
+      toast.error('Could not save the transaction. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -188,14 +192,14 @@ export function TransactionFormModal({
         <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-4">
           <div className="grid grid-cols-2 gap-4 sm:gap-6">
             <div className="space-y-2">
-              <Label htmlFor="type" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Type</Label>
+              <Label htmlFor="type-trigger" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Type</Label>
               <Select
                 value={watchType}
                 onValueChange={(value: 'Spending' | 'Saving') => {
                   setValue('type', value);
                 }}
               >
-                <SelectTrigger>
+                <SelectTrigger id="type-trigger">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -207,12 +211,12 @@ export function TransactionFormModal({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="currency" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Currency</Label>
+              <Label htmlFor="currency-trigger" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Currency</Label>
               <Select 
                 value={watch('currency')} 
                 onValueChange={(value: 'USD' | 'LBP') => setValue('currency', value)}
               >
-                <SelectTrigger>
+                <SelectTrigger id="currency-trigger">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -231,11 +235,16 @@ export function TransactionFormModal({
                 <Input
                   id="amount"
                   type="number"
+                  inputMode="decimal"
                   step="0.01"
                   placeholder="0.00"
+                  aria-invalid={!!errors.amount}
                   {...register('amount')}
-                  className="font-mono font-bold"
+                  className="font-mono font-bold pr-14"
                 />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground" aria-hidden="true">
+                  {watch('currency')}
+                </span>
               </div>
               {errors.amount && <p className="text-xs text-destructive">{errors.amount.message}</p>}
             </div>
@@ -252,12 +261,13 @@ export function TransactionFormModal({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="category" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Category</Label>
+            <Label htmlFor={showCustomCategory ? 'customCategoryName' : 'category-trigger'} className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Category</Label>
             {showCustomCategory ? (
               <div className="flex gap-2">
                 <Input
                   id="customCategoryName"
                   placeholder="Enter category name"
+                  aria-invalid={!!errors.customCategoryName}
                   {...register('customCategoryName')}
                   className="flex-1"
                   autoFocus
@@ -268,6 +278,7 @@ export function TransactionFormModal({
                   size="icon"
                   onClick={() => setShowCustomCategory(false)}
                   className="shrink-0"
+                  aria-label="Cancel custom category"
                 >
                   <X className="h-4 w-4" />
                 </Button>
@@ -277,7 +288,7 @@ export function TransactionFormModal({
                 value={watchCategory}
                 onValueChange={(value) => setValue('category_id', value, { shouldValidate: true })}
               >
-                <SelectTrigger>
+                <SelectTrigger id="category-trigger">
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -313,6 +324,7 @@ export function TransactionFormModal({
                 </SelectContent>
               </Select>
             )}
+            {showCustomCategory && errors.customCategoryName && <p className="text-xs text-destructive">{errors.customCategoryName.message}</p>}
             {errors.category_id && !showCustomCategory && <p className="text-xs text-destructive">{errors.category_id.message}</p>}
           </div>
 
@@ -322,7 +334,9 @@ export function TransactionFormModal({
               id="note"
               {...register('note')}
               placeholder="What was this for?"
+              aria-invalid={!!errors.note}
             />
+            {errors.note && <p className="text-xs text-destructive">{errors.note.message}</p>}
           </div>
 
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:space-x-2 pt-4">

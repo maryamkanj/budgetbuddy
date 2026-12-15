@@ -13,6 +13,7 @@ import { useFeatureAccess } from '@/providers/SubscriptionProvider';
 import Link from 'next/link';
 import { Database } from '@/types/database';
 import { roundMoney, toNumber } from '@/lib/utils/money';
+import { allocationCategorySchema, percentageSchema } from '@/lib/validation';
 import { remainingPercentage as freePercentage, totalAllocatedPercentage } from '@/lib/utils/allocations';
 
 type Salary = Database['public']['Tables']['salaries']['Row'];
@@ -43,6 +44,9 @@ export function AllocationForm({
     percentage: '',
   });
 
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errors, setErrors] = useState<{ category?: string; percentage?: string }>({});
+
   const { categories: allCategories, addCategory } = useCategories();
 
   // Allocations still store the category name (category_id move deferred to a later cleanup)
@@ -57,17 +61,21 @@ export function AllocationForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
+    const rawCategory = showCustomCategory ? customCategory : allocationForm.category;
+    const percentageResult = percentageSchema.safeParse(parseFloat(allocationForm.percentage));
+    const categoryResult = allocationCategorySchema.safeParse(rawCategory);
+    const nextErrors: { category?: string; percentage?: string } = {};
+    if (!categoryResult.success) nextErrors.category = categoryResult.error.issues[0]?.message ?? 'Choose a category';
+    if (!percentageResult.success) nextErrors.percentage = percentageResult.error.issues[0]?.message ?? 'Enter a valid percentage';
+    else if (percentageResult.data > remainingPercentage) {
+      nextErrors.percentage = `You can only allocate up to ${remainingPercentage.toFixed(2)}% more`;
+    }
+    setErrors(nextErrors);
+    if (nextErrors.category || nextErrors.percentage) return;
 
     const percentage = parseFloat(allocationForm.percentage);
-    if (isNaN(percentage) || percentage <= 0) {
-      toast.error('Please enter a valid percentage');
-      return;
-    }
-
-    if (percentage > remainingPercentage) {
-      toast.error(`You can only allocate up to ${remainingPercentage}%`);
-      return;
-    }
 
     const allocatedAmount = roundMoney(((salary.base_salary || 0) * percentage) / 100, salary.currency);
     if (allocatedAmount > maxAmount) {
@@ -83,10 +91,11 @@ export function AllocationForm({
     );
     
     if (existingCategory) {
-      toast.error('Category already added');
+      setErrors({ category: 'This category is already added' });
       return;
     }
 
+    setIsSubmitting(true);
     if (showCustomCategory && customCategory.trim() && salary?.user_id) {
       if (!hasCustomCategories) {
         toast.error(
@@ -96,6 +105,7 @@ export function AllocationForm({
             <Link href="/subscription" className="text-primary-text hover:underline text-sm font-semibold">Upgrade now</Link>
           </div>
         );
+        setIsSubmitting(false);
         return;
       }
 
@@ -105,13 +115,9 @@ export function AllocationForm({
       } catch (error) {
         console.error('Error saving custom category:', error);
         toast.error(error instanceof Error ? error.message : 'Failed to save custom category');
+        setIsSubmitting(false);
         return;
       }
-    }
-
-    if (!finalCategory.trim()) {
-      toast.error('Please select or enter a category');
-      return;
     }
 
     try {
@@ -123,10 +129,13 @@ export function AllocationForm({
       await onAddAllocation(allocationData);
 
       setAllocationForm({ category: '', percentage: '' });
+      setErrors({});
       setCustomCategory('');
       setShowCustomCategory(false);
     } catch (error) {
       console.error('Error adding allocation:', error);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -138,7 +147,7 @@ export function AllocationForm({
 
       <form onSubmit={handleSubmit} className="space-y-4 flex-1 flex flex-col">
         <div className="space-y-2">
-          <Label htmlFor="category" className="text-sm font-medium text-muted-foreground">
+          <Label htmlFor={showCustomCategory ? 'customCategory' : 'category-trigger'} className="text-sm font-medium text-muted-foreground">
             Category
           </Label>
           {showCustomCategory ? (
@@ -148,6 +157,7 @@ export function AllocationForm({
                 placeholder="Enter category name"
                 value={customCategory}
                 onChange={(e) => setCustomCategory(e.target.value)}
+                aria-invalid={!!errors.category}
                 className="flex-1"
               />
               <Button
@@ -156,6 +166,7 @@ export function AllocationForm({
                 size="icon"
                 onClick={() => setShowCustomCategory(false)}
                 className="shrink-0"
+                aria-label="Cancel custom category"
               >
                 <X className="h-4 w-4" />
               </Button>
@@ -170,7 +181,7 @@ export function AllocationForm({
                 }))
               }
             >
-              <SelectTrigger className="w-full border-border">
+              <SelectTrigger id="category-trigger" className="w-full border-border">
                 <SelectValue placeholder="Select a category" />
               </SelectTrigger>
               <SelectContent>
@@ -208,6 +219,7 @@ export function AllocationForm({
               </SelectContent>
             </Select>
           )}
+          {errors.category && <p className="text-xs text-destructive">{errors.category}</p>}
         </div>
 
         <div className="space-y-3">
@@ -240,6 +252,7 @@ export function AllocationForm({
                       }));
                     }
                   }}
+                  aria-invalid={!!errors.percentage}
                   className="pr-12 text-lg border-border"
                 />
                 <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground font-medium">
@@ -247,6 +260,8 @@ export function AllocationForm({
                 </span>
               </div>
             </div>
+
+            {errors.percentage && <p className="text-xs text-destructive">{errors.percentage}</p>}
 
             <div className="space-y-1">
               <div className="flex justify-between text-xs text-muted-foreground">
@@ -266,9 +281,9 @@ export function AllocationForm({
         <Button
           type="submit"
           className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium py-2.5 mt-auto"
-          disabled={!allocationForm.category && !customCategory || !allocationForm.percentage}
+          disabled={isSubmitting || (!allocationForm.category && !customCategory) || !allocationForm.percentage}
         >
-          Add Allocation
+          {isSubmitting ? 'Adding...' : 'Add Allocation'}
         </Button>
       </form>
     </div>

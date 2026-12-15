@@ -8,7 +8,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Database } from '@/types/database';
-import { toast } from 'sonner';
 import { amountStringSchema, companyNameSchema, currencySchema, salaryNameSchema } from '@/lib/validation';
 
 type Salary = Database['public']['Tables']['salaries']['Row'];
@@ -73,8 +72,8 @@ export function SalaryFormModal({
   }, [editingSalary, isOpen, reset]);
 
   const onFormSubmit = async (values: SalaryFormValues) => {
+    // The parent closes the modal on success; on failure it stays open with the user's input.
     await onSubmit(values);
-    onClose();
   };
 
   const watchCurrency = watch('currency');
@@ -88,17 +87,14 @@ export function SalaryFormModal({
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onFormSubmit, (errs) => {
-          const [field, err] = Object.entries(errs)[0] ?? [];
-          console.error('Salary form validation failed:', errs);
-          toast.error(`${field ?? 'Form'}: ${err?.message ?? 'invalid value'}`);
-        })} className="space-y-4">
+        <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="salary_name" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Salary Nickname</Label>
               <Input
                 id="salary_name"
                 {...register('salary_name')}
                 placeholder="e.g., Primary Career"
+                aria-invalid={!!errors.salary_name}
               />
               {errors.salary_name && <p className="text-xs text-destructive">{errors.salary_name.message}</p>}
             </div>
@@ -116,24 +112,32 @@ export function SalaryFormModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="base_salary" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Base Amount</Label>
-                <Input
-                  id="base_salary"
-                  type="number"
-                  step="0.01"
-                  placeholder="0.00"
-                  {...register('base_salary')}
-                  className="font-mono"
-                />
+                <div className="relative">
+                  <Input
+                    id="base_salary"
+                    type="number"
+                    inputMode="decimal"
+                    step="0.01"
+                    placeholder="0.00"
+                    aria-invalid={!!errors.base_salary}
+                    {...register('base_salary')}
+                    className="font-mono pr-14"
+                  />
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground" aria-hidden="true">
+                    {watchCurrency}
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground">Monthly amount before allocations.</p>
                 {errors.base_salary && <p className="text-xs text-destructive">{errors.base_salary.message}</p>}
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="currency" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Currency</Label>
+                <Label htmlFor="currency_trigger" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Currency</Label>
                 <Select 
                   value={watchCurrency} 
                   onValueChange={(value: 'USD' | 'LBP') => setValue('currency', value)}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="currency_trigger">
                     <SelectValue placeholder="USD" />
                   </SelectTrigger>
                   <SelectContent>

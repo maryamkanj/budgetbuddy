@@ -1,5 +1,5 @@
-import { LoadingFallback } from '@/components/common/LoadingFallback';
+import { RouteSkeleton } from '@/components/common/RouteSkeletons';
 
 export default function GoalsLoading() {
-  return <LoadingFallback title="Goals" description="Loading your goals..." />;
+  return <RouteSkeleton title="Goals" description="Loading your goals..." layout="cards" />;
 }

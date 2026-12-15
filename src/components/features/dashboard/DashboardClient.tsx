@@ -10,7 +10,7 @@ import { TrendsChart } from '@/components/features/dashboard/TrendsChart';
 import { GoalsProgress } from '@/components/features/dashboard/GoalsProgress';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { TrendingUp, PiggyBank, CreditCard, Edit, Trash2, PieChart } from 'lucide-react';
+import { TrendingUp, PiggyBank, CreditCard, Edit, Trash2, PieChart, Receipt, Plus } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils/financial';
 import { sumMoney } from '@/lib/utils/money';
 import Link from 'next/link';
@@ -20,6 +20,8 @@ import { useSubscription, useUsageLimits } from '@/providers/SubscriptionProvide
 import { useCategories } from '@/providers/CategoryProvider';
 import { categoryLabel } from '@/lib/utils/category';
 import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
+import { EmptyState } from '@/components/common/EmptyState';
+import { OnboardingChecklist } from '@/components/features/dashboard/OnboardingChecklist';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { deleteTransactionAction } from '@/lib/actions/transactions';
@@ -74,7 +76,7 @@ export function DashboardClient({
       removeOptimistic(id);
       const result = await deleteTransactionAction(id);
       if (!result.success) {
-        toast.error('Failed to delete transaction');
+        toast.error(result.error || 'Failed to delete transaction. Please try again.');
         return;
       }
       trackUsage('transactions', -1);
@@ -84,6 +86,12 @@ export function DashboardClient({
 
   return (
     <div className="space-y-8">
+      <OnboardingChecklist
+        hasSalary={salaries.length > 0}
+        hasTransaction={transactions.length > 0}
+        hasGoal={goals.length > 0}
+      />
+
       <SummaryCards
         totalSpending={summary.totalSpending}
         totalSaving={summary.totalSaving}
@@ -161,9 +169,20 @@ export function DashboardClient({
                 ))}
 
                 {transactions.length === 0 && (
-                  <div className="text-center py-8 text-muted-foreground">
-                    No transactions yet. <Link href="/transactions" className="text-primary-text hover:underline">Add your first transaction</Link>
-                  </div>
+                  <EmptyState
+                    className="py-8"
+                    icon={Receipt}
+                    title="No transactions yet"
+                    description="Log your first spending or saving to see it here."
+                    action={
+                      <Link href="/transactions">
+                        <Button className="font-bold px-6 rounded-xl">
+                          <Plus className="h-4 w-4 mr-2" />
+                          Add your first transaction
+                        </Button>
+                      </Link>
+                    }
+                  />
                 )}
               </div>
             </CardContent>

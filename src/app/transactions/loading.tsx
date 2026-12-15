@@ -1,5 +1,5 @@
-import { LoadingFallback } from '@/components/common/LoadingFallback';
+import { RouteSkeleton } from '@/components/common/RouteSkeletons';
 
 export default function TransactionsLoading() {
-  return <LoadingFallback title="Transactions" description="Loading your transactions..." />;
+  return <RouteSkeleton title="Transactions" description="Loading your transactions..." layout="list" />;
 }

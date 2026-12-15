@@ -183,7 +183,8 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
             {allocations.length === 0 ? (
               <div className="text-center py-8 border border-foreground/10 border-dashed rounded-lg bg-brand-card/50">
                 <PieChart className="h-12 w-12 mx-auto text-muted-foreground opacity-50 mb-3" />
-                <p className="text-muted-foreground mb-4 text-lg">No allocations yet</p>
+                <p className="text-muted-foreground mb-1 text-lg font-semibold">No allocations yet</p>
+                <p className="text-muted-foreground mb-4 text-sm">Split this salary into categories like rent, savings or food.</p>
                 <Button
                   onClick={() => router.push(`/salaries/${salary.id}/allocate`)}
                   className="bg-gradient-to-r from-brand-blue to-brand-accent text-white hover:brightness-110"

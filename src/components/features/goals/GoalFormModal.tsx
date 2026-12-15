@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { toast } from 'sonner';
 import { Database } from '@/types/database';
 import { amountStringSchema, currencySchema, goalTitleSchema, isoDateSchema } from '@/lib/validation';
 import {
@@ -93,10 +94,11 @@ export function GoalFormModal({
         deadline: values.deadline,
       };
 
-      onClose();
+      // The parent closes the modal on success; on failure it stays open with the user's input.
       await onSubmit(goalData as Omit<Goal, 'id' | 'user_id' | 'created_at' | 'updated_at'>);
     } catch (error) {
       console.error('Error in modal submit:', error);
+      toast.error('Could not save the goal. Please try again.');
     }
   };
 
@@ -118,6 +120,7 @@ export function GoalFormModal({
                 id="title"
                 {...register('title')}
                 placeholder="e.g., Emergency Fund, New Car"
+                aria-invalid={!!errors.title}
               />
               {errors.title && <p className="text-xs text-destructive">{errors.title.message}</p>}
             </div>
@@ -125,24 +128,31 @@ export function GoalFormModal({
             <div className="grid grid-cols-2 gap-4 sm:gap-6">
               <div className="space-y-2">
                 <Label htmlFor="target_amount" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Target Amount</Label>
-                <Input
-                  id="target_amount"
-                  type="number"
-                  step="0.01"
-                  placeholder="0.00"
-                  {...register('target_amount')}
-                  className="font-mono font-bold text-lg"
-                />
+                <div className="relative">
+                  <Input
+                    id="target_amount"
+                    type="number"
+                    inputMode="decimal"
+                    step="0.01"
+                    placeholder="0.00"
+                    aria-invalid={!!errors.target_amount}
+                    {...register('target_amount')}
+                    className="font-mono font-bold text-lg pr-14"
+                  />
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground" aria-hidden="true">
+                    {watchCurrency}
+                  </span>
+                </div>
                 {errors.target_amount && <p className="text-xs text-destructive">{errors.target_amount.message}</p>}
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="target_currency" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Currency</Label>
+                <Label htmlFor="target_currency_trigger" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Currency</Label>
                 <Select 
                   value={watchCurrency} 
                   onValueChange={(value: 'USD' | 'LBP') => setValue('target_currency', value)}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="target_currency_trigger">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -157,14 +167,22 @@ export function GoalFormModal({
             <div className="grid grid-cols-2 gap-4 sm:gap-6">
               <div className="space-y-2">
                 <Label htmlFor="current_amount" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Current Progress</Label>
-                <Input
-                  id="current_amount"
-                  type="number"
-                  step="0.01"
-                  placeholder="0.00"
-                  {...register('current_amount')}
-                  className="font-mono text-lg"
-                />
+                <div className="relative">
+                  <Input
+                    id="current_amount"
+                    type="number"
+                    inputMode="decimal"
+                    step="0.01"
+                    placeholder="0.00"
+                    aria-invalid={!!errors.current_amount}
+                    {...register('current_amount')}
+                    className="font-mono text-lg pr-14"
+                  />
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground" aria-hidden="true">
+                    {watchCurrency}
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground">How much you have saved so far.</p>
                 {errors.current_amount && <p className="text-xs text-destructive">{errors.current_amount.message}</p>}
               </div>
 
@@ -173,8 +191,10 @@ export function GoalFormModal({
                 <Input
                   id="deadline"
                   type="date"
+                  aria-invalid={!!errors.deadline}
                   {...register('deadline')}
                 />
+                <p className="text-xs text-muted-foreground">When you want to reach the target.</p>
                 {errors.deadline && <p className="text-xs text-destructive">{errors.deadline.message}</p>}
               </div>
             </div>
