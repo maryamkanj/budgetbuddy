@@ -120,6 +120,7 @@ export function SubscriptionClient() {
           <Button
             variant={billingCycle === 'monthly' ? 'default' : 'ghost'}
             size="sm"
+            aria-pressed={billingCycle === 'monthly'}
             onClick={() => setBillingCycle('monthly')}
             className="px-4"
           >
@@ -128,6 +129,7 @@ export function SubscriptionClient() {
           <Button
             variant={billingCycle === 'yearly' ? 'default' : 'ghost'}
             size="sm"
+            aria-pressed={billingCycle === 'yearly'}
             onClick={() => setBillingCycle('yearly')}
             className="px-4"
           >

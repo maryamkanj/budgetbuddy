@@ -50,10 +50,8 @@ export function GoalsProgress({ goals, limit = 3 }: GoalsProgressProps) {
             <p className="text-muted-foreground mb-4">
               Setting your first goal is the first step to successful saving.
             </p>
-            <Link href="/goals">
-              <button className="text-sm text-primary-text hover:underline font-medium">
-                Set First Goal
-              </button>
+            <Link href="/goals" className="text-sm text-primary-text hover:underline font-medium">
+              Set First Goal
             </Link>
           </div>
         </CardContent>
@@ -95,14 +93,22 @@ export function GoalsProgress({ goals, limit = 3 }: GoalsProgressProps) {
                     </span>
                   )}
                   {!goal.id.startsWith('temp-') && (
-                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Link href={`/goals?edit=${goal.id}`}>
-                        <Edit className="h-3 w-3 text-muted-foreground hover:text-primary-text cursor-pointer" />
+                    <div className="flex gap-1 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
+                      <Link
+                        href={`/goals?edit=${goal.id}`}
+                        aria-label={`Edit goal ${goal.title}`}
+                        className="flex size-11 md:size-7 items-center justify-center rounded-md text-muted-foreground hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <Edit className="h-3 w-3" />
                       </Link>
-                      <Trash2
-                        className="h-3 w-3 text-muted-foreground hover:text-destructive cursor-pointer"
+                      <button
+                        type="button"
+                        aria-label={`Delete goal ${goal.title}`}
                         onClick={() => setGoalToDelete(goal.id)}
-                      />
+                        className="flex size-11 md:size-7 items-center justify-center rounded-md text-muted-foreground hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
                     </div>
                   )}
                 </div>

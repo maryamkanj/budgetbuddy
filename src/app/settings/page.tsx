@@ -405,10 +405,10 @@ export default function SettingsPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-6">
-                    <h3 className="font-brand font-black text-lg flex items-center gap-3">
+                    <h2 className="font-brand font-black text-lg flex items-center gap-3">
                       <Zap className="h-5 w-5 text-brand-blue" />
                       Month Usage
-                    </h3>
+                    </h2>
                     <div className="space-y-4">
                       <TransactionUsageMeter current={usageLimits.transactions.current} />
                       <GoalUsageMeter current={usageLimits.goals.current} />
@@ -417,10 +417,10 @@ export default function SettingsPage() {
                   </div>
 
                   <div className="space-y-6">
-                    <h3 className="font-brand font-black text-lg flex items-center gap-3">
+                    <h2 className="font-brand font-black text-lg flex items-center gap-3">
                       <CheckCircle2 className="h-5 w-5 text-income" />
                       Plan Benefits
-                    </h3>
+                    </h2>
                     <Card className="border-foreground/10 shadow-premium bg-foreground/5">
                       <CardContent className="p-5">
                         <ul className="space-y-4">
@@ -546,8 +546,10 @@ export default function SettingsPage() {
                             />
                             <button
                               type="button"
-                              onClick={() => setShowOldPassword(!showOldPassword)}
-                              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                              aria-label={showOldPassword ? 'Hide current password' : 'Show current password'}
+ aria-pressed={showOldPassword}
+ onClick={() => setShowOldPassword(!showOldPassword)}
+                              className="absolute right-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             >
                               {showOldPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                             </button>
@@ -568,8 +570,10 @@ export default function SettingsPage() {
                               />
                               <button
                                 type="button"
-                                onClick={() => setShowNewPassword(!showNewPassword)}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
+ aria-pressed={showNewPassword}
+ onClick={() => setShowNewPassword(!showNewPassword)}
+                                className="absolute right-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                               >
                                 {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                               </button>
@@ -589,8 +593,10 @@ export default function SettingsPage() {
                               />
                               <button
                                 type="button"
-                                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                aria-label={showConfirmPassword ? 'Hide password confirmation' : 'Show password confirmation'}
+ aria-pressed={showConfirmPassword}
+ onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                className="absolute right-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                               >
                                 {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                               </button>

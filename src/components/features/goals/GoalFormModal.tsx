@@ -14,6 +14,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from "@/components/ui/dialog";
 
 type Goal = Database['public']['Tables']['goals']['Row'];
@@ -111,6 +112,7 @@ export function GoalFormModal({
           <DialogTitle>
             {editingGoal ? 'Edit Stash' : 'New Piggy Stash'}
           </DialogTitle>
+          <DialogDescription className="sr-only">Set a name, target amount and deadline for your savings goal.</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-4">

@@ -19,6 +19,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from "@/components/ui/dialog";
 
 type Transaction = Database['public']['Tables']['transactions']['Row'];
@@ -187,6 +188,7 @@ export function TransactionFormModal({
           <DialogTitle>
             {editingTransaction ? 'Edit Transaction' : 'New Transaction'}
           </DialogTitle>
+          <DialogDescription className="sr-only">Enter the type, amount, category and date of the transaction.</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-4">

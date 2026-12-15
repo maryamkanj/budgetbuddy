@@ -104,9 +104,9 @@ export function AuthForm({ mode }: AuthFormProps) {
   return (
     <div className="w-full">
       <div className="text-center mb-6 sm:mb-8 px-4 sm:px-6 pt-6 sm:pt-8 flex flex-col items-center">
-        <h2 className="text-xl sm:text-2xl font-archivo font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-brand-blue to-brand-accent mb-3 sm:mb-4">
+        <p className="text-xl sm:text-2xl font-archivo font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-brand-blue to-brand-accent mb-3 sm:mb-4">
           BudgetBuddy
-        </h2>
+        </p>
         <h1 className="text-xl sm:text-2xl font-bold font-archivo text-foreground mb-2">
           {mode === 'login' ? 'Welcome back' : 'Create an account'}
         </h1>
@@ -181,8 +181,10 @@ export function AuthForm({ mode }: AuthFormProps) {
               />
               <button
                 type="button"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
                 onClick={togglePasswordVisibility}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                className="absolute right-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -229,8 +231,10 @@ export function AuthForm({ mode }: AuthFormProps) {
                 />
                 <button
                   type="button"
+                  aria-label={showConfirmPassword ? 'Hide password confirmation' : 'Show password confirmation'}
+                  aria-pressed={showConfirmPassword}
                   onClick={toggleConfirmPasswordVisibility}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  className="absolute right-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>

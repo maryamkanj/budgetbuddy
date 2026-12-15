@@ -98,6 +98,7 @@ export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['publ
             <Button
               key={opt}
               variant={filter === opt ? 'default' : 'ghost'}
+              aria-pressed={filter === opt}
               onClick={() => setFilter(opt)}
               className={`flex-1 min-w-[100px] h-11 rounded-xl capitalize font-semibold transition-all ${filter === opt ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'text-muted-foreground hover:bg-foreground/5'
                 }`}
@@ -114,7 +115,7 @@ export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['publ
             <div className="h-20 w-20 rounded-full bg-secondary/50 flex items-center justify-center mb-6">
               <PiggyBank className="h-10 w-10 text-muted-foreground opacity-50" />
             </div>
-            <h3 className="text-xl font-bold mb-2">No goals found</h3>
+            <h2 className="text-xl font-bold mb-2">No goals found</h2>
             <p className="text-muted-foreground max-w-xs mx-auto mb-8">
               {filter === 'all'
                 ? "You haven't set any financial goals yet. Let's start planning for your future!"

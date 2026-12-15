@@ -34,6 +34,8 @@ export function SalaryList({
         <Button
           variant="outline"
           className="w-full justify-between border-border"
+          aria-expanded={mobileMenuOpen}
+          aria-haspopup="true"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
         >
           <span className="truncate">
@@ -80,6 +82,7 @@ export function SalaryList({
           size="icon"
           onClick={onAddNewSalary}
           title="Add new salary"
+          aria-label="Add new salary"
           className="shrink-0 rounded-full border-dashed"
         >
           <Plus className="h-4 w-4" />

@@ -197,9 +197,9 @@ export function AllocationDistribution({
                           <span className="text-xs font-mono font-bold text-muted-foreground/80">
                             {formatCurrency(allocationAmount(selectedSalary.base_salary, allocation.percentage, selectedSalary.currency), selectedSalary.currency as 'USD' | 'LBP')}
                           </span>
-                          <div className="flex opacity-0 group-hover:opacity-100 transition-all duration-300 translate-x-1 group-hover:translate-x-0 gap-1">
-                            <button type="button" aria-label={`Edit allocation ${allocation.category}`} onClick={() => handleEditAllocation(allocation)} className="p-1.5 rounded-lg bg-foreground/5 text-muted-foreground hover:text-primary-text transition-colors"><Edit className="w-3.5 h-3.5" /></button>
-                            <button type="button" aria-label={`Delete allocation ${allocation.category}`} onClick={() => handleDeleteAllocation(allocation.id)} className="p-1.5 rounded-lg bg-foreground/5 text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
+                          <div className="flex md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-all duration-300 translate-x-1 group-hover:translate-x-0 gap-1">
+                            <button type="button" aria-label={`Edit allocation ${allocation.category}`} onClick={() => handleEditAllocation(allocation)} className="flex size-11 md:size-auto items-center justify-center md:p-1.5 rounded-lg bg-foreground/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-muted-foreground hover:text-primary-text transition-colors"><Edit className="w-3.5 h-3.5" /></button>
+                            <button type="button" aria-label={`Delete allocation ${allocation.category}`} onClick={() => handleDeleteAllocation(allocation.id)} className="flex size-11 md:size-auto items-center justify-center md:p-1.5 rounded-lg bg-foreground/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                           </div>
                         </div>
                       </div>

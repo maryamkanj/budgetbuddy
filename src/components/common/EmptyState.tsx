@@ -22,7 +22,7 @@ export function EmptyState({ icon: Icon, title, description, action, className }
         <Icon className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
       </div>
       <div className="space-y-1">
-        <h3 className="text-lg font-bold text-foreground tracking-tight">{title}</h3>
+        <h2 className="text-lg font-bold text-foreground tracking-tight">{title}</h2>
         <p className="mx-auto max-w-sm text-sm text-muted-foreground">{description}</p>
       </div>
       {action}

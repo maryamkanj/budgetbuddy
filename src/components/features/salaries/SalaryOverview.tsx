@@ -80,6 +80,7 @@ export function SalaryOverview({
               onClick={onDeleteSalary}
               className="text-muted-foreground hover:text-muted-foreground hover:bg-card"
               title="Delete salary"
+              aria-label="Delete salary"
             >
               <Trash2 className="h-4 w-4" />
             </Button>
@@ -88,6 +89,7 @@ export function SalaryOverview({
               size="sm"
               onClick={() => onEditSalary(selectedSalary)}
               title="Edit salary"
+              aria-label="Edit salary"
             >
               <Edit className="h-4 w-4" />
             </Button>

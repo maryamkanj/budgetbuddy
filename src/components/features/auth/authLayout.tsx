@@ -1,10 +1,11 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { motion, MotionConfig } from 'framer-motion';
 import { ArrowUpRight, User, Heart, ShoppingBag, Landmark } from 'lucide-react';
 
 export function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
+    <MotionConfig reducedMotion="user">
     <div className="min-h-dvh bg-background flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden relative">
       <div className="absolute top-0 right-0 w-[400px] lg:w-[800px] h-[400px] lg:h-[800px] bg-gradient-to-l from-primary/10 to-transparent rounded-full blur-[80px] lg:blur-[120px] -mr-48 lg:-mr-96 -mt-48 lg:-mt-96 pointer-events-none" />
       <div className="absolute bottom-0 left-0 w-[300px] lg:w-[600px] h-[300px] lg:h-[600px] bg-gradient-to-tr from-accent/10 to-transparent rounded-full blur-[80px] lg:blur-[120px] -ml-24 lg:-ml-48 -mb-24 lg:-mb-48 pointer-events-none" />
@@ -143,5 +144,6 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
       </div>
 
     </div>
+    </MotionConfig>
   );
 }

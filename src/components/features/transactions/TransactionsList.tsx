@@ -152,7 +152,7 @@ export function TransactionsList({
                 <Calendar className="h-12 w-12 text-muted-foreground opacity-40" />
               </div>
               <div className="space-y-2">
-                <h3 className="text-2xl font-bold text-foreground tracking-tight">No transactions yet</h3>
+                <h2 className="text-2xl font-bold text-foreground tracking-tight">No transactions yet</h2>
                 <p className="text-muted-foreground text-base max-w-sm mx-auto font-medium">
                   Add your first transaction to start tracking your spending and savings.
                 </p>
@@ -170,7 +170,7 @@ export function TransactionsList({
                 <Calendar className="h-12 w-12 text-muted-foreground opacity-20" />
               </div>
               <div className="space-y-2">
-                <h3 className="text-2xl font-bold text-foreground tracking-tight">No transactions found</h3>
+                <h2 className="text-2xl font-bold text-foreground tracking-tight">No transactions found</h2>
                 <p className="text-muted-foreground text-base max-w-sm mx-auto font-medium opacity-60">
                   We couldn&apos;t find any transactions matching your current filters.
                 </p>

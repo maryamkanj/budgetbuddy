@@ -142,7 +142,7 @@ export function AllocationForm({
   return (
     <div className={`space-y-4 h-full flex flex-col ${compact ? 'p-0' : 'p-4 md:p-6 border rounded-lg bg-card'}`}>
       {!compact && (
-        <h3 className="font-semibold text-lg text-foreground">Add Allocation</h3>
+        <h2 className="font-semibold text-lg text-foreground">Add Allocation</h2>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4 flex-1 flex flex-col">

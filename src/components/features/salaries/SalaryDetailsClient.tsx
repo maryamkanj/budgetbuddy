@@ -201,7 +201,7 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
                     className="flex items-center justify-between p-4 border border-foreground/10 rounded-lg bg-foreground/5 hover:bg-foreground/10 transition-colors duration-300"
                   >
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-semibold text-foreground truncate">{allocation.category}</h3>
+                      <h2 className="font-semibold text-foreground truncate">{allocation.category}</h2>
                       <p className="text-sm text-muted-foreground mt-1">
                         {allocation.percentage}% of salary
                       </p>

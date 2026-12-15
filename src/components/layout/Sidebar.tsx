@@ -110,6 +110,7 @@ export default function Sidebar() {
       {/* Mobile Menu Backdrop Overlay */}
       {mobileMenuOpen && (
         <div
+          aria-hidden="true"
           className="fixed inset-0 z-40 bg-black/60 md:hidden backdrop-blur-sm transition-opacity duration-300"
           onClick={() => setMobileMenuOpen(false)}
         />
@@ -181,6 +182,8 @@ export default function Sidebar() {
                 <div key={item.name} className="space-y-1">
                   {hasSubItems ? (
                     <button
+                      type="button"
+                      aria-expanded={settingsExpanded}
                       onClick={() => setSettingsExpanded(!settingsExpanded)}
                       className={`
                         w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-all

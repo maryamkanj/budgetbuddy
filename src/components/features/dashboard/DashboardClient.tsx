@@ -104,11 +104,11 @@ export function DashboardClient({
         <div className="lg:col-span-2 space-y-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-4">
-              <h3 className="text-sm font-medium text-muted-foreground">Spending by Category</h3>
+              <h2 className="text-sm font-medium text-muted-foreground">Spending by Category</h2>
               <CategoryChart data={summary.spendingByCategory} currency={currency} />
             </div>
             <div className="space-y-4">
-              <h3 className="text-sm font-medium text-muted-foreground">Financial Trends</h3>
+              <h2 className="text-sm font-medium text-muted-foreground">Financial Trends</h2>
               <TrendsChart data={summary.weeklyTrends} currency={currency} />
             </div>
           </div>
@@ -148,16 +148,23 @@ export function DashboardClient({
                           {formatCurrency(transaction.amount, transaction.currency)}
                         </p>
                       </div>
-                      <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Link href={`/transactions?edit=${transaction.id}`} className={transaction.id.startsWith('temp-') ? 'pointer-events-none' : ''}>
-                          <Button variant="ghost" size="icon" className="h-7 w-7" disabled={transaction.id.startsWith('temp-')}>
+                      <div className="flex gap-1 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
+                        {transaction.id.startsWith('temp-') ? (
+                          <Button variant="ghost" size="icon" className="md:h-7 md:w-7" aria-label="Edit transaction" disabled>
                             <Edit className="h-3.5 w-3.5" />
                           </Button>
-                        </Link>
+                        ) : (
+                          <Button asChild variant="ghost" size="icon" className="md:h-7 md:w-7">
+                            <Link href={`/transactions?edit=${transaction.id}`} aria-label="Edit transaction">
+                              <Edit className="h-3.5 w-3.5" />
+                            </Link>
+                          </Button>
+                        )}
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-muted"
+                          aria-label="Delete transaction"
+                          className="md:h-7 md:w-7 text-muted-foreground hover:text-foreground hover:bg-muted"
                           onClick={() => handleDeleteClick(transaction.id)}
                           disabled={transaction.id.startsWith('temp-')}
                         >
