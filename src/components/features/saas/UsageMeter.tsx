@@ -48,9 +48,9 @@ export function UsageMeter({
   };
 
   const getProgressColor = () => {
-    if (isAtLimit) return 'bg-destructive shadow-[0_0_10px_rgba(239,68,68,0.3)]';
-    if (isNearLimit) return 'bg-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.3)]';
-    return 'bg-primary shadow-[0_0_10px_rgba(37,99,235,0.3)]';
+    if (isAtLimit) return 'bg-destructive shadow-glow-danger';
+    if (isNearLimit) return 'bg-warning shadow-glow-warning';
+    return 'bg-primary shadow-glow-primary';
   };
 
   const getBadgeVariant = () => {
@@ -73,7 +73,7 @@ export function UsageMeter({
             {icon}
             <h3 className="font-bold text-sm text-foreground uppercase tracking-wider">{title}</h3>
           </div>
-          <Badge variant={getBadgeVariant()} className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-lg">
+          <Badge variant={getBadgeVariant()} className="text-2xs font-black uppercase tracking-widest px-2 py-0.5 rounded-lg">
             {getBadgeText()}
           </Badge>
         </div>
@@ -84,8 +84,8 @@ export function UsageMeter({
               {current.toLocaleString()} / {limit.toLocaleString()} {unit}
             </span>
             <span className={`font-black ${isAtLimit ? 'text-destructive' :
-                isNearLimit ? 'text-amber-500' :
-                  'text-primary'
+                isNearLimit ? 'text-warning' :
+                  'text-primary-text'
               }`}>
               {displayPercentage}%
             </span>
@@ -99,7 +99,7 @@ export function UsageMeter({
           </div>
 
           {(isNearLimit || isAtLimit) && (
-            <div className={`flex items-start gap-2 text-[11px] leading-tight ${isAtLimit ? 'text-destructive font-bold' : 'text-amber-500 font-medium'
+            <div className={`flex items-start gap-2 text-2xs leading-tight ${isAtLimit ? 'text-destructive font-bold' : 'text-warning font-medium'
               }`}>
               <AlertTriangle className="h-3.5 w-3.5 mt-0.5 flex-shrink-0" />
               <span>
@@ -114,7 +114,7 @@ export function UsageMeter({
           {showUpgradeButton && (isNearLimit || isAtLimit) && (
             <div className="pt-2">
               <Link href={upgradeLink} className="block w-full">
-                <Button className="w-full bg-gradient-to-br from-primary via-primary/95 to-primary/90 text-white shadow-lg shadow-primary/20 rounded-xl px-4 h-9 text-[11px] font-black uppercase tracking-widest transition-all">
+                <Button className="w-full bg-gradient-to-br from-primary via-primary/95 to-primary/90 text-white shadow-lg shadow-primary/20 rounded-xl px-4 h-9 text-2xs font-black uppercase tracking-widest transition-all">
                   Upgrade Plan
                 </Button>
               </Link>
@@ -139,7 +139,7 @@ export function TransactionUsageMeter({ current, showUpgradeButton = true }: {
       current={current}
       limit={limit}
       unit="transactions"
-      icon={<TrendingUp className="h-4 w-4 text-primary" />}
+      icon={<TrendingUp className="h-4 w-4 text-primary-text" />}
       warningThreshold={80}
       showUpgradeButton={showUpgradeButton && limit !== 999999}
       size="sm"
@@ -160,7 +160,7 @@ export function GoalUsageMeter({ current, showUpgradeButton = true }: {
       current={current}
       limit={limit}
       unit="goals"
-      icon={<TrendingUp className="h-4 w-4 text-primary" />}
+      icon={<TrendingUp className="h-4 w-4 text-primary-text" />}
       warningThreshold={80}
       showUpgradeButton={showUpgradeButton && limit !== 999999}
       size="sm"
@@ -181,7 +181,7 @@ export function SalaryUsageMeter({ current, showUpgradeButton = true }: {
       current={current}
       limit={limit}
       unit="salaries"
-      icon={<TrendingUp className="h-4 w-4 text-primary" />}
+      icon={<TrendingUp className="h-4 w-4 text-primary-text" />}
       warningThreshold={100}
       showUpgradeButton={showUpgradeButton && limit !== 999999}
       size="sm"

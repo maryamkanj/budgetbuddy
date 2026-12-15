@@ -45,7 +45,7 @@ export function UpgradeBanner({
       case 'Business':
         return 'bg-orange-100 text-orange-800';
       default:
-        return 'bg-primary/10 text-primary';
+        return 'bg-primary/10 text-primary-text';
     }
   };
 

@@ -306,7 +306,7 @@ export default function SettingsPage() {
                             variant="ghost"
                             size="sm"
                             onClick={() => setIsEditingProfile(true)}
-                            className="h-7 text-xs text-primary hover:bg-primary/5"
+                            className="h-7 text-xs text-primary-text hover:bg-primary/5"
                           >
                             <Edit className="h-3 w-3 mr-1" />
                             Edit Profile
@@ -376,9 +376,9 @@ export default function SettingsPage() {
                     <div className="flex items-center justify-between">
                       <div className="space-y-1">
                         <CardTitle className="text-2xl flex items-center gap-2">
-                          {subscriptionTier === 'Free' ? <Star className="h-6 w-6 text-gray-400" /> :
-                            subscriptionTier === 'Pro' ? <Crown className="h-6 w-6 text-primary" /> :
-                              <Award className="h-6 w-6 text-orange-500" />}
+                          {subscriptionTier === 'Free' ? <Star className="h-6 w-6 text-muted-foreground" /> :
+                            subscriptionTier === 'Pro' ? <Crown className="h-6 w-6 text-primary-text" /> :
+                              <Award className="h-6 w-6 text-warning" />}
                           {subscriptionTier} Plan
                         </CardTitle>
                         <p className="text-muted-foreground">{currentPlan.description}</p>
@@ -418,7 +418,7 @@ export default function SettingsPage() {
 
                   <div className="space-y-6">
                     <h3 className="font-brand font-black text-lg flex items-center gap-3">
-                      <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+                      <CheckCircle2 className="h-5 w-5 text-income" />
                       Plan Benefits
                     </h3>
                     <Card className="border-white/10 shadow-premium bg-white/5">
@@ -426,7 +426,7 @@ export default function SettingsPage() {
                         <ul className="space-y-4">
                           {currentPlan.features.slice(0, 6).map((feature, i) => (
                             <li key={i} className="flex items-center gap-3">
-                              <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+                              <CheckCircle2 className="h-4 w-4 text-income shrink-0" />
                               <span className="text-xs sm:text-sm text-muted-foreground capitalize">
                                 {feature.replace(/_/g, ' ')}
                               </span>

@@ -47,14 +47,14 @@ export function SalaryList({
             {salaries.map(s => (
               <button
                 key={s.id}
-                className={`w-full text-left px-4 py-3 text-sm transition-colors hover:bg-secondary ${selectedSalaryId === s.id ? 'bg-primary/10 text-primary font-medium' : 'text-foreground'}`}
+                className={`w-full text-left px-4 py-3 text-sm transition-colors hover:bg-secondary ${selectedSalaryId === s.id ? 'bg-primary/10 text-primary-text font-medium' : 'text-foreground'}`}
                 onClick={() => onSelectSalary(s.id)}
               >
                 {s.salary_name || 'Unnamed Salary'}
               </button>
             ))}
             <button
-              className="w-full text-left px-4 py-3 text-sm text-primary font-medium border-t border-border flex items-center gap-2 hover:bg-secondary"
+              className="w-full text-left px-4 py-3 text-sm text-primary-text font-medium border-t border-border flex items-center gap-2 hover:bg-secondary"
               onClick={onAddNewSalary}
             >
               <Plus className="h-4 w-4" />

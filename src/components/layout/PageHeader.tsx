@@ -21,7 +21,7 @@ export function PageHeader({
       <div className="space-y-2">
         <h1 className="text-3xl sm:text-5xl lg:text-5xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-br from-white via-white/90 to-primary/50 drop-shadow-sm font-archivo flex items-center gap-3">
           {title}
-          {Icon && <Icon className="h-8 w-8 text-primary" />}
+          {Icon && <Icon className="h-8 w-8 text-primary-text" />}
         </h1>
         {description && (
           <p className="text-sm sm:text-base lg:text-lg text-muted-foreground font-medium max-w-2xl leading-relaxed">

@@ -43,16 +43,25 @@
   --color-card: var(--card);
   --color-glass-border: var(--glass-border);
   
-  /* Brand specific aliases */
-  --color-brand-blue: #2563eb;
-  --color-brand-accent: #0ea5e9;
-  --color-brand-dark: #020617;
-  --color-brand-card: #0f172a;
-  --color-brand-muted: #1e293b;
-  --color-brand-red: #ef4444;
-  --color-brand-success: #10b981;
-  --color-warning: #f59e0b;
-  --color-danger: #ef4444;
+  /* Semantic colors (single source of truth: see :root) */
+  --color-income: var(--income);
+  --color-expense: var(--expense);
+  --color-warning: var(--warning);
+  --color-success: var(--income);
+  --color-danger: var(--destructive);
+  --color-destructive-solid: var(--destructive-solid);
+  --color-primary-text: var(--primary-text);
+  --color-surface: var(--surface);
+  --color-border-strong: var(--border-strong);
+
+  /* Legacy brand aliases, now pointing at the tokens above */
+  --color-brand-blue: var(--primary);
+  --color-brand-accent: var(--accent);
+  --color-brand-dark: var(--background);
+  --color-brand-card: var(--card);
+  --color-brand-muted: var(--secondary);
+  --color-brand-red: var(--destructive);
+  --color-brand-success: var(--income);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -63,25 +72,24 @@
   --z-index-overlay: 9999;
   --z-index-mobile-nav: 50;
   
-  --shadow-brand-glow: 0 0 20px rgba(37, 99, 235, 0.15);
+  --shadow-brand-glow: 0 0 20px rgb(37 99 235 / 0.15);
   --shadow-nav-active: inset 4px 0 15px hsl(var(--primary) / 0.1);
+  --shadow-glow-primary: 0 0 10px rgb(37 99 235 / 0.3);
+  --shadow-glow-warning: 0 0 10px rgb(245 158 11 / 0.3);
+  --shadow-glow-danger: 0 0 10px rgb(239 68 68 / 0.3);
+  --shadow-modal: 0 32px 64px -16px rgb(0 0 0 / 0.5);
 
   --spacing-empty-state: 60vh;
   --spacing-ultra: 1920px;
 
-  --font-size-2xs: 0.625rem;
+  /* Type scale: 11px is the readable floor, never go below it */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
 }
 
 /* Smooth transitions for form elements */
 input, button {
   transition: all 0.2s ease-in-out;
-}
-
-/* Custom focus styles */
-input:focus {
-  outline: none;
-  ring: 2px;
-  ring-color: #2563eb;
 }
 
 /* Loading animation */
@@ -99,71 +107,40 @@ input:focus {
   --radius: 0.75rem;
   --background: #020617;
   --foreground: #f8fafc;
-  
+  --surface: #0b1224; /* between background and card */
+
   --card: #0f172a;
   --card-foreground: #f8fafc;
-  
+
   --popover: #0f172a;
   --popover-foreground: #f8fafc;
-  
-  --primary: #2563eb; /* Corporate Blue 600 */
+
+  --primary: #2563eb; /* fills only: 5.17:1 with white text */
   --primary-foreground: #ffffff;
-  
+  --primary-text: #60a5fa; /* primary as text on dark: 7.0:1 on card */
+
   --secondary: #1e293b;
   --secondary-foreground: #f1f5f9;
-  
+
   --muted: #0f172a;
   --muted-foreground: #94a3b8;
-  
-  --accent: #0ea5e9; /* Sky 500 */
-  --accent-foreground: #ffffff;
-  
-  --destructive: #ef4444; /* Proper Red 500 */
-  --destructive-foreground: #ffffff;
-  
-  --border: rgba(255, 255, 255, 0.06);
-  --input: rgba(255, 255, 255, 0.08);
-  --ring: #2563eb;
-  
-  --chart-1: #2563eb; /* Blue */
-  --chart-2: #0ea5e9; /* Sky */
-  --chart-3: #10b981; /* Emerald */
-  --chart-4: #f59e0b; /* Amber */
-  --chart-5: #64748b; /* Slate (for neutral) */
 
-  --sidebar: #020617;
-  --sidebar-foreground: #f8fafc;
-  --sidebar-primary: #2563eb;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #0f172a;
-  --sidebar-accent-foreground: #f8fafc;
-  --sidebar-border: rgba(255, 255, 255, 0.06);
-  --sidebar-ring: #2563eb;
-
-  --glass-border: rgba(255, 255, 255, 0.06);
-}
-
-.dark {
-  --background: #020617;
-  --foreground: #f8fafc;
-  --card: #0f172a;
-  --card-foreground: #f8fafc;
-  --popover: #0f172a;
-  --popover-foreground: #f8fafc;
-  --primary: #2563eb;
-  --primary-foreground: #ffffff;
-  --secondary: #1e293b;
-  --secondary-foreground: #f1f5f9;
-  --muted: #0f172a;
-  --muted-foreground: #94a3b8;
   --accent: #0ea5e9;
   --accent-foreground: #ffffff;
-  --destructive: #ef4444;
+
+  --destructive: #ef4444; /* red as text/icon on dark: 4.7:1 on card */
+  --destructive-solid: #dc2626; /* red fills with white text: 4.83:1 */
   --destructive-foreground: #ffffff;
-  --border: rgba(255, 255, 255, 0.06);
-  --input: rgba(255, 255, 255, 0.08);
-  --ring: #2563eb;
-  
+
+  --income: #10b981; /* 7.0:1 on card */
+  --expense: #fb7185; /* 6.6:1 on card */
+  --warning: #f59e0b; /* 8.3:1 on card */
+
+  --border: rgba(255, 255, 255, 0.06); /* decorative separators only */
+  --border-strong: rgba(255, 255, 255, 0.35); /* UI component edges: 3.2:1 */
+  --input: rgba(255, 255, 255, 0.35);
+  --ring: #60a5fa;
+
   --chart-1: #2563eb;
   --chart-2: #0ea5e9;
   --chart-3: #10b981;
@@ -177,7 +154,9 @@ input:focus {
   --sidebar-accent: #0f172a;
   --sidebar-accent-foreground: #f8fafc;
   --sidebar-border: rgba(255, 255, 255, 0.06);
-  --sidebar-ring: #2563eb;
+  --sidebar-ring: #60a5fa;
+
+  --glass-border: rgba(255, 255, 255, 0.06);
 }
 
 @layer base {

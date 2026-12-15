@@ -23,13 +23,13 @@ export function StatCard({
   icon: Icon,
   description,
   trend,
-  iconColor = 'text-primary',
+  iconColor = 'text-primary-text',
   iconBgColor = 'bg-primary/10',
   className
 }: StatCardProps) {
   return (
     <Card className={cn(
-      "border border-white/5 shadow-sm bg-card/60 backdrop-blur-xl transition-all duration-300 hover:translate-y-[-2px] hover:bg-card/80 hover:border-white/10 group rounded-2xl",
+      "transition-all duration-300 hover:-translate-y-0.5 hover:bg-card/80 group",
       className
     )}>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -47,9 +47,9 @@ export function StatCard({
           </div>
           {trend && (
             <span className={cn(
-              "text-[10px] sm:text-xs font-semibold px-2 py-0.5 rounded-full",
+              "text-2xs sm:text-xs font-semibold px-2 py-0.5 rounded-full",
               trend.isPositive !== undefined
-                ? (trend.isPositive ? 'bg-brand-success/10 text-brand-success' : 'bg-destructive/10 text-destructive')
+                ? (trend.isPositive ? 'bg-income/10 text-income' : 'bg-expense/10 text-expense')
                 : 'bg-muted/10 text-muted-foreground'
             )}>
               {trend.value}
@@ -57,12 +57,12 @@ export function StatCard({
           )}
         </div>
         {description && (
-          <p className="text-[11px] text-muted-foreground mt-1 font-medium uppercase">
+          <p className="text-2xs text-muted-foreground mt-1 font-medium uppercase">
             {description}
           </p>
         )}
         {trend?.label && !description && (
-          <p className="text-[11px] text-muted-foreground mt-1 font-medium uppercase">
+          <p className="text-2xs text-muted-foreground mt-1 font-medium uppercase">
             {trend.label}
           </p>
         )}

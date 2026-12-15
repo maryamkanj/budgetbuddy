@@ -12,9 +12,9 @@ export function TierBadge({ tier, size = 'md', showIcon = true, className = '' }
   const getTierStyles = (tier: string) => {
     switch (tier) {
       case 'Pro':
-        return 'bg-primary/10 text-primary border-primary/20';
+        return 'bg-primary/10 text-primary-text border-primary/20';
       case 'Business':
-        return 'bg-amber-500/10 text-amber-500 border-amber-500/20';
+        return 'bg-warning/10 text-warning border-warning/20';
       default:
         return 'bg-muted/50 text-muted-foreground border-white/5';
     }

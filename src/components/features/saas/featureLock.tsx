@@ -47,7 +47,7 @@ export function FeatureLock({
       case 'Business':
         return 'bg-orange-100 text-orange-800';
       default:
-        return 'bg-primary/10 text-primary';
+        return 'bg-primary/10 text-primary-text';
     }
   };
 
@@ -152,7 +152,7 @@ export function AdvancedAnalyticsLock({ currentTier }: { currentTier: 'Free' | '
         <Card className="border-border shadow-sm">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <PieChart className="h-5 w-5 text-primary" />
+              <PieChart className="h-5 w-5 text-primary-text" />
               Spending by Category
             </CardTitle>
           </CardHeader>
@@ -164,7 +164,7 @@ export function AdvancedAnalyticsLock({ currentTier }: { currentTier: 'Free' | '
         <Card className="border-border shadow-sm mt-4">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5 text-primary" />
+              <TrendingUp className="h-5 w-5 text-primary-text" />
               Weekly Trends
             </CardTitle>
           </CardHeader>

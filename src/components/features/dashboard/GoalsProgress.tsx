@@ -41,7 +41,7 @@ export function GoalsProgress({ goals, limit = 3 }: GoalsProgressProps) {
       <Card className="rounded-2xl border-dashed">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <PiggyBank className="h-5 w-5 text-primary" />
+            <PiggyBank className="h-5 w-5 text-primary-text" />
             Savings Goals
           </CardTitle>
         </CardHeader>
@@ -51,7 +51,7 @@ export function GoalsProgress({ goals, limit = 3 }: GoalsProgressProps) {
               Setting your first goal is the first step to successful saving.
             </p>
             <Link href="/goals">
-              <button className="text-sm text-primary hover:underline font-medium">
+              <button className="text-sm text-primary-text hover:underline font-medium">
                 Set First Goal
               </button>
             </Link>
@@ -65,7 +65,7 @@ export function GoalsProgress({ goals, limit = 3 }: GoalsProgressProps) {
     <Card className="border-border shadow-sm rounded-2xl">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <PiggyBank className="h-5 w-5 text-primary" />
+          <PiggyBank className="h-5 w-5 text-primary-text" />
           Savings Goals
         </CardTitle>
       </CardHeader>
@@ -79,13 +79,13 @@ export function GoalsProgress({ goals, limit = 3 }: GoalsProgressProps) {
           return (
             <div key={goal.id} className="space-y-3 p-3 sm:p-4 border border-white/5 rounded-2xl bg-card/40 hover:bg-card/60 transition-all duration-300 group relative overflow-hidden">
               <div className="absolute top-0 right-0 p-2 opacity-5 pointer-events-none">
-                <PiggyBank className="h-12 w-12 text-primary" />
+                <PiggyBank className="h-12 w-12 text-primary-text" />
               </div>
               <div className="flex justify-between items-start relative z-10">
                 <h4 className="font-semibold text-sm truncate pr-2">{goal.title}</h4>
                 <div className="flex items-center gap-2 shrink-0">
                   {daysRemaining !== null && (
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
+                    <span className={`text-2xs px-2 py-0.5 rounded-full font-medium ${
                       urgency === 'critical' ? 'bg-destructive/10 text-destructive border border-destructive/20' :
                       urgency === 'high' ? 'bg-destructive/10 text-destructive border border-destructive/20' :
                       urgency === 'medium' ? 'bg-warning/10 text-warning border border-warning/20' :
@@ -97,7 +97,7 @@ export function GoalsProgress({ goals, limit = 3 }: GoalsProgressProps) {
                   {!goal.id.startsWith('temp-') && (
                     <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <Link href={`/goals?edit=${goal.id}`}>
-                        <Edit className="h-3 w-3 text-muted-foreground hover:text-primary cursor-pointer" />
+                        <Edit className="h-3 w-3 text-muted-foreground hover:text-primary-text cursor-pointer" />
                       </Link>
                       <Trash2
                         className="h-3 w-3 text-muted-foreground hover:text-destructive cursor-pointer"
@@ -115,9 +115,9 @@ export function GoalsProgress({ goals, limit = 3 }: GoalsProgressProps) {
                 }`} 
               />
 
-              <div className="flex flex-col sm:flex-row justify-between gap-2 text-[10px] sm:text-[11px] text-muted-foreground pt-1">
+              <div className="flex flex-col sm:flex-row justify-between gap-2 text-2xs text-muted-foreground pt-1">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <DollarSign className="h-3 w-3 text-primary shrink-0" />
+                  <DollarSign className="h-3 w-3 text-primary-text shrink-0" />
                   <span className="font-mono truncate">{formatCurrency(goal.current_amount, goal.target_currency)} / {formatCurrency(goal.target_amount, goal.target_currency)}</span>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -128,7 +128,7 @@ export function GoalsProgress({ goals, limit = 3 }: GoalsProgressProps) {
                 </div>
               </div>
 
-              <div className={`text-right text-[10px] font-bold uppercase tracking-tighter ${
+              <div className={`text-right text-2xs font-bold uppercase tracking-tighter ${
                 urgency === 'critical' || urgency === 'high' ? 'text-destructive' : 'text-brand-success'
               }`}>
                 {progress.toFixed(1)}% ACHIEVED
@@ -139,7 +139,7 @@ export function GoalsProgress({ goals, limit = 3 }: GoalsProgressProps) {
 
         {activeGoals.length > limit && (
           <div className="text-center pt-2">
-            <Link href="/goals" className="text-xs text-muted-foreground hover:text-primary transition-colors">
+            <Link href="/goals" className="text-xs text-muted-foreground hover:text-primary-text transition-colors">
               +{activeGoals.length - limit} more goals • View All
             </Link>
           </div>

@@ -108,10 +108,10 @@ export function DashboardClient({
           <Card className="border-border shadow-sm">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-lg font-bold flex items-center gap-2">
-                <PieChart className="h-5 w-5 text-primary" />
+                <PieChart className="h-5 w-5 text-primary-text" />
                 Recent Transactions
               </CardTitle>
-              <Link href="/transactions" className="text-sm text-primary hover:underline font-medium">
+              <Link href="/transactions" className="text-sm text-primary-text hover:underline font-medium">
                 View All
               </Link>
             </CardHeader>
@@ -162,7 +162,7 @@ export function DashboardClient({
 
                 {transactions.length === 0 && (
                   <div className="text-center py-8 text-muted-foreground">
-                    No transactions yet. <Link href="/transactions" className="text-primary hover:underline">Add your first transaction</Link>
+                    No transactions yet. <Link href="/transactions" className="text-primary-text hover:underline">Add your first transaction</Link>
                   </div>
                 )}
               </div>
@@ -176,7 +176,7 @@ export function DashboardClient({
           <Card className="border-border shadow-sm">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <TrendingUp className="h-5 w-5 text-primary" />
+                <TrendingUp className="h-5 w-5 text-primary-text" />
                 Financial Metrics
               </CardTitle>
             </CardHeader>
@@ -203,7 +203,7 @@ export function DashboardClient({
           <Card className="border-border shadow-sm">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <PiggyBank className="h-5 w-5 text-primary" />
+                <PiggyBank className="h-5 w-5 text-primary-text" />
                 Budget Overview
               </CardTitle>
             </CardHeader>
@@ -227,7 +227,7 @@ export function DashboardClient({
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-muted-foreground">Remaining</span>
-                    <span className="font-mono font-bold text-primary">
+                    <span className="font-mono font-bold text-primary-text">
                       {salary ? formatCurrency(sumMoney([salaryInDisplayCurrency, -summary.totalSpending]), currency) : 'N/A'}
                     </span>
                   </div>
@@ -237,9 +237,9 @@ export function DashboardClient({
                     <div
                       className={cn(
                         "h-full rounded-full transition-all duration-700 ease-in-out",
-                        spentRatio > 0.9 ? "bg-destructive shadow-[0_0_10px_rgba(239,68,68,0.3)]" :
-                        spentRatio > 0.7 ? "bg-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.3)]" :
-                        "bg-primary shadow-[0_0_10px_rgba(37,99,235,0.3)]"
+                        spentRatio > 0.9 ? "bg-destructive shadow-glow-danger" :
+                        spentRatio > 0.7 ? "bg-warning shadow-glow-warning" :
+                        "bg-primary shadow-glow-primary"
                       )}
                       style={{ width: `${Math.min(spentRatio * 100, 100)}%` }}
                     />
@@ -252,7 +252,7 @@ export function DashboardClient({
           <Card className="border-border shadow-sm">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <PiggyBank className="h-5 w-5 text-primary" />
+                <PiggyBank className="h-5 w-5 text-primary-text" />
                 Salary Management
               </CardTitle>
             </CardHeader>
@@ -290,7 +290,7 @@ export function DashboardClient({
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-semibold flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <CreditCard className="h-4 w-4 text-primary" />
+                  <CreditCard className="h-4 w-4 text-primary-text" />
                   Plan Usage
                 </div>
                 <TierBadge tier={tier} />

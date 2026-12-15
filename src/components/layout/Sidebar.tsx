@@ -167,13 +167,13 @@ export default function Sidebar() {
                       className={`
                         w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-all
                         ${isItemActive && !settingsExpanded
-                          ? 'bg-accent/10 text-primary border-l-2 border-primary'
+                          ? 'bg-accent/10 text-primary-text border-l-2 border-primary'
                           : 'text-muted-foreground hover:bg-white/5 hover:text-foreground'
                         }
                       `}
                     >
                       <div className="flex items-center">
-                        <item.icon className={`mr-3 h-5 w-5 ${isItemActive ? 'text-primary' : 'text-muted-foreground'}`} />
+                        <item.icon className={`mr-3 h-5 w-5 ${isItemActive ? 'text-primary-text' : 'text-muted-foreground'}`} />
                         {item.name}
                       </div>
                       {settingsExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
@@ -185,12 +185,12 @@ export default function Sidebar() {
                       className={`
                         flex items-center px-3 py-2 text-sm font-medium rounded-md transition-all
                         ${isActive(item.href)
-                          ? 'bg-accent/10 text-primary border-l-2 border-primary shadow-nav-active'
+                          ? 'bg-accent/10 text-primary-text border-l-2 border-primary shadow-nav-active'
                           : 'text-muted-foreground hover:bg-white/5 hover:text-foreground'
                         }
                       `}
                     >
-                      <item.icon className={`mr-3 h-5 w-5 ${isActive(item.href) ? 'text-primary' : 'text-muted-foreground'}`} />
+                      <item.icon className={`mr-3 h-5 w-5 ${isActive(item.href) ? 'text-primary-text' : 'text-muted-foreground'}`} />
                       {item.name}
                     </Link>
                   )}
@@ -210,7 +210,7 @@ export default function Sidebar() {
                             }
                           `}
                         >
-                          <subItem.icon className={`mr-2.5 h-3.5 w-3.5 ${isActive(subItem.href) ? 'text-accent' : 'text-muted-foreground/50'}`} />
+                          <subItem.icon className={`mr-2.5 h-3.5 w-3.5 ${isActive(subItem.href) ? 'text-accent' : 'text-muted-foreground'}`} />
                           {subItem.name}
                         </Link>
                       ))}

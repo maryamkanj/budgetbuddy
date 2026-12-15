@@ -93,7 +93,7 @@ export function AllocationForm({
           <div className="flex flex-col gap-1">
             <span className="font-bold">Pro Feature</span>
             <span>Custom categories are available on the Pro plan.</span>
-            <Link href="/subscription" className="text-primary hover:underline text-sm font-semibold">Upgrade now</Link>
+            <Link href="/subscription" className="text-primary-text hover:underline text-sm font-semibold">Upgrade now</Link>
           </div>
         );
         return;
@@ -185,7 +185,7 @@ export function AllocationForm({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className={`w-full justify-start ${hasCustomCategories ? 'text-primary hover:bg-primary/10' : 'text-muted-foreground opacity-70'}`}
+                    className={`w-full justify-start ${hasCustomCategories ? 'text-primary-text hover:bg-primary/10' : 'text-muted-foreground opacity-70'}`}
                     onClick={(e) => {
                       e.stopPropagation();
                       if (hasCustomCategories) {
@@ -195,7 +195,7 @@ export function AllocationForm({
                           <div className="flex flex-col gap-1">
                             <span className="font-bold">Pro Feature</span>
                             <span>Custom categories are available on the Pro plan.</span>
-                            <Link href="/subscription" className="text-primary hover:underline text-sm font-semibold">Upgrade now</Link>
+                            <Link href="/subscription" className="text-primary-text hover:underline text-sm font-semibold">Upgrade now</Link>
                           </div>
                         );
                       }
@@ -215,7 +215,7 @@ export function AllocationForm({
             <Label htmlFor="percentage" className="text-sm font-medium text-muted-foreground">
               Percentage
             </Label>
-            <span className="text-sm text-primary font-medium">
+            <span className="text-sm text-primary-text font-medium">
               {remainingPercentage.toFixed(1)}% remaining
             </span>
           </div>

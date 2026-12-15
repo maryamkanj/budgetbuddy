@@ -15,7 +15,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
           <div className="space-y-4 lg:space-y-6 text-center lg:text-left">
             <h1 className="text-4xl sm:text-5xl xl:text-6xl font-archivo font-black tracking-tight text-white leading-tight">
               Secure your <br className="hidden sm:block" />
-              <span className="text-primary relative inline-block">
+              <span className="text-primary-text relative inline-block">
                 financial path.
                 <motion.div
                   initial={{ width: 0 }}
@@ -44,12 +44,12 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
                 <div className="w-8 sm:w-10 h-6 sm:h-8 bg-gradient-to-r from-amber-200 to-amber-500 rounded-md opacity-80" />
               </div>
               <div className="mt-4 sm:mt-8">
-                <p className="text-[8px] sm:text-[10px] uppercase tracking-[0.2em] opacity-40 mb-1">Current Balance</p>
+                <p className="text-2xs uppercase tracking-[0.2em] opacity-40 mb-1">Current Balance</p>
                 <p className="text-xl sm:text-2xl font-mono font-bold">$12,450.00</p>
               </div>
               <div className="absolute bottom-4 sm:bottom-6 left-4 sm:left-6 flex items-center gap-1.5 opacity-60">
                 <div className="w-1.5 sm:w-2 h-1.5 sm:h-2 bg-accent rounded-full animate-pulse" />
-                <span className="text-[6px] sm:text-[8px] font-bold tracking-widest uppercase text-white/80">Active Premium Card</span>
+                <span className="text-2xs font-bold tracking-widest uppercase text-white/80">Active Premium Card</span>
               </div>
             </motion.div>
 
@@ -60,21 +60,21 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
               className="absolute top-8 sm:top-12 left-32 sm:left-44 z-40 bg-card/80 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl w-52 sm:w-64 p-4 sm:p-5"
             >
               <div className="flex items-center justify-between mb-3 sm:mb-4 pb-2 sm:pb-3 border-b border-white/5">
-                <span className="text-[10px] sm:text-xs font-archivo font-bold text-white uppercase tracking-wider">Recent Activity</span>
-                <span className="text-[8px] sm:text-[10px] font-archivo font-medium text-accent">Manage</span>
+                <span className="text-2xs sm:text-xs font-archivo font-bold text-white uppercase tracking-wider">Recent Activity</span>
+                <span className="text-2xs font-archivo font-medium text-accent">Manage</span>
               </div>
               <div className="space-y-3 sm:space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 sm:gap-3">
                     <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                      <ShoppingBag className="w-3 h-3 sm:w-4 sm:h-4 text-primary" />
+                      <ShoppingBag className="w-3 h-3 sm:w-4 sm:h-4 text-primary-text" />
                     </div>
                     <div>
-                      <p className="text-[8px] sm:text-[10px] font-archivo font-bold text-white">Apple Store</p>
-                      <p className="text-[6px] sm:text-[8px] font-sans text-muted-foreground">Yesterday, 4:20 PM</p>
+                      <p className="text-2xs font-archivo font-bold text-white">Apple Store</p>
+                      <p className="text-2xs font-sans text-muted-foreground">Yesterday, 4:20 PM</p>
                     </div>
                   </div>
-                  <p className="text-[10px] sm:text-xs font-mono font-bold text-white">-$99.00</p>
+                  <p className="text-2xs sm:text-xs font-mono font-bold text-white">-$99.00</p>
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 sm:gap-3">
@@ -82,11 +82,11 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
                       <User className="w-3 h-3 sm:w-4 sm:h-4" />
                     </div>
                     <div>
-                      <p className="text-[8px] sm:text-[10px] font-archivo font-bold text-white">James Miller</p>
-                      <p className="text-[6px] sm:text-[8px] font-sans text-muted-foreground">Yesterday, 1:15 PM</p>
+                      <p className="text-2xs font-archivo font-bold text-white">James Miller</p>
+                      <p className="text-2xs font-sans text-muted-foreground">Yesterday, 1:15 PM</p>
                     </div>
                   </div>
-                  <p className="text-[10px] sm:text-xs font-mono font-bold text-primary">+$1,200.00</p>
+                  <p className="text-2xs sm:text-xs font-mono font-bold text-primary-text">+$1,200.00</p>
                 </div>
               </div>
             </motion.div>
@@ -100,13 +100,13 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
               <div className="absolute top-0 right-0 w-20 sm:w-24 h-20 sm:h-24 bg-white/10 rounded-full blur-2xl -mr-6 sm:-mr-8 -mt-6 sm:-mt-8" />
               <div className="flex items-center gap-2 mb-2 sm:mb-3">
                 <ArrowUpRight className="w-3 h-3 sm:w-4 sm:h-4" />
-                <span className="text-[8px] sm:text-[10px] font-archivo font-bold uppercase tracking-wider">Invested</span>
+                <span className="text-2xs font-archivo font-bold uppercase tracking-wider">Invested</span>
               </div>
               <p className="text-xl sm:text-2xl font-archivo font-black mb-1">84%</p>
               <div className="h-1 sm:h-1.5 w-full bg-white/20 rounded-full overflow-hidden mb-2">
                 <div className="h-full bg-white w-[84%] rounded-full" />
               </div>
-              <p className="text-[6px] sm:text-[8px] font-sans opacity-70">New Home Pot</p>
+              <p className="text-2xs font-sans opacity-70">New Home Pot</p>
             </motion.div>
 
             <motion.div
@@ -115,9 +115,9 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
               className="absolute top-4 sm:top-10 left-[280px] sm:left-[400px] z-50 bg-card/80 backdrop-blur-xl border border-white/10 shadow-xl rounded-full px-3 sm:px-4 py-1.5 sm:py-2 flex items-center gap-2"
             >
               <div className="w-3 h-3 sm:w-4 sm:h-4 rounded-full bg-primary/10 flex items-center justify-center">
-                <Heart className="w-1.5 h-1.5 sm:w-2 sm:h-2 text-primary" />
+                <Heart className="w-1.5 h-1.5 sm:w-2 sm:h-2 text-primary-text" />
               </div>
-              <span className="text-[8px] sm:text-[10px] font-archivo font-bold text-white tracking-tight">Active Plan: Pro</span>
+              <span className="text-2xs font-archivo font-bold text-white tracking-tight">Active Plan: Pro</span>
             </motion.div>
 
           </div>
@@ -135,7 +135,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
             transition={{ duration: 0.8 }}
             className="w-full relative z-10"
           >
-            <div className="bg-card/60 backdrop-blur-2xl border border-white/5 rounded-3xl shadow-[0_32px_64px_-16px_rgba(0,0,0,0.5)] overflow-hidden">
+            <div className="bg-card/60 backdrop-blur-2xl border border-white/5 rounded-3xl shadow-modal overflow-hidden">
               {children}
             </div>
           </motion.div>

@@ -232,7 +232,7 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, 
             <div className="flex gap-2 flex-wrap sm:justify-end">
               <Select value={selectedYear} onValueChange={handleYearChange}>
                 <SelectTrigger className="w-32 bg-background border-border h-11 rounded-xl">
-                  <Calendar className="h-4 w-4 mr-2 text-primary" />
+                  <Calendar className="h-4 w-4 mr-2 text-primary-text" />
                   <SelectValue placeholder="Select year" />
                 </SelectTrigger>
                 <SelectContent className="bg-background border-border rounded-xl">
@@ -242,11 +242,11 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, 
                 </SelectContent>
               </Select>
               <Button variant="outline" onClick={exportMonthlyCSV} className="h-11 rounded-xl border-border">
-                <Download className="h-4 w-4 mr-2 text-primary" />
+                <Download className="h-4 w-4 mr-2 text-primary-text" />
                 Export CSV
               </Button>
               <Button variant="outline" onClick={exportAnnualPDF} className="h-11 rounded-xl border-border">
-                <FileText className="h-4 w-4 mr-2 text-primary" />
+                <FileText className="h-4 w-4 mr-2 text-primary-text" />
                 Export PDF
               </Button>
             </div>
@@ -258,23 +258,23 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, 
             title="Total Income"
             value={formatCurrency(yearlySummary.income, 'USD')}
             icon={TrendingUp}
-            iconColor="text-green-600"
-            iconBgColor="bg-green-600/10"
+            iconColor="text-income"
+            iconBgColor="bg-income/10"
           />
 
           <StatCard
             title="Total Expenses"
             value={formatCurrency(yearlySummary.expenses, 'USD')}
             icon={TrendingDown}
-            iconColor="text-red-600"
-            iconBgColor="bg-red-600/10"
+            iconColor="text-expense"
+            iconBgColor="bg-expense/10"
           />
 
           <StatCard
             title="Net Savings"
             value={formatCurrency(yearlySummary.savings, 'USD')}
             icon={DollarSign}
-            iconColor="text-primary"
+            iconColor="text-primary-text"
             iconBgColor="bg-primary/10"
             trend={{
               value: yearlySummary.savings >= 0 ? 'SAVED' : 'OVERSPENT',
@@ -286,23 +286,23 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, 
             title="Savings Rate"
             value={`${yearlySummary.savingsRate.toFixed(1)}%`}
             icon={Target}
-            iconColor="text-purple-600"
-            iconBgColor="bg-purple-600/10"
+            iconColor="text-primary-text"
+            iconBgColor="bg-primary/10"
           />
 
           <StatCard
             title="Goals Achieved"
             value={yearlySummary.completedGoals}
             icon={Target}
-            iconColor="text-orange-600"
-            iconBgColor="bg-orange-600/10"
+            iconColor="text-warning"
+            iconBgColor="bg-warning/10"
           />
         </div>
 
         <Card className="border-0 shadow-sm">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <BarChart3 className="h-5 w-5 text-primary" />
+              <BarChart3 className="h-5 w-5 text-primary-text" />
               Monthly Breakdown
             </CardTitle>
             <CardDescription>
@@ -319,15 +319,15 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, 
                       <div className="flex-1 grid grid-cols-3 gap-4 text-sm">
                         <div>
                           <span className="text-muted-foreground">Income: </span>
-                          <span className="font-medium text-green-600">{formatCurrency(report.income, 'USD')}</span>
+                          <span className="font-medium text-income">{formatCurrency(report.income, 'USD')}</span>
                         </div>
                         <div>
                           <span className="text-muted-foreground">Expenses: </span>
-                          <span className="font-medium text-red-600">{formatCurrency(report.expenses, 'USD')}</span>
+                          <span className="font-medium text-expense">{formatCurrency(report.expenses, 'USD')}</span>
                         </div>
                         <div>
                           <span className="text-muted-foreground">Savings: </span>
-                          <span className={`font-medium ${report.savings >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                          <span className={`font-medium ${report.savings >= 0 ? 'text-income' : 'text-expense'}`}>
                             {formatCurrency(report.savings, 'USD')}
                           </span>
                         </div>
@@ -355,7 +355,7 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, 
           <Card className="border-0 shadow-sm">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <PieChart className="h-5 w-5 text-primary" />
+                <PieChart className="h-5 w-5 text-primary-text" />
                 Category Trends
               </CardTitle>
               <CardDescription>
@@ -373,8 +373,8 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, 
                           <span className="text-sm text-muted-foreground">
                             {formatCurrency(trend.current, 'USD')}
                           </span>
-                          <div className={`flex items-center gap-1 text-xs ${trend.change > 0 ? 'text-red-600' :
-                            trend.change < 0 ? 'text-green-600' : 'text-gray-600'
+                          <div className={`flex items-center gap-1 text-xs ${trend.change > 0 ? 'text-expense' :
+                            trend.change < 0 ? 'text-income' : 'text-muted-foreground'
                             }`}>
                             {trend.change > 0 ? (
                               <ArrowUpRight className="h-3 w-3" />
@@ -403,7 +403,7 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, 
           <Card className="border-0 shadow-sm">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Target className="h-5 w-5 text-primary" />
+                <Target className="h-5 w-5 text-primary-text" />
                 Goal Achievement
               </CardTitle>
               <CardDescription>
@@ -450,7 +450,7 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, 
         <Card className="border-0 shadow-sm">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Download className="h-5 w-5 text-primary" />
+              <Download className="h-5 w-5 text-primary-text" />
               Export Options
             </CardTitle>
             <CardDescription>

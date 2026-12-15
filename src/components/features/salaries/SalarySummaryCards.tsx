@@ -34,7 +34,7 @@ export function SalarySummaryCards({
         title="Total Salaries"
         value={salaries.length}
         icon={DollarSign}
-        iconColor="text-primary"
+        iconColor="text-primary-text"
         iconBgColor="bg-primary/10"
       />
       
@@ -50,7 +50,7 @@ export function SalarySummaryCards({
         title="Current Allocations"
         value={`${totalAllocatedPercentage.toFixed(1)}%`}
         icon={PieChart}
-        iconColor="text-[var(--chart-3)]"
+        iconColor="text-chart-3"
         iconBgColor="bg-muted/10"
       />
       

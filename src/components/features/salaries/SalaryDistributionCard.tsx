@@ -29,7 +29,7 @@ export function SalaryDistributionCard({
     <Card className="border-0 shadow-sm">
       <CardHeader className="pb-4">
         <CardTitle className="text-xl flex items-center gap-2">
-          <BarChart3 className="h-5 w-5 text-primary" />
+          <BarChart3 className="h-5 w-5 text-primary-text" />
           Salary Distribution
         </CardTitle>
         <CardDescription className="text-sm text-muted-foreground mt-1">

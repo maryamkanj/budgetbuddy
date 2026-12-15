@@ -86,7 +86,7 @@ export function TransactionsList({
           title="Monthly Savings"
           value={<FinancialNumber amount={stats.saving} currency={currency} />}
           icon={TrendingUp}
-          iconColor="text-primary"
+          iconColor="text-primary-text"
           iconBgColor="bg-primary/10"
           description="THIS MONTH"
         />
@@ -117,12 +117,12 @@ export function TransactionsList({
 
       <div className="flex flex-col md:flex-row gap-4 bg-card/40 p-3 sm:p-4 rounded-xl border border-border backdrop-blur-xl shadow-sm">
         <div className="relative flex-1 group">
-          <Search className="absolute left-6 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
+          <Search className="absolute left-6 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary-text transition-colors" />
           <Input
             placeholder="Search note, category..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-14 sm:pl-16 bg-transparent border-none text-base sm:text-lg h-12 sm:h-14 focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-muted-foreground/30 font-medium"
+            className="pl-14 sm:pl-16 bg-transparent border-none text-base sm:text-lg h-12 sm:h-14 focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-muted-foreground font-medium"
           />
         </div>
         <div className="flex flex-col sm:flex-row gap-3">
@@ -130,7 +130,7 @@ export function TransactionsList({
             <Select value={filter} onValueChange={(value: 'all' | 'Spending' | 'Saving') => setFilter(value)}>
               <SelectTrigger className="bg-white/5 border-border h-14 rounded-xl focus:ring-1 focus:ring-primary/20 backdrop-blur-md transition-all hover:bg-white/10 px-6 font-semibold">
                 <div className="flex items-center gap-3">
-                  <Filter className="h-4 w-4 text-primary" />
+                  <Filter className="h-4 w-4 text-primary-text" />
                   <SelectValue placeholder="All Categories" />
                 </div>
               </SelectTrigger>
@@ -177,7 +177,7 @@ export function TransactionsList({
               </div>
               <Button
                 variant="ghost"
-                className="text-primary hover:bg-primary/10 font-bold px-8 py-6 rounded-xl text-lg transition-all"
+                className="text-primary-text hover:bg-primary/10 font-bold px-8 py-6 rounded-xl text-lg transition-all"
                 onClick={() => { setFilter('all'); setSearchTerm(''); }}
               >
                 Reset all filters
@@ -189,7 +189,7 @@ export function TransactionsList({
             <div key={date} className="space-y-8">
               <div className="flex items-center gap-2 sm:gap-8 sticky top-12 z-20 py-4 pointer-events-none">
                 <div className="h-0.5 flex-1 bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
-                <Badge variant="outline" className="bg-brand-dark/80 border-white/10 py-2 px-4 sm:py-3 sm:px-8 text-muted-foreground font-mono text-[10px] sm:text-sm uppercase tracking-[0.1em] sm:tracking-[0.2em] shadow-2xl backdrop-blur-2xl pointer-events-auto rounded-full ring-1 ring-white/5 whitespace-nowrap">
+                <Badge variant="outline" className="bg-brand-dark/80 border-white/10 py-2 px-4 sm:py-3 sm:px-8 text-muted-foreground font-mono text-2xs sm:text-sm uppercase tracking-[0.1em] sm:tracking-[0.2em] shadow-2xl backdrop-blur-2xl pointer-events-auto rounded-full ring-1 ring-white/5 whitespace-nowrap">
                   {new Date(date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
                 </Badge>
                 <div className="h-0.5 flex-1 bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
@@ -213,7 +213,7 @@ export function TransactionsList({
                           {categoryLabel(transaction, categoryNames)}
                         </p>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
-                          <Badge variant="outline" className={`h-5 text-[10px] uppercase tracking-widest px-2 font-bold whitespace-nowrap ${transaction.type === 'Spending' ? 'bg-destructive/10 text-destructive border-none' : 'bg-brand-success/10 text-brand-success border-none'
+                          <Badge variant="outline" className={`h-5 text-2xs uppercase tracking-widest px-2 font-bold whitespace-nowrap ${transaction.type === 'Spending' ? 'bg-destructive/10 text-destructive border-none' : 'bg-brand-success/10 text-brand-success border-none'
                             }`}>
                             {transaction.type}
                           </Badge>
@@ -233,7 +233,7 @@ export function TransactionsList({
                           {transaction.type === 'Spending' ? '-' : '+'}{formatCurrency(transaction.amount, transaction.currency as 'USD' | 'LBP')}
                         </p>
                         {transaction.currency === 'LBP' && (
-                          <p className="text-[9px] sm:text-[10px] text-muted-foreground font-mono opacity-60 uppercase tracking-widest mt-0.5">
+                          <p className="text-2xs text-muted-foreground font-mono opacity-60 uppercase tracking-widest mt-0.5">
                             ≈ {formatCurrency(convertToUSD(transaction.amount, 'LBP', rate), 'USD')}
                           </p>
                         )}

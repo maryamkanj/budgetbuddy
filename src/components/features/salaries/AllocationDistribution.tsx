@@ -42,11 +42,11 @@ export function AllocationDistribution({
   const remainingAmount = roundMoney((selectedSalary.base_salary || 0) * remainingPercentage / 100, selectedSalary.currency);
   
   const colors = [
-    '#2563eb', // Corporate Blue 600
-    '#0ea5e9', // Sky 500
-    '#10b981', // Emerald 500
-    '#f59e0b', // Amber 500
-    '#64748b'  // Slate 400
+    'var(--chart-1)',
+    'var(--chart-2)',
+    'var(--chart-3)',
+    'var(--chart-4)',
+    'var(--chart-5)'
   ];
 
   return (
@@ -138,7 +138,7 @@ export function AllocationDistribution({
             <p className="text-4xl font-black tracking-tighter text-foreground font-mono">
               {totalAllocatedPercentage.toFixed(0)}%
             </p>
-            <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-primary/80">
+            <p className="text-2xs font-bold uppercase tracking-[0.25em] text-primary-text/80">
               Allocated
             </p>
           </div>
@@ -150,7 +150,7 @@ export function AllocationDistribution({
         {allocations.length === 0 ? (
           <div className="p-8 text-center border-2 border-dashed border-border rounded-2xl bg-white/[0.02]">
             <p className="text-sm font-medium text-muted-foreground">Your salary is waiting to be stashed.</p>
-            <p className="text-xs text-muted-foreground/60 mt-1 italic">Click &apos;Add Allocation&apos; to start planning.</p>
+            <p className="text-xs text-muted-foreground mt-1 italic">Click &apos;Add Allocation&apos; to start planning.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3">
@@ -198,7 +198,7 @@ export function AllocationDistribution({
                             {formatCurrency(allocationAmount(selectedSalary.base_salary, allocation.percentage, selectedSalary.currency), selectedSalary.currency as 'USD' | 'LBP')}
                           </span>
                           <div className="flex opacity-0 group-hover:opacity-100 transition-all duration-300 translate-x-1 group-hover:translate-x-0 gap-1">
-                            <button type="button" aria-label={`Edit allocation ${allocation.category}`} onClick={() => handleEditAllocation(allocation)} className="p-1.5 rounded-lg bg-white/5 text-muted-foreground hover:text-primary transition-colors"><Edit className="w-3.5 h-3.5" /></button>
+                            <button type="button" aria-label={`Edit allocation ${allocation.category}`} onClick={() => handleEditAllocation(allocation)} className="p-1.5 rounded-lg bg-white/5 text-muted-foreground hover:text-primary-text transition-colors"><Edit className="w-3.5 h-3.5" /></button>
                             <button type="button" aria-label={`Delete allocation ${allocation.category}`} onClick={() => handleDeleteAllocation(allocation.id)} className="p-1.5 rounded-lg bg-white/5 text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                           </div>
                         </div>
@@ -209,13 +209,13 @@ export function AllocationDistribution({
                           style={{ 
                             width: `${percentage}%`, 
                             backgroundColor: colors[index % colors.length],
-                            boxShadow: `0 0 12px ${colors[index % colors.length]}50`
+                            boxShadow: `0 0 12px color-mix(in srgb, ${colors[index % colors.length]} 31%, transparent)`
                           }} 
                         />
                       </div>
                       <div className="flex justify-between mt-1 px-0.5">
-                        <span className="text-[9px] font-bold text-muted-foreground/40 uppercase tracking-widest">Allocation</span>
-                        <span className="text-[10px] font-black text-primary/80">{percentage.toFixed(0)}%</span>
+                        <span className="text-2xs font-bold text-muted-foreground uppercase tracking-widest">Allocation</span>
+                        <span className="text-2xs font-black text-primary-text/80">{percentage.toFixed(0)}%</span>
                       </div>
                     </div>
                   )}
@@ -227,10 +227,10 @@ export function AllocationDistribution({
               <div className="p-5 bg-primary/[0.04] rounded-2xl border border-primary/10 border-dashed group transition-all hover:bg-primary/[0.06]">
                 <div className="flex justify-between items-center mb-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-2.5 h-2.5 rounded-full bg-primary animate-pulse shadow-[0_0_10px_rgba(37,99,235,0.4)]" />
-                    <span className="text-xs font-black text-primary uppercase tracking-[0.1em]">Unallocated Balance</span>
+                    <div className="w-2.5 h-2.5 rounded-full bg-primary animate-pulse shadow-glow-primary" />
+                    <span className="text-xs font-black text-primary-text uppercase tracking-[0.1em]">Unallocated Balance</span>
                   </div>
-                  <span className="text-xs font-mono text-primary font-black">
+                  <span className="text-xs font-mono text-primary-text font-black">
                     {formatCurrency(remainingAmount, selectedSalary.currency as 'USD' | 'LBP')}
                   </span>
                 </div>
@@ -238,10 +238,10 @@ export function AllocationDistribution({
                   <div className="bg-primary/40 h-full rounded-full transition-all duration-1000" style={{ width: `${remainingPercentage}%` }} />
                 </div>
                 <div className="flex justify-between mt-2">
-                  <p className="text-[10px] text-primary/60 font-bold">
+                  <p className="text-2xs text-primary-text/80 font-bold">
                     {remainingPercentage.toFixed(1)}% Available
                   </p>
-                  <p className="text-[10px] text-primary/40 italic">Ready to be allocated</p>
+                  <p className="text-2xs text-primary-text/80 italic">Ready to be allocated</p>
                 </div>
               </div>
             )}

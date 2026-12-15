@@ -81,7 +81,7 @@ export function SubscriptionClient() {
             <div className="pt-4 border-t border-border">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Billing Status</span>
-                <Badge variant="outline" className="text-emerald-600 border-emerald-200 bg-emerald-50">Active</Badge>
+                <Badge variant="income">Active</Badge>
               </div>
             </div>
           )}
@@ -94,7 +94,7 @@ export function SubscriptionClient() {
           current={usageLimits.transactions.current}
           limit={usageLimits.transactions.limit}
           unit="transactions"
-          icon={<TrendingUp className="h-4 w-4 text-primary" />}
+          icon={<TrendingUp className="h-4 w-4 text-primary-text" />}
           showUpgradeButton={currentTier === 'Free' && usageLimits.transactions.isNearLimit}
         />
         <UsageMeter
@@ -102,7 +102,7 @@ export function SubscriptionClient() {
           current={usageLimits.goals.current}
           limit={usageLimits.goals.limit}
           unit="goals"
-          icon={<Star className="h-4 w-4 text-primary" />}
+          icon={<Star className="h-4 w-4 text-primary-text" />}
           showUpgradeButton={currentTier === 'Free' && usageLimits.goals.isNearLimit}
         />
         <UsageMeter
@@ -110,7 +110,7 @@ export function SubscriptionClient() {
           current={usageLimits.salaries.current}
           limit={usageLimits.salaries.limit}
           unit="profiles"
-          icon={<CreditCard className="h-4 w-4 text-primary" />}
+          icon={<CreditCard className="h-4 w-4 text-primary-text" />}
           showUpgradeButton={currentTier === 'Free' && usageLimits.salaries.isNearLimit}
         />
       </div>
@@ -152,9 +152,9 @@ export function SubscriptionClient() {
 
             <CardHeader className="text-center pb-4">
               <div className="flex justify-center mb-2">
-                <div className={`p-3 rounded-full ${plan.id === 'Free' ? 'bg-gray-100 text-gray-600' :
-                  plan.id === 'Pro' ? 'bg-purple-100 text-purple-600' :
-                    'bg-orange-100 text-orange-600'}`}>
+                <div className={`p-3 rounded-full ${plan.id === 'Free' ? 'bg-muted text-muted-foreground' :
+                  plan.id === 'Pro' ? 'bg-primary/15 text-primary-text' :
+                    'bg-warning/15 text-warning'}`}>
                   {plan.icon}
                 </div>
               </div>
@@ -170,7 +170,7 @@ export function SubscriptionClient() {
               <div className="space-y-3">
                 {plan.features.map((feature, index) => (
                   <div key={index} className="flex items-start gap-3">
-                    <Check className="h-5 w-5 text-emerald-500 mt-0.5 flex-shrink-0" />
+                    <Check className="h-5 w-5 text-income mt-0.5 flex-shrink-0" />
                     <span className="text-sm text-foreground">{feature}</span>
                   </div>
                 ))}

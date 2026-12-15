@@ -65,7 +65,7 @@ export function SalaryOverview({
         <div className="flex justify-between items-start gap-4">
           <div>
             <CardTitle className="text-xl flex items-center gap-2">
-              <DollarSign className="h-5 w-5 text-primary" />
+              <DollarSign className="h-5 w-5 text-primary-text" />
               {selectedSalary.salary_name || 'Salary Details'}
             </CardTitle>
             <CardDescription className="text-sm text-muted-foreground mt-1">
@@ -106,7 +106,7 @@ export function SalaryOverview({
               </p>
               <div className="mt-3 flex items-center gap-4 text-sm">
                 <div className="flex items-center gap-1">
-                  <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                  <div className="w-2 h-2 rounded-full bg-income"></div>
                   <span className="text-muted-foreground">Active</span>
                 </div>
                 <div className="text-muted-foreground">
@@ -121,7 +121,7 @@ export function SalaryOverview({
               <Card className="border border-white/10 shadow-sm bg-card/70 backdrop-blur-md rounded-2xl lg:rounded-r-none">
                 <CardHeader className="pb-4">
                   <CardTitle className="text-lg flex items-center gap-2 font-bold">
-                    <DollarSign className="h-5 w-5 text-primary" />
+                    <DollarSign className="h-5 w-5 text-primary-text" />
                     Add Allocation
                   </CardTitle>
                 </CardHeader>
@@ -139,7 +139,7 @@ export function SalaryOverview({
               <Card className="border border-white/10 shadow-sm bg-card/70 backdrop-blur-md rounded-2xl lg:rounded-l-none lg:border-l-0">
                 <CardHeader className="pb-4">
                   <CardTitle className="text-lg flex items-center gap-2 font-bold">
-                    <PieChart className="h-5 w-5 text-primary" />
+                    <PieChart className="h-5 w-5 text-primary-text" />
                     Allocation Distribution
                   </CardTitle>
                 </CardHeader>

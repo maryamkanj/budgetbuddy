@@ -136,7 +136,7 @@ export function TransactionFormModal({
             <div className="flex flex-col gap-1">
               <span className="font-bold">Pro Feature</span>
               <span>Custom categories are available on the Pro plan.</span>
-              <Link href="/subscription" className="text-primary hover:underline text-sm font-semibold">Upgrade now</Link>
+              <Link href="/subscription" className="text-primary-text hover:underline text-sm font-semibold">Upgrade now</Link>
             </div>
           );
           return;
@@ -290,7 +290,7 @@ export function TransactionFormModal({
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className={`w-full justify-start text-xs transition-colors ${hasCustomCategories ? 'text-primary hover:bg-primary/10' : 'text-muted-foreground opacity-70'}`}
+                      className={`w-full justify-start text-xs transition-colors ${hasCustomCategories ? 'text-primary-text hover:bg-primary/10' : 'text-muted-foreground opacity-70'}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         if (hasCustomCategories) {
@@ -300,7 +300,7 @@ export function TransactionFormModal({
                             <div className="flex flex-col gap-1">
                               <span className="font-bold text-base">Pro Feature</span>
                               <span>Custom categories are available on the Pro plan.</span>
-                              <Link href="/subscription" className="text-primary hover:underline text-sm font-semibold">Upgrade now</Link>
+                              <Link href="/subscription" className="text-primary-text hover:underline text-sm font-semibold">Upgrade now</Link>
                             </div>
                           );
                         }

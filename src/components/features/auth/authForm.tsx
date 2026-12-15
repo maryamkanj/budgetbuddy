@@ -136,7 +136,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                   required
                   disabled={isLoading || authLoading}
                   placeholder="John Doe"
-                  className="pl-10 h-10 sm:h-11 bg-transparent border-white/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground/50 [&:-webkit-autofill]:shadow-[0_0_0_1000px_theme(colors.brand-card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
+                  className="pl-10 h-10 sm:h-11 bg-transparent border-white/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground [&:-webkit-autofill]:shadow-[0_0_0_1000px_var(--card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
                 />
               </div>
             </div>
@@ -157,7 +157,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                 required
                 disabled={isLoading || authLoading}
                 placeholder="you@example.com"
-                className="pl-10 h-10 sm:h-11 bg-transparent border-white/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground/50 [&:-webkit-autofill]:shadow-[0_0_0_1000px_theme(colors.brand-card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
+                className="pl-10 h-10 sm:h-11 bg-transparent border-white/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground [&:-webkit-autofill]:shadow-[0_0_0_1000px_var(--card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
               />
             </div>
           </div>
@@ -177,7 +177,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                 required
                 disabled={isLoading || authLoading}
                 placeholder="••••••••"
-                className="pl-10 pr-10 h-10 sm:h-11 bg-transparent border-white/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground/50 [&:-webkit-autofill]:shadow-[0_0_0_1000px_theme(colors.brand-card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
+                className="pl-10 pr-10 h-10 sm:h-11 bg-transparent border-white/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground [&:-webkit-autofill]:shadow-[0_0_0_1000px_var(--card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
               />
               <button
                 type="button"
@@ -225,7 +225,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                   required
                   disabled={isLoading || authLoading}
                   placeholder="••••••••"
-                  className="pl-10 pr-10 h-10 sm:h-11 bg-transparent border-white/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground/50 [&:-webkit-autofill]:shadow-[0_0_0_1000px_theme(colors.brand-card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
+                  className="pl-10 pr-10 h-10 sm:h-11 bg-transparent border-white/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground [&:-webkit-autofill]:shadow-[0_0_0_1000px_var(--card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
                 />
                 <button
                   type="button"

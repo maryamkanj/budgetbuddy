@@ -48,7 +48,7 @@ export default function PrivacyPolicyPage() {
           <Card className="border-border shadow-sm">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-xl">
-                <Lock className="h-5 w-5 text-primary" />
+                <Lock className="h-5 w-5 text-primary-text" />
                 Your Data is Yours
               </CardTitle>
             </CardHeader>
@@ -77,7 +77,7 @@ export default function PrivacyPolicyPage() {
           <section className="space-y-4">
             <h2 className="text-2xl font-bold">3. Data Security</h2>
             <div className="p-4 bg-secondary/50 rounded-lg border border-border flex items-start gap-4">
-              <Eye className="h-6 w-6 text-primary shrink-0 mt-1" />
+              <Eye className="h-6 w-6 text-primary-text shrink-0 mt-1" />
               <p className="text-sm text-muted-foreground">
                 We implement industry-standard encryption and security measures (via Supabase) to protect your data. However, no method of transmission over the Internet or electronic storage is 100% secure.
               </p>

@@ -59,29 +59,29 @@ export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['publ
           title="Total Goals"
           value={stats.total}
           icon={PiggyBank}
-          iconColor="text-primary"
+          iconColor="text-primary-text"
           iconBgColor="bg-primary/10"
         />
         <StatCard
           title="Active"
           value={stats.active}
           icon={TrendingUp}
-          iconColor="text-blue-400"
-          iconBgColor="bg-blue-400/10"
+          iconColor="text-primary-text"
+          iconBgColor="bg-primary/10"
         />
         <StatCard
           title="Completed"
           value={stats.completed}
           icon={CheckCircle2}
-          iconColor="text-emerald-400"
-          iconBgColor="bg-emerald-400/10"
+          iconColor="text-income"
+          iconBgColor="bg-income/10"
         />
         <StatCard
           title="Overdue"
           value={stats.overdue}
           icon={AlertCircle}
-          iconColor="text-rose-400"
-          iconBgColor="bg-rose-400/10"
+          iconColor="text-expense"
+          iconBgColor="bg-expense/10"
         />
       </div>
 
@@ -134,12 +134,12 @@ export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['publ
               return (
                 <Card key={goal.id} className="group relative border-border bg-card/70 rounded-2xl shadow-sm hover:shadow-xl hover:translate-y-[-2px] transition-all duration-300 backdrop-blur-md overflow-hidden">
                   <div className="absolute top-4 right-4 z-10">
-                    <Badge className={`rounded-lg px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${
+                    <Badge className={`rounded-lg px-2.5 py-1 text-2xs font-bold uppercase tracking-wider ${
                       effectiveStatus === 'Completed' ? 'bg-brand-success/10 text-brand-success border-brand-success/20' :
                       effectiveStatus === 'Overdue' || effectiveStatus === 'Failed' ? 'bg-destructive/10 text-destructive border-destructive/20' :
                       urgency === 'critical' ? 'bg-warning/10 text-warning border border-warning/20' :
                       urgency === 'high' ? 'bg-warning/10 text-warning border border-warning/20' :
-                      'bg-primary/10 text-primary border-primary/20'
+                      'bg-primary/10 text-primary-text border-primary/20'
                     }`}>
                       {effectiveStatus}
                     </Badge>
@@ -147,12 +147,12 @@ export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['publ
 
                   <CardHeader className="pb-4 pt-6 px-6">
                     <div className="space-y-1">
-                      <CardTitle className="text-xl font-bold leading-tight group-hover:text-primary transition-colors pr-20 truncate">
+                      <CardTitle className="text-xl font-bold leading-tight group-hover:text-primary-text transition-colors pr-20 truncate">
                         {goal.title}
                       </CardTitle>
                       <div className="flex items-center gap-2 text-sm">
                         <Calendar className="h-3.5 w-3.5" />
-                        <span className={daysRemaining !== null && daysRemaining < 0 ? 'text-rose-400 font-medium' : 'text-muted-foreground'}>
+                        <span className={daysRemaining !== null && daysRemaining < 0 ? 'text-expense font-medium' : 'text-muted-foreground'}>
                           {deadlineStatus}
                         </span>
                       </div>
@@ -179,14 +179,14 @@ export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['publ
                       <div className="space-y-2">
                         <div className="flex justify-between text-xs font-bold uppercase tracking-widest">
                           <span className="opacity-50">Completion</span>
-                          <span className={effectiveStatus === 'Overdue' ? 'text-rose-400' : 'text-primary'}>
+                          <span className={effectiveStatus === 'Overdue' ? 'text-expense' : 'text-primary-text'}>
                             {Math.round(progress)}%
                           </span>
                         </div>
                         <Progress 
                           value={progress} 
                           className={`h-3 rounded-full ${
-                            effectiveStatus === 'Overdue' ? 'bg-rose-500/20' : 'bg-white/5'
+                            effectiveStatus === 'Overdue' ? 'bg-expense/20' : 'bg-white/5'
                           }`} 
                         />
                       </div>
@@ -206,7 +206,7 @@ export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['publ
                         variant="ghost"
                         onClick={() => openDeleteModal(goal.id)}
                         aria-label={`Delete goal ${goal.title}`}
-                        className="h-11 w-11 rounded-xl bg-rose-500/5 hover:bg-rose-500/10 text-rose-500 transition-all border border-rose-500/10"
+                        className="h-11 w-11 rounded-xl bg-expense/5 hover:bg-expense/10 text-expense transition-all border border-expense/10"
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>

@@ -11,14 +11,16 @@ const buttonVariants = cva(
       variant: {
         default: "bg-gradient-to-br from-primary via-primary/95 to-primary/80 text-primary-foreground hover:scale-[1.02] active:scale-95 shadow-lg shadow-primary/25 transition-all duration-300 border border-white/10",
         destructive:
-          "bg-gradient-to-br from-destructive to-destructive/80 text-white hover:scale-[1.02] active:scale-95 shadow-lg shadow-destructive/20 focus-visible:ring-destructive/20 transition-all duration-300",
+          "bg-gradient-to-br from-destructive-solid to-destructive-solid/80 text-destructive-foreground hover:scale-[1.02] active:scale-95 shadow-lg shadow-destructive/20 focus-visible:ring-destructive/20 transition-all duration-300",
+        success:
+          "bg-income text-slate-950 hover:bg-income/90 active:scale-95 shadow-lg shadow-income/20 transition-all duration-300",
         outline:
-          "border border-white/10 bg-background/50 backdrop-blur-md shadow-xs hover:bg-white/5 hover:text-foreground dark:hover:bg-white/5",
+          "border border-border-strong bg-background/50 backdrop-blur-md shadow-xs hover:bg-white/5 hover:text-foreground dark:hover:bg-white/5",
         secondary:
           "bg-secondary/80 text-secondary-foreground hover:bg-secondary backdrop-blur-md border border-white/5",
         ghost:
           "hover:bg-white/5 hover:text-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+        link: "text-primary-text underline-offset-4 hover:underline",
       },
       size: {
         default: "h-9 px-4 py-2 has-[>svg]:px-3",
