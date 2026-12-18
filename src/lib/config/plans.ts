@@ -4,7 +4,6 @@ export interface SubscriptionLimits {
   transactions: number;
   goals: number;
   salaries: number;
-  teamMembers: number;
 }
 
 export interface SubscriptionPlan {
@@ -24,15 +23,14 @@ export const SUBSCRIPTION_PLANS: Record<SubscriptionTier, SubscriptionPlan> = {
     limits: {
       transactions: 200,
       goals: 10,
-      salaries: 2,
-      teamMembers: 1
+      salaries: 2
     },
     features: [
       '200 transactions per month',
       '10 active goals',
       '2 salary profiles',
-      'Basic analytics',
-      'Email support'
+      'Dashboard and reports',
+      'CSV and PDF export'
     ],
     description: 'Perfect for getting started'
   },
@@ -43,17 +41,15 @@ export const SUBSCRIPTION_PLANS: Record<SubscriptionTier, SubscriptionPlan> = {
     limits: {
       transactions: 999999,
       goals: 999999,
-      salaries: 5,
-      teamMembers: 1
+      salaries: 5
     },
     features: [
       'Unlimited transactions',
       'Unlimited goals',
       '5 salary profiles',
-      'Advanced analytics & reports',
-      'Data export (CSV, PDF)',
-      'Priority email support',
-      'Ad-free experience'
+      'Custom categories',
+      'Dashboard and reports',
+      'CSV and PDF export'
     ],
     description: 'For serious budget planners'
   },
@@ -64,20 +60,13 @@ export const SUBSCRIPTION_PLANS: Record<SubscriptionTier, SubscriptionPlan> = {
     limits: {
       transactions: 999999,
       goals: 999999,
-      salaries: 999999,
-      teamMembers: 5
+      salaries: 999999
     },
     features: [
       'Everything in Pro',
-      'Unlimited salary profiles',
-      'Team collaboration (5 users)',
-      'Advanced reporting',
-      'API access',
-      'Custom integrations',
-      'Phone support',
-      'SLA guarantee'
+      'Unlimited salary profiles'
     ],
-    description: 'For teams and power users'
+    description: 'For people with many income sources'
   }
 };
 

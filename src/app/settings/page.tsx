@@ -35,6 +35,7 @@ import { useGoals } from '@/providers/GoalProvider';
 import { useSubscription, useUsageLimits } from '@/providers/SubscriptionProvider';
 import { TransactionUsageMeter, GoalUsageMeter, SalaryUsageMeter } from '@/components/features/saas/UsageMeter';
 import { Database } from '@/types/database';
+import { DataProtectionNote } from '@/components/features/settings/DataProtectionNote';
 import { DeleteAccountDialog } from '@/components/features/settings/DeleteAccountDialog';
 import { CategoriesCard } from '@/components/features/settings/CategoriesCard';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -391,12 +392,13 @@ export default function SettingsPage() {
                       <span className="text-3xl font-bold text-foreground">
                         {subscriptionTier === 'Free' ? '$0' : subscriptionTier === 'Pro' ? '$9.99' : '$29.99'}
                       </span>
-                      <span className="text-muted-foreground">/month</span>
+                      <span className="text-muted-foreground">/month (demo)</span>
                     </div>
+                    <p className="text-xs text-muted-foreground">Demo plans only. No real payments are taken and plans cannot be changed.</p>
 
                     <div className="pt-4 border-t border-border">
                       <Button onClick={() => router.push('/subscription')} className="w-full bg-primary hover:bg-primary/90">
-                        Manage Subscription
+                        View demo plans
                         <ArrowRight className="h-4 w-4 ml-2" />
                       </Button>
                     </div>
@@ -459,6 +461,7 @@ export default function SettingsPage() {
                 </CardHeader>
                 <CardContent className="space-y-8">
                   <CategoriesCard />
+                  <DataProtectionNote />
                   <div className="p-5 rounded-2xl bg-foreground/5 border border-foreground/5">
                     <p className="font-display font-bold text-foreground mb-1.5">Export Your Data</p>
                     <p className="text-xs sm:text-sm text-muted-foreground mb-5">

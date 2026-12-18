@@ -17,7 +17,6 @@ export interface UsageData {
     transactions: number;
     goals: number;
     salaries: number;
-    teamMembers: number;
 }
 
 export interface SubscriptionContextType {
@@ -52,8 +51,7 @@ export function SubscriptionProvider({
     const [usage, setUsage] = useState<UsageData>(initialUsage || {
         transactions: 0,
         goals: 0,
-        salaries: 0,
-        teamMembers: 0
+        salaries: 0
     });
 
     useEffect(() => {
@@ -175,13 +173,6 @@ export function useUsageLimits() {
             percentage: getUsagePercentage('salaries'),
             isNearLimit: isNearLimit('salaries'),
             isAtLimit: isAtLimit('salaries')
-        },
-        teamMembers: {
-            current: usage.teamMembers,
-            limit: plan.limits.teamMembers,
-            percentage: getUsagePercentage('teamMembers'),
-            isNearLimit: isNearLimit('teamMembers'),
-            isAtLimit: isAtLimit('teamMembers')
         }
     }), [usage, plan.limits, getUsagePercentage, isNearLimit, isAtLimit]);
 }

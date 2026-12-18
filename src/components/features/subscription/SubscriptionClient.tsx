@@ -66,25 +66,16 @@ export function SubscriptionClient() {
             <div>
               <h3 className="font-semibold text-lg text-foreground">{currentTier} Plan</h3>
               <p className="text-muted-foreground">
-                {currentTier === 'Free' ? 'No subscription active' : 'Monthly billing'}
+                Demo tier, no billing
               </p>
             </div>
             <div className="text-right">
               <p className="text-2xl font-bold text-foreground">
                 ${SUBSCRIPTION_PLANS[currentTier].price.monthly}
               </p>
-              {currentTier !== 'Free' && <p className="text-sm text-muted-foreground">per month</p>}
+              <p className="text-sm text-muted-foreground">per month (demo)</p>
             </div>
           </div>
-
-          {currentTier !== 'Free' && (
-            <div className="pt-4 border-t border-border">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Billing Status</span>
-                <Badge variant="income">Active</Badge>
-              </div>
-            </div>
-          )}
         </CardContent>
       </Card>
 

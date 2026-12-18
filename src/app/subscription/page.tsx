@@ -8,8 +8,8 @@ export default function SubscriptionPage() {
     <div className="min-h-dvh bg-background text-foreground pb-20">
       <PageContainer>
         <PageHeader
-          title="Subscription Management"
-          description="Manage your BudgetBuddy subscription and choose the plan that works best for you."
+          title="Plans (demo, no real payments)"
+          description="A showcase of plan tiers and limits. There is no billing, and plans cannot be purchased or changed."
           icon={Crown}
         />
         <SubscriptionClient />

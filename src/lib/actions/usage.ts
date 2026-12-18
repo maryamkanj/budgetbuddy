@@ -6,7 +6,7 @@ import { unstable_noStore as noStore } from 'next/cache'
 import { monthStartUTC } from '@/lib/utils/date'
 import { ActionResult } from '@/lib/actions/actionUtils'
 
-export async function getUsageStatsAction(): Promise<ActionResult<{ transactions: number, goals: number, salaries: number, teamMembers: number }>> {
+export async function getUsageStatsAction(): Promise<ActionResult<{ transactions: number, goals: number, salaries: number }>> {
   noStore()
   try {
     const supabase = await createServerSupabase()
@@ -35,8 +35,7 @@ export async function getUsageStatsAction(): Promise<ActionResult<{ transactions
       data: {
         transactions: tCount.count || 0,
         goals: gCount.count || 0,
-        salaries: sCount.count || 0,
-        teamMembers: 1
+        salaries: sCount.count || 0
       }
     }
   } catch (err: unknown) {

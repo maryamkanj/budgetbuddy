@@ -1,7 +1,7 @@
 'use client';
 
 import { motion, MotionConfig } from 'framer-motion';
-import { ArrowUpRight, User, Heart, ShoppingBag, Landmark } from 'lucide-react';
+import { ArrowUpRight, User, ShoppingBag, Landmark } from 'lucide-react';
 
 export function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -27,7 +27,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
               </span>
             </h1>
             <p className="text-base sm:text-lg xl:text-xl text-muted-foreground font-sans max-w-lg mx-auto lg:mx-0 leading-relaxed">
-              Join thousands of people who track their wealth, plan for the future, and stay ahead of their spending with BudgetBuddy.
+              Track income and expenses, plan salary allocations, and follow your savings goals in one place.
             </p>
           </div>
 
@@ -50,7 +50,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
               </div>
               <div className="absolute bottom-4 sm:bottom-6 left-4 sm:left-6 flex items-center gap-1.5 opacity-60">
                 <div className="w-1.5 sm:w-2 h-1.5 sm:h-2 bg-accent rounded-full animate-pulse" />
-                <span className="text-2xs font-bold tracking-widest uppercase text-foreground/80">Active Premium Card</span>
+                <span className="text-2xs font-bold tracking-widest uppercase text-foreground/80">Sample data</span>
               </div>
             </motion.div>
 
@@ -108,17 +108,6 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
                 <div className="h-full bg-white w-[84%] rounded-full" />
               </div>
               <p className="text-2xs font-sans opacity-70">New Home Pot</p>
-            </motion.div>
-
-            <motion.div
-              animate={{ y: [0, -10, 0] }}
-              transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute top-4 sm:top-10 left-[280px] sm:left-[400px] z-50 bg-card/80 backdrop-blur-xl border border-foreground/10 shadow-xl rounded-full px-3 sm:px-4 py-1.5 sm:py-2 flex items-center gap-2"
-            >
-              <div className="w-3 h-3 sm:w-4 sm:h-4 rounded-full bg-primary/10 flex items-center justify-center">
-                <Heart className="w-1.5 h-1.5 sm:w-2 sm:h-2 text-primary-text" />
-              </div>
-              <span className="text-2xs font-archivo font-bold text-white tracking-tight">Active Plan: Pro</span>
             </motion.div>
 
           </div>

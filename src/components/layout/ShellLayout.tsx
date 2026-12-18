@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import Sidebar from '@/components/layout/Sidebar';
 import { ReactNode } from 'react';
+import { DisclaimerFooter } from '@/components/layout/DisclaimerFooter';
 
 export function ShellLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -12,6 +13,7 @@ export function ShellLayout({ children }: { children: ReactNode }) {
     return (
       <main id="main-content" tabIndex={-1} className="h-dvh w-full overflow-y-auto bg-background focus:outline-none">
         {children}
+        <DisclaimerFooter />
       </main>
     );
   }
@@ -27,6 +29,7 @@ export function ShellLayout({ children }: { children: ReactNode }) {
       <Sidebar />
       <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden focus:outline-none">
         {children}
+        <DisclaimerFooter />
       </main>
     </div>
   );

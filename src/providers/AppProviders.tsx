@@ -28,8 +28,7 @@ export async function AppProviders({
   const initialUsage = usageResult.success && usageResult.data ? usageResult.data : {
     transactions: 0,
     goals: 0,
-    salaries: 0,
-    teamMembers: 1
+    salaries: 0
   };
 
   return (

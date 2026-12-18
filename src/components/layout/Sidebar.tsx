@@ -38,7 +38,7 @@ const navigation = [
     icon: Settings,
     subItems: [
       { name: 'Profile', href: '/settings?tab=profile', icon: User },
-      { name: 'Subscription', href: '/settings?tab=subscription', icon: CreditCard },
+      { name: 'Plans (demo)', href: '/settings?tab=subscription', icon: CreditCard },
       { name: 'Data & Privacy', href: '/settings?tab=data', icon: Download },
       { name: 'Account', href: '/settings?tab=account', icon: Shield },
     ]
