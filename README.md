@@ -2,6 +2,8 @@
 
 **Live Demo: [budgetbuddy-zeta.vercel.app](https://budgetbuddy-zeta.vercel.app)**
 
+![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)
+
 ![BudgetBuddy Dashboard](public/dashboard-screenshot.png)
 
 BudgetBuddy is a premium, feature-rich personal finance application built with a modern tech stack. It empowers users to track spending, manage multiple income sources, set financial goals, and generate detailed reports with ease. Designed for a seamless and responsive experience, it offers real-time data persistence and a sleek, animated UI.
