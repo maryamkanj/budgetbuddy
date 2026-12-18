@@ -93,9 +93,7 @@ BudgetBuddy is a premium, feature-rich personal finance application built with a
     - Log in to your [Supabase Dashboard](https://supabase.com/dashboard).
     - Select your project and navigate to the **SQL Editor**.
     - Create a **New Query**.
-    - Open the `supabase/sql/schema.sql` file in this repository.
-    - Copy the entire content of the file and paste it into the Supabase SQL Editor.
-    - Click **Run** to generate the necessary tables, types, and security policies.
+    - Run `supabase/sql/schema.sql`, then the files in `supabase/migrations/` in order (full list and Auth settings in [docs/DEPLOY.md](docs/DEPLOY.md)).
 
 5.  **Run Development Server**
     ```bash
