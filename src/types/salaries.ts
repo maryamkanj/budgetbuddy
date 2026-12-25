@@ -3,12 +3,12 @@ import type { AllocationCreateInput, AllocationUpdateInput } from '@/lib/validat
 
 // Salary types
 export type Salary = Database['public']['Tables']['salaries']['Row'];
-export type SalaryInsert = Omit<Database['public']['Tables']['salaries']['Insert'], 'user_id'>;
-export type SalaryUpdate = Omit<Database['public']['Tables']['salaries']['Update'], 'user_id'>;
+type SalaryInsert = Omit<Database['public']['Tables']['salaries']['Insert'], 'user_id'>;
+type SalaryUpdate = Omit<Database['public']['Tables']['salaries']['Update'], 'user_id'>;
 
 // Salary Allocation types
 export type SalaryAllocation = Database['public']['Tables']['salary_allocations']['Row'];
-export type SalaryAllocationInsert = AllocationCreateInput;
+type SalaryAllocationInsert = AllocationCreateInput;
 export type SalaryAllocationUpdate = AllocationUpdateInput;
 
 // Form types

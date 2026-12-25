@@ -20,9 +20,9 @@ const supabase = supabaseOrigins();
 /**
  * CSP tradeoff: Next.js emits inline bootstrap scripts, so a strict script-src
  * needs per-request nonces (middleware + fully dynamic rendering). For now we
- * allow 'unsafe-inline' for scripts and ship the policy as Report-Only.
+ * allow 'unsafe-inline' for scripts. The rest of the policy is enforced: no
+ * outside scripts or connections, no plugins, no framing, no <base> override.
  * Style 'unsafe-inline' is required by Tailwind/framer-motion inline styles.
- * TODO: move to nonce-based script-src before switching to enforcing mode.
  */
 const csp = [
   `default-src 'self'`,
@@ -38,7 +38,7 @@ const csp = [
 ].join('; ');
 
 const securityHeaders = [
-  { key: 'Content-Security-Policy-Report-Only', value: csp },
+  { key: 'Content-Security-Policy', value: csp },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },

@@ -28,9 +28,10 @@ function Progress({
         data-slot="progress-indicator"
         className={cn(
           "bg-primary h-full w-full flex-1 transition-all",
-          indicatorClassName,
-          `translate-x-[-${100 - (value || 0)}%]`
+          indicatorClassName
         )}
+        // Inline style: Tailwind cannot generate a class from a runtime value.
+        style={{ transform: `translateX(-${100 - Math.min(100, Math.max(0, value || 0))}%)` }}
       />
     </ProgressPrimitive.Root>
   )

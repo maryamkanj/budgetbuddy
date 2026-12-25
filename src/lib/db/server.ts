@@ -26,5 +26,3 @@ export async function createServerSupabase() {
   )
 }
 
-
-export const supabaseServer = createServerSupabase

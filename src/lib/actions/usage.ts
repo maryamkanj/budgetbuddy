@@ -19,7 +19,7 @@ export async function getUsageStatsAction(): Promise<ActionResult<{ transactions
       supabase.from('transactions')
         .select('*', { count: 'exact', head: true })
         .eq('user_id', user.id)
-        .gte('date', startOfMonth),
+        .gte('created_at', startOfMonth),
 
       supabase.from('goals')
         .select('*', { count: 'exact', head: true })

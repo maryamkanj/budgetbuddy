@@ -21,7 +21,7 @@ interface AuthContextType {
   userProfile: AppUser | null
   loading: boolean
   signIn: (email: string, password: string) => Promise<{ error?: string }>
-  signUp: (email: string, password: string, name: string) => Promise<{ error?: string }>
+  signUp: (email: string, password: string, name: string) => Promise<{ error?: string; needsConfirmation?: boolean }>
   signOut: () => Promise<void>
   refreshProfile: () => Promise<void>
   updateProfile: (updates: Partial<AppUser>) => Promise<{ error?: string }>
@@ -149,7 +149,7 @@ export function SupabaseAuthProvider({
     try {
       const result = await signUpAction(email, password, name)
       if (!result.success) return { error: result.error }
-      return {}
+      return result.data
     } catch (err) {
       console.error('Sign up error:', err)
       return { error: 'Registration service is temporarily unavailable' }

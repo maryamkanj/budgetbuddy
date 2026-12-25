@@ -66,7 +66,8 @@ export async function enforcePlanLimit(
     .from(resource)
     .select('id', { count: 'exact', head: true })
     .eq('user_id', userId)
-  if (resource === 'transactions') query = query.gte('date', monthStartUTC())
+  // By creation time, not the transaction's date: a backdated entry still counts.
+  if (resource === 'transactions') query = query.gte('created_at', monthStartUTC())
 
   const { count, error } = await query
   if (error) return { success: false, error: mapError(error, `limit:${resource}`) }

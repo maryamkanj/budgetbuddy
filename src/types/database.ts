@@ -242,7 +242,15 @@ export interface Database {
           percentage?: number
           allocated_amount?: number
         }
-        Relationships: never[]
+        Relationships: [
+          {
+            foreignKeyName: 'salary_allocations_salary_id_fkey'
+            columns: ['salary_id']
+            isOneToOne: false
+            referencedRelation: 'salaries'
+            referencedColumns: ['id']
+          }
+        ]
       }
       subscriptions: {
         Row: {

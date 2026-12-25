@@ -7,11 +7,7 @@ import { getSupabaseAdmin } from '@/lib/db/admin'
 import { ActionResult, mapError } from './actionUtils'
 import { rateLimit, AUTH_LIMITS } from '@/lib/rateLimit'
 import { headers } from 'next/headers'
-
-async function getClientIp(): Promise<string> {
-  const h = await headers()
-  return h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || 'unknown'
-}
+import { clientIp } from '@/lib/utils/clientIp'
 
 const RATE_LIMIT_ERROR = 'Too many attempts. Please try again later.'
 
@@ -49,7 +45,7 @@ export async function changePasswordAction(rawOld: unknown, rawNew: unknown): Pr
 
     const { error: verifyError } = await verifyClient.auth.signInWithPassword({
       email: user.email,
-      password: oldPassword.trim(),
+      password: oldPassword,
     })
 
     if (verifyError) {
@@ -132,8 +128,7 @@ export async function deleteAccountAction(rawPassword: unknown): Promise<ActionR
     // Deleting the auth user cascades to public.users and all user-owned tables.
     const { error: deleteError } = await getSupabaseAdmin().auth.admin.deleteUser(user.id)
     if (deleteError) {
-      console.error('Account deletion failed:', deleteError)
-      return { success: false, error: 'Could not delete account. Please try again.' }
+      return { success: false, error: mapError(deleteError, 'deleteAccount', 'Could not delete account. Please try again.') }
     }
 
     await supabase.auth.signOut()
@@ -151,7 +146,7 @@ export async function signInAction(email: unknown, password: unknown): Promise<A
   if (!parsed.success) return { success: false, error: INVALID }
 
   try {
-    const ip = await getClientIp()
+    const ip = clientIp(await headers())
     const limited =
       !rateLimit(`signIn:${ip}:${parsed.data.email}`, AUTH_LIMITS.signIn).ok ||
       !rateLimit(`signIn:ip:${ip}`, { limit: 20, windowMs: AUTH_LIMITS.signIn.windowMs }).ok
@@ -170,18 +165,18 @@ export async function signInAction(email: unknown, password: unknown): Promise<A
   }
 }
 
-export async function signUpAction(email: unknown, password: unknown, name: unknown): Promise<ActionResult<null>> {
+export async function signUpAction(email: unknown, password: unknown, name: unknown): Promise<ActionResult<{ needsConfirmation: boolean }>> {
   const parsed = parseOrError(signUpSchema, { email, password, name })
   if (!parsed.success) return parsed
 
   try {
-    const ip = await getClientIp()
+    const ip = clientIp(await headers())
     if (!rateLimit(`signUp:${ip}`, AUTH_LIMITS.signUp).ok) {
       return { success: false, error: RATE_LIMIT_ERROR }
     }
 
     const supabase = await createServerSupabase()
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email: parsed.data.email,
       password: parsed.data.password,
       options: { data: { name: parsed.data.name } },
@@ -192,7 +187,8 @@ export async function signUpAction(email: unknown, password: unknown, name: unkn
       return { success: false, error: mapError(error, 'signUp', 'Could not create account. Please check your details and try again.') }
     }
 
-    return { success: true, data: null }
+    // No session means Supabase is waiting for the user to confirm their email.
+    return { success: true, data: { needsConfirmation: !data.session } }
   } catch (err: unknown) {
     return { success: false, error: mapError(err, 'signUp', 'Server error during sign up') }
   }

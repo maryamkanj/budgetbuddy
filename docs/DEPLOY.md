@@ -50,8 +50,8 @@ to the production branch redeploys. Run `npm run build` locally first.
 
 - Sign up and log in; add a transaction; it appears on the dashboard.
 - Log out; `/dashboard` redirects to `/login`.
-- Browser console shows no CSP violations that block the app (the policy is
-  Report-Only).
+- Browser console shows no CSP violations (the policy is enforced, so a
+  violation means something on the page was blocked).
 
 ## CI
 

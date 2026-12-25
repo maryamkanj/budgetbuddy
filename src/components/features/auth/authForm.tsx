@@ -60,6 +60,12 @@ export function AuthForm({ mode }: AuthFormProps) {
           setIsLoading(false);
           return;
         }
+        if (result.needsConfirmation) {
+          toast.success('Check your email to confirm your account, then sign in.', { duration: 10000 });
+          router.push('/login');
+          setIsLoading(false);
+          return;
+        }
         toast.success('Account created successfully!');
         router.push(getPostLoginRedirect());
       } catch (error) {

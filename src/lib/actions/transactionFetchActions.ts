@@ -61,41 +61,6 @@ export async function getTransactionsPageAction(rawCursor: unknown = null): Prom
 
     return { success: true, data: { rows, nextCursor } }
   } catch (err: unknown) {
-    console.error('Transactions fetch fail:', err)
-    return { success: false, error: mapError(err, 'transactionFetchActions', 'Server error') }
-  }
-}
-
-/** Supabase returns at most 1000 rows per request, so the export reads in chunks. */
-const EXPORT_CHUNK = 1000
-/** Safety cap so one export cannot run unbounded. */
-const EXPORT_MAX_ROWS = 50_000
-
-/** Every transaction of the current user (newest first), for the CSV export in settings. */
-export async function getAllTransactionsForExportAction(): Promise<ActionResult<Transaction[]>> {
-  noStore()
-  try {
-    const supabase = await createServerSupabase()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { success: false, error: 'Not authenticated' }
-
-    const rows: Transaction[] = []
-    for (let from = 0; from < EXPORT_MAX_ROWS; from += EXPORT_CHUNK) {
-      const { data, error } = await supabase
-        .from('transactions')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('date', { ascending: false })
-        .order('id', { ascending: false })
-        .range(from, from + EXPORT_CHUNK - 1)
-      if (error) throw error
-      rows.push(...(data ?? []))
-      if (!data || data.length < EXPORT_CHUNK) break
-    }
-
-    return { success: true, data: rows }
-  } catch (err: unknown) {
-    console.error('Transactions export fail:', err)
     return { success: false, error: mapError(err, 'transactionFetchActions', 'Server error') }
   }
 }
@@ -124,7 +89,6 @@ export async function getTransactionsOverviewAction(): Promise<ActionResult<Tran
 
     return { success: true, data: { monthRows, totalCount: countRes.count ?? 0 } }
   } catch (err: unknown) {
-    console.error('Transactions overview fail:', err)
     return { success: false, error: mapError(err, 'transactionFetchActions', 'Server error') }
   }
 }

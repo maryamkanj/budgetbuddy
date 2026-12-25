@@ -47,7 +47,7 @@ export async function createSalaryAction(input: unknown): Promise<ActionResult<D
     .from('salaries')
     .insert({ ...parsed.data, user_id: user.id })
     .select()
-    .single() as unknown as Promise<{ data: Database['public']['Tables']['salaries']['Row'] | null; error: { message: string } | null }>)
+    .single())
 
   if (error) return { success: false, error: mapError(error, 'salaries') }
   if (!created) return { success: false, error: 'Failed to create salary' }
@@ -73,7 +73,7 @@ export async function updateSalaryAction(id: unknown, input: unknown): Promise<A
     .eq('id', parsedId.data)
     .eq('user_id', user.id)
     .select()
-    .single() as unknown as Promise<{ data: Database['public']['Tables']['salaries']['Row'] | null; error: { message: string } | null }>)
+    .single())
 
   if (error) return { success: false, error: mapError(error, 'salaries') }
   if (!updated) return { success: false, error: 'Failed to update salary' }
@@ -103,7 +103,7 @@ export async function deleteSalaryAction(id: unknown): Promise<ActionResult<null
     .from('salaries')
     .delete()
     .eq('id', parsedId.data)
-    .eq('user_id', user.id) as unknown as Promise<{ error: { message: string } | null }>)
+    .eq('user_id', user.id))
 
   if (error) return { success: false, error: mapError(error, 'salaries') }
   revalidatePath('/')
@@ -147,7 +147,7 @@ export async function createSalaryAllocationAction(input: unknown): Promise<Acti
       allocated_amount: allocationAmount(salary.base_salary, parsed.data.percentage, salary.currency),
     })
     .select()
-    .single() as unknown as Promise<{ data: Database['public']['Tables']['salary_allocations']['Row'] | null; error: { message: string } | null }>)
+    .single())
 
   if (error) return { success: false, error: mapError(error, 'salaries') }
   if (!created) return { success: false, error: 'Failed to create allocation' }
@@ -173,10 +173,7 @@ export async function updateSalaryAllocationAction(id: unknown, input: unknown):
     .select('id, percentage, salary_id, salaries!inner(user_id, base_salary, currency)')
     .eq('id', parsedId.data)
     .eq('salaries.user_id', user.id)
-    .single() as unknown as Promise<{
-      data: (Pick<AllocationRow, 'id' | 'percentage' | 'salary_id'> & { salaries: { base_salary: number; currency: string } | { base_salary: number; currency: string }[] | null }) | null
-      error: unknown
-    }>)
+    .single())
 
   if (!existing) return { success: false, error: 'Allocation not found or access denied' }
   const salary = Array.isArray(existing.salaries) ? existing.salaries[0] : existing.salaries
@@ -198,7 +195,7 @@ export async function updateSalaryAllocationAction(id: unknown, input: unknown):
     .update({ ...parsed.data, allocated_amount: allocationAmount(salary.base_salary, percentage, salary.currency) })
     .eq('id', parsedId.data)
     .select()
-    .single() as unknown as Promise<{ data: Database['public']['Tables']['salary_allocations']['Row'] | null; error: { message: string } | null }>)
+    .single())
 
   if (updateError) return { success: false, error: mapError(updateError, 'salaries') }
   if (!updated) return { success: false, error: 'Failed to update allocation' }
@@ -222,14 +219,14 @@ export async function deleteSalaryAllocationAction(id: unknown): Promise<ActionR
     .select('id, salaries!inner(user_id)')
     .eq('id', parsedId.data)
     .eq('salaries.user_id', user.id)
-    .single() as unknown as Promise<{ data: { id: string; salaries: { user_id: string } | { user_id: string }[] | null } | null; error: unknown }>)
+    .single())
 
   if (!existing) return { success: false, error: 'Allocation not found or access denied' }
 
   const { error } = await (client
     .from('salary_allocations')
     .delete()
-    .eq('id', parsedId.data) as unknown as Promise<{ error: { message: string } | null }>)
+    .eq('id', parsedId.data))
 
   if (error) return { success: false, error: mapError(error, 'salaries') }
   revalidatePath('/')
@@ -241,38 +238,24 @@ export async function deleteSalaryAllocationAction(id: unknown): Promise<ActionR
 export async function refreshSalariesAction(): Promise<ActionResult<{ salaries: Database['public']['Tables']['salaries']['Row'][]; salaryAllocations: Database['public']['Tables']['salary_allocations']['Row'][] }>> {
   noStore()
   try {
-    // Check if environment variables are set
-    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-      console.error('Missing Supabase environment variables');
-      return { success: false, error: 'Missing Supabase configuration' };
-    }
-
     const supabase = await createServerSupabase()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return { success: false, error: 'Not authenticated' }
-
-    type Salary = Database['public']['Tables']['salaries']['Row']
-    type SalaryAllocation = Database['public']['Tables']['salary_allocations']['Row']
-    type SalaryWithAllocations = Salary & { salary_allocations: SalaryAllocation[] }
 
     const { data: queryData, error: queryError } = await (supabase
       .from('salaries')
       .select('*, salary_allocations(*)')
       .eq('user_id', user.id)
-      .order('created_at', { ascending: false }) as unknown as Promise<{ data: SalaryWithAllocations[] | null; error: unknown }>)
+      .order('created_at', { ascending: false }))
 
-    if (queryError) {
-      console.error('Supabase query error:', queryError);
-      throw queryError;
-    }
+    if (queryError) throw queryError
 
     const joinedData = queryData || []
 
     const salaries = joinedData.map((s) => {
-      const rest = { ...s }
-      // @ts-expect-error - salary_allocations is on the joined object but not the base Salary
+      const rest: Omit<typeof s, 'salary_allocations'> & Partial<Pick<typeof s, 'salary_allocations'>> = { ...s }
       delete rest.salary_allocations
-      return rest as Salary
+      return rest
     })
     const salaryAllocations = joinedData.flatMap((s) => s.salary_allocations || [])
 
@@ -284,9 +267,7 @@ export async function refreshSalariesAction(): Promise<ActionResult<{ salaries: 
       }
     }
   } catch (err: unknown) {
-    console.error('Salaries refresh fail:', err)
-    const errorMessage = mapError(err, 'salaries', 'Server error refreshing salaries')
-    return { success: false, error: errorMessage }
+    return { success: false, error: mapError(err, 'salaries', 'Server error refreshing salaries') }
   }
 }
 
@@ -300,16 +281,12 @@ export async function getSalaryByIdAction(id: unknown): Promise<ActionResult<{ s
     if (!user) return { success: false, error: 'Not authenticated' }
 
 
-    type Salary = Database['public']['Tables']['salaries']['Row']
-    type SalaryAllocation = Database['public']['Tables']['salary_allocations']['Row']
-    type SalaryWithAllocations = Salary & { salary_allocations: SalaryAllocation[] }
-
     const { data: queryData, error: queryError } = await (supabase
       .from('salaries')
       .select('*, salary_allocations(*)')
       .eq('id', parsedId.data)
       .eq('user_id', user.id)
-      .single() as unknown as Promise<{ data: SalaryWithAllocations | null; error: unknown }>)
+      .single())
 
     if (queryError) throw queryError
 
@@ -326,7 +303,6 @@ export async function getSalaryByIdAction(id: unknown): Promise<ActionResult<{ s
       }
     }
   } catch (err: unknown) {
-    console.error('Salary detail fetch fail:', err)
     return { success: false, error: mapError(err, 'salaries', 'Server error fetching salary') }
   }
 }

@@ -11,6 +11,7 @@ import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { createTransactionAction, updateTransactionAction, deleteTransactionAction } from '@/lib/actions/transactions';
+import { monthStartUTC } from '@/lib/utils/date';
 import { getTransactionsPageAction, type TransactionCursor } from '@/lib/actions/transactionFetchActions';
 
 type Transaction = Database['public']['Tables']['transactions']['Row'];
@@ -131,13 +132,15 @@ export function TransactionsClient({
 
   const deleteTransaction = async (id: string) => {
     const previous = transactions;
+    // The monthly meter counts rows created this month, so only those free up room.
+    const createdThisMonth = (previous.find(t => t.id === id)?.created_at ?? '') >= monthStartUTC();
     setTransactions(prev => prev.filter(t => t.id !== id)); // optimistic
     const result = await deleteTransactionAction(id);
     if (!result.success) {
       setTransactions(previous);
       throw new Error(result.error);
     }
-    trackUsage('transactions', -1);
+    if (createdThisMonth) trackUsage('transactions', -1);
   };
 
   const handleSubmit = async (data: TransactionInput) => {

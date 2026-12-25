@@ -19,12 +19,14 @@ export async function AppProviders({
   const supabase = await createServerSupabase();
   const { data: { user } } = await supabase.auth.getUser();
 
-  const { data: profile } = user ? await supabase.from('users').select('*').eq('id', user.id).single() : { data: null };
-  
-  const exchangeRate = user ? await getExchangeRate() : null;
-  const categories = user ? await getCategories() : [];
+  // Independent reads: run them together so a page does not wait for each in turn.
+  const [{ data: profile }, exchangeRate, categories, usageResult] = await Promise.all([
+    user ? supabase.from('users').select('*').eq('id', user.id).single() : { data: null },
+    user ? getExchangeRate() : null,
+    user ? getCategories() : [],
+    user ? getUsageStatsAction() : { success: true as const, data: null },
+  ]);
 
-  const usageResult = user ? await getUsageStatsAction() : { success: true, data: null };
   const initialUsage = usageResult.success && usageResult.data ? usageResult.data : {
     transactions: 0,
     goals: 0,

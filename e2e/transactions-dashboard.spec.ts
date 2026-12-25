@@ -36,7 +36,7 @@ test('transactions: add, edit, export, delete from dashboard', async ({ page }) 
   await dialog.getByRole('button', { name: 'Add Transaction' }).click();
   await expect(page.getByText('Transaction added successfully!')).toBeVisible();
 
-  const row = page.locator('div.group', { hasText: NOTE });
+  const row = page.locator('#main-content div.group', { hasText: NOTE });
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('$7');
   // Server-computed props refresh via revalidatePath, without a reload
@@ -55,7 +55,9 @@ test('transactions: add, edit, export, delete from dashboard', async ({ page }) 
 
   // --- survives a reload (server data, not local state)
   await page.reload();
-  await expect(page.locator('div.group', { hasText: NOTE })).toContainText('$12');
+  // toHaveCount retries while streamed HTML is still being swapped in; toContainText would not.
+  await expect(page.locator('#main-content div.group', { hasText: NOTE })).toHaveCount(1);
+  await expect(page.locator('#main-content div.group', { hasText: NOTE })).toContainText('$12');
 
   // --- CSV export now comes from the server and includes the row
   await page.goto('/settings?tab=data');
@@ -68,20 +70,20 @@ test('transactions: add, edit, export, delete from dashboard', async ({ page }) 
 
   // --- delete from the dashboard (props + useOptimistic)
   await page.goto('/dashboard');
-  const dashRow = page.locator('div.group', { hasText: NOTE });
+  const dashRow = page.locator('#main-content div.group', { hasText: NOTE });
   await expect(dashRow).toHaveCount(1);
   await dashRow.hover();
   await dashRow.getByRole('button').last().click();
   await page.getByRole('button', { name: 'Yes, Delete' }).click();
   await expect(page.getByText('Transaction deleted')).toBeVisible();
-  await expect(page.locator('div.group', { hasText: NOTE })).toHaveCount(0);
+  await expect(page.locator('#main-content div.group', { hasText: NOTE })).toHaveCount(0);
 
   await page.reload();
-  await expect(page.locator('div.group', { hasText: NOTE })).toHaveCount(0);
+  await expect(page.locator('#main-content div.group', { hasText: NOTE })).toHaveCount(0);
 
   // --- totals are back where they started
   await page.goto('/transactions');
   await expect(statValue(page, 'Total Activity')).toHaveText(String(countBefore));
   await expect(statValue(page, 'Monthly Spending')).toHaveText(spendingBefore);
-  await expect(page.locator('div.group', { hasText: NOTE })).toHaveCount(0);
+  await expect(page.locator('#main-content div.group', { hasText: NOTE })).toHaveCount(0);
 });

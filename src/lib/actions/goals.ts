@@ -114,7 +114,6 @@ export async function refreshGoalsAction(): Promise<ActionResult<Database['publi
     if (error) throw error
     return { success: true, data: data || [] }
   } catch (err: unknown) {
-    console.error('Goals refresh fail:', err)
     return { success: false, error: mapError(err, 'goals', 'Server error refreshing goals') }
   }
 }
