@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useState, useMemo, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useSalaries } from '@/providers/SalaryProvider';
 import { useSubscription } from '@/providers/SubscriptionProvider';
 import { SalaryFormModal } from '@/components/features/salaries/SalaryFormModal';
@@ -62,6 +63,9 @@ export function SalariesClient({
 
   const { plan } = useSubscription();
 
+  // ?salary=<id> preselects a salary (links from the detail page)
+  const requestedSalaryId = useSearchParams().get('salary');
+
   // UI State
   const [selectedSalaryId, setSelectedSalaryId] = useState<string | null>(null);
   const [showSalaryForm, setShowSalaryForm] = useState(false);
@@ -75,7 +79,8 @@ export function SalariesClient({
   useEffect(() => {
     initializeSalaries(initialSalaries, initialAllocations);
     if (!selectedSalaryId && initialSalaries.length > 0) {
-      setSelectedSalaryId(initialSalaries[0].id);
+      const requested = initialSalaries.find(s => s.id === requestedSalaryId);
+      setSelectedSalaryId((requested ?? initialSalaries[0]).id);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialSalaries, initialAllocations, initializeSalaries]);

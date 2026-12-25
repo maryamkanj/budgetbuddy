@@ -77,7 +77,7 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
           <div className="flex gap-2 w-full sm:w-auto">
             <Button
               variant="outline"
-              onClick={() => router.push(`/salaries/edit/${salary.id}`)}
+              onClick={() => router.push(`/salaries?salary=${salary.id}`)}
               className="flex-1 sm:flex-none"
             >
               <Edit className="h-4 w-4 mr-2" />
@@ -171,7 +171,7 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
               <CardTitle className="text-xl font-archivo">Allocations</CardTitle>
               <Button
                 size="sm"
-                onClick={() => router.push(`/salaries/${salary.id}/allocate`)}
+                onClick={() => router.push(`/salaries?salary=${salary.id}`)}
                 className="bg-gradient-to-r from-brand-blue to-brand-accent text-white hover:brightness-110 shadow-lg shadow-brand-blue/20 w-full sm:w-auto"
               >
                 <Plus className="h-4 w-4 mr-2" />
@@ -186,7 +186,7 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
                 <p className="text-muted-foreground mb-1 text-lg font-semibold">No allocations yet</p>
                 <p className="text-muted-foreground mb-4 text-sm">Split this salary into categories like rent, savings or food.</p>
                 <Button
-                  onClick={() => router.push(`/salaries/${salary.id}/allocate`)}
+                  onClick={() => router.push(`/salaries?salary=${salary.id}`)}
                   className="bg-gradient-to-r from-brand-blue to-brand-accent text-white hover:brightness-110"
                 >
                   <Plus className="h-4 w-4 mr-2" />

@@ -27,7 +27,7 @@ import { useSupabaseAuth } from '@/providers/SupabaseAuthProvider';
 import { useSubscription } from '@/providers/SubscriptionProvider';
 
 const navigation = [
-  { name: 'Dashboard', href: '/', icon: Home },
+  { name: 'Dashboard', href: '/dashboard', icon: Home },
   { name: 'Transactions', href: '/transactions', icon: CreditCard },
   { name: 'Goals', href: '/goals', icon: PiggyBank },
   { name: 'Salaries', href: '/salaries', icon: DollarSign },

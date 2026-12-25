@@ -43,6 +43,7 @@ import { PageContainer } from '@/components/layout/PageContainer';
 import { LoadingPage } from '@/components/common/LoadingSpinner';
 import { categoryLabel } from '@/lib/utils/category';
 import { getGoalEffectiveStatus } from '@/lib/utils/goals';
+import { newPasswordSchema, PASSWORD_MIN_LENGTH } from '@/lib/validation/auth';
 
 type UserProfile = Database['public']['Tables']['users']['Row'];
 type Transaction = Database['public']['Tables']['transactions']['Row'];
@@ -123,8 +124,9 @@ export default function SettingsPage() {
       toast.error('Current password is required');
       return;
     }
-    if (passwordForm.newPassword.length < 6) {
-      toast.error('New password must be at least 6 characters');
+    const newPassword = newPasswordSchema.safeParse(passwordForm.newPassword);
+    if (!newPassword.success) {
+      toast.error(newPassword.error.issues[0]?.message ?? 'Invalid new password');
       return;
     }
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
@@ -565,7 +567,7 @@ export default function SettingsPage() {
                               <Input
                                 id="new-password"
                                 type={showNewPassword ? "text" : "password"}
-                                placeholder="Min 6 characters"
+                                placeholder={`Min ${PASSWORD_MIN_LENGTH} characters`}
                                 value={passwordForm.newPassword}
                                 onChange={(e) => setPasswordForm(prev => ({ ...prev, newPassword: e.target.value }))}
                                 className="bg-foreground/5 border-foreground/10 pr-10 focus:border-brand-blue"
@@ -606,6 +608,9 @@ export default function SettingsPage() {
                             </div>
                           </div>
                         </div>
+                        <p className="text-xs text-muted-foreground">
+                          Use upper and lower case letters, a number and a special character.
+                        </p>
                         <Button type="submit" disabled={updatingPassword} className="w-full bg-brand-blue text-white">
                           <Key className="h-4 w-4 mr-2" />
                           {updatingPassword ? 'Updating...' : 'Save New Password'}

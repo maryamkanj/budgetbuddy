@@ -12,6 +12,7 @@ import { useFeatureAccess } from '@/providers/SubscriptionProvider';
 import Link from 'next/link';
 import { Category, CategoryKind } from '@/lib/actions/categoryConstants';
 import { kindForType } from '@/lib/utils/category';
+import { localToday } from '@/lib/utils/goals';
 import { Database } from '@/types/database';
 import { amountStringSchema, currencySchema, isoDateSchema, transactionNoteSchema, userCategorySchema } from '@/lib/validation';
 import {
@@ -76,7 +77,7 @@ export function TransactionFormModal({
       type: 'Spending',
       currency: 'USD',
       amount: '',
-      date: new Date().toISOString().split('T')[0],
+      date: localToday(),
       category_id: firstOfKind(categories, 'expense'),
       note: '',
       customCategoryName: '',
@@ -107,7 +108,7 @@ export function TransactionFormModal({
         type: 'Spending',
         currency: 'USD',
         amount: '',
-        date: new Date().toISOString().split('T')[0],
+        date: localToday(),
         category_id: firstOfKind(categories, 'expense'),
         note: '',
         customCategoryName: '',

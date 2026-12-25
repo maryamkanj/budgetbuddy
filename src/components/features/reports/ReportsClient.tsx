@@ -71,6 +71,10 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, 
 
   const [selectedYear, setSelectedYear] = useState(year);
 
+  // Current year and the two before it, plus the viewed year if it is older (from the URL).
+  const currentYear = new Date().getFullYear();
+  const yearOptions = [...new Set([0, 1, 2].map(i => String(currentYear - i)).concat(year))].sort().reverse();
+
   const handleYearChange = (newYear: string) => {
     setSelectedYear(newYear);
     const params = new URLSearchParams(searchParams);
@@ -236,9 +240,9 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, 
                   <SelectValue placeholder="Select year" />
                 </SelectTrigger>
                 <SelectContent className="bg-background border-border rounded-xl">
-                  <SelectItem value="2026">2026</SelectItem>
-                  <SelectItem value="2025">2025</SelectItem>
-                  <SelectItem value="2024">2024</SelectItem>
+                  {yearOptions.map(y => (
+                    <SelectItem key={y} value={y}>{y}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               <Button variant="outline" onClick={exportMonthlyCSV} className="h-11 rounded-xl border-border">
