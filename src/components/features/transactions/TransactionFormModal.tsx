@@ -193,7 +193,7 @@ export function TransactionFormModal({
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4 sm:gap-6">
+          <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-4 sm:gap-6">
             <div className="space-y-2">
               <Label htmlFor="type-trigger" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Type</Label>
               <Select
@@ -202,7 +202,7 @@ export function TransactionFormModal({
                   setValue('type', value);
                 }}
               >
-                <SelectTrigger id="type-trigger">
+                <SelectTrigger id="type-trigger" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -219,7 +219,7 @@ export function TransactionFormModal({
                 value={watch('currency')} 
                 onValueChange={(value: 'USD' | 'LBP') => setValue('currency', value)}
               >
-                <SelectTrigger id="currency-trigger">
+                <SelectTrigger id="currency-trigger" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -231,7 +231,7 @@ export function TransactionFormModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 sm:gap-6">
+          <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-4 sm:gap-6">
             <div className="space-y-2">
               <Label htmlFor="amount" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Amount</Label>
               <div className="relative group">
@@ -291,7 +291,7 @@ export function TransactionFormModal({
                 value={watchCategory}
                 onValueChange={(value) => setValue('category_id', value, { shouldValidate: true })}
               >
-                <SelectTrigger id="category-trigger">
+                <SelectTrigger id="category-trigger" className="w-full">
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>

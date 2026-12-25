@@ -52,7 +52,7 @@ export function AllocationDistribution({
   return (
     <div className="flex flex-col h-full gap-8">
       {/* Premium Doughnut Chart Implementation */}
-      <div className="relative w-64 h-64 mx-auto flex items-center justify-center group">
+      <div className="relative w-full max-w-64 aspect-square mx-auto flex items-center justify-center group">
         <svg className="w-full h-full transform -rotate-90 select-none" viewBox="0 0 100 100">
           <defs>
             {colors.map((color, i) => (
@@ -146,7 +146,7 @@ export function AllocationDistribution({
       </div>
       
       {/* Enhanced Allocation List */}
-      <div className="space-y-4 flex-1 overflow-y-auto max-h-96 pr-2 scrollbar-hide">
+      <div className="space-y-4 flex-1 sm:overflow-y-auto sm:max-h-96 sm:pr-2 scrollbar-hide">
         {allocations.length === 0 ? (
           <div className="p-8 text-center border-2 border-dashed border-border rounded-2xl bg-foreground/[0.02]">
             <p className="text-sm font-medium text-muted-foreground">Your salary is waiting to be stashed.</p>
@@ -188,16 +188,16 @@ export function AllocationDistribution({
                     </form>
                   ) : (
                     <div className="p-4 bg-foreground/[0.03] rounded-2xl border border-foreground/5 hover:border-primary/20 hover:bg-foreground/[0.06] transition-all duration-300 group shadow-sm">
-                      <div className="flex justify-between items-center mb-3">
+                      <div className="flex flex-wrap justify-between items-center gap-x-3 gap-y-1 mb-3">
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div className="w-2.5 h-2.5 rounded-full shadow-lg" style={{ backgroundColor: colors[index % colors.length] }} />
-                          <span className="text-sm font-black tracking-tight truncate">{allocation.category}</span>
+                          <span className="text-sm font-black tracking-tight break-words min-w-0">{allocation.category}</span>
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
                           <span className="text-xs font-mono font-bold text-muted-foreground/80">
                             {formatCurrency(allocationAmount(selectedSalary.base_salary, allocation.percentage, selectedSalary.currency), selectedSalary.currency as 'USD' | 'LBP')}
                           </span>
-                          <div className="flex md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-all duration-300 translate-x-1 group-hover:translate-x-0 gap-1">
+                          <div className="flex md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity duration-300 gap-1">
                             <button type="button" aria-label={`Edit allocation ${allocation.category}`} onClick={() => handleEditAllocation(allocation)} className="flex size-11 md:size-auto items-center justify-center md:p-1.5 rounded-lg bg-foreground/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-muted-foreground hover:text-primary-text transition-colors"><Edit className="w-3.5 h-3.5" /></button>
                             <button type="button" aria-label={`Delete allocation ${allocation.category}`} onClick={() => handleDeleteAllocation(allocation.id)} className="flex size-11 md:size-auto items-center justify-center md:p-1.5 rounded-lg bg-foreground/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                           </div>
@@ -225,7 +225,7 @@ export function AllocationDistribution({
             
             {remainingPercentage > 0 && (
               <div className="p-5 bg-primary/[0.04] rounded-2xl border border-primary/10 border-dashed group transition-all hover:bg-primary/[0.06]">
-                <div className="flex justify-between items-center mb-3">
+                <div className="flex flex-wrap justify-between items-center gap-x-3 gap-y-1 mb-3">
                   <div className="flex items-center gap-2.5">
                     <div className="w-2.5 h-2.5 rounded-full bg-primary animate-pulse shadow-glow-primary" />
                     <span className="text-xs font-black text-primary-text uppercase tracking-[0.1em]">Unallocated Balance</span>

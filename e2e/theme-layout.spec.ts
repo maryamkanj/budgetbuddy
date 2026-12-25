@@ -2,13 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { login } from './helpers';
 
 const ROUTES = ['/dashboard', '/transactions', '/goals', '/salaries', '/reports', '/settings'];
-const WIDTHS = [360, 768, 1280];
-
-async function setTheme(page: Page, theme: 'light' | 'dark') {
-  await page.evaluate((t) => localStorage.setItem('theme', t), theme);
-  await page.reload();
-  await expect(page.locator('html')).toHaveClass(theme === 'dark' ? /dark/ : /^(?!.*dark).*$/);
-}
+const WIDTHS = [320, 768, 1024, 1920];
 
 async function noHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(() => {
@@ -19,31 +13,10 @@ async function noHorizontalScroll(page: Page) {
 }
 
 test.describe('theme and layout shell', () => {
-  test('toggle switches theme, persists across reload, light page is light', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await login(page);
-
-    await page.getByRole('radio', { name: 'Light theme' }).click();
-    await expect(page.locator('html')).not.toHaveClass(/dark/);
-    const lightBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(lightBg).toBe('rgb(248, 250, 252)');
-
-    await page.reload();
-    await expect(page.locator('html')).not.toHaveClass(/dark/);
-    await expect(page.getByRole('radio', { name: 'Light theme' })).toHaveAttribute('aria-checked', 'true');
-
-    await page.getByRole('radio', { name: 'Dark theme' }).click();
-    await expect(page.locator('html')).toHaveClass(/dark/);
-    const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(darkBg).toBe('rgb(2, 6, 23)');
-  });
-
-  for (const theme of ['light', 'dark'] as const) {
-    for (const width of WIDTHS) {
-      test(`no horizontal scroll, ${theme}, ${width}px`, async ({ page }) => {
+  for (const width of WIDTHS) {
+      test(`no horizontal scroll, ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 800 });
         await login(page);
-        await setTheme(page, theme);
         for (const route of ROUTES) {
           await page.goto(route);
           await page.waitForLoadState('networkidle');
@@ -57,7 +30,6 @@ test.describe('theme and layout shell', () => {
           expect(reachable, route).toBe(true);
         }
       });
-    }
   }
 
   test('mobile drawer: hidden by default, opens, closes with Escape, keyboard reachable', async ({ page }) => {
@@ -94,13 +66,9 @@ test.describe('theme and layout shell', () => {
     }
   });
 
-  test('login page honours theme without flash (class set before hydration)', async ({ page }) => {
+  test('the app is always dark, even when the device prefers light', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto('/login');
-    await expect(page.locator('html')).not.toHaveClass(/dark/);
-    await page.emulateMedia({ colorScheme: 'dark' });
-    await page.evaluate(() => localStorage.removeItem('theme'));
-    await page.reload();
     await expect(page.locator('html')).toHaveClass(/dark/);
   });
 });

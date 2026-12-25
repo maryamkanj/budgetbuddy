@@ -20,7 +20,7 @@ export function SummaryCards({
   activeGoals
 }: SummaryCardsProps) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
+    <div className="grid grid-cols-1 @lg:grid-cols-2 @4xl:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
       <StatCard
         title="Total Spending"
         value={<FinancialNumber amount={-Math.abs(totalSpending)} currency={currency} showSign={false} />}

@@ -113,7 +113,7 @@ export function CategoryChart({ data, currency }: CategoryChartProps) {
         {slices.map(s => (
           <li key={s.name} className="flex items-center gap-2">
             <span className="h-3 w-3 shrink-0 rounded-sm" style={{ backgroundColor: s.color }} aria-hidden="true" />
-            <span className="min-w-0 flex-1 truncate text-foreground">{s.name}</span>
+            <span className="min-w-0 flex-1 break-words text-foreground">{s.name}</span>
             <span className="font-mono text-muted-foreground">{formatCurrency(s.value, currency)}</span>
             <span className="w-14 text-right font-mono text-xs text-muted-foreground">{s.percentage.toFixed(1)}%</span>
           </li>

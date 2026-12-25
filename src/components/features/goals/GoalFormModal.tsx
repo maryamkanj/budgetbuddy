@@ -127,7 +127,7 @@ export function GoalFormModal({
               {errors.title && <p className="text-xs text-destructive">{errors.title.message}</p>}
             </div>
 
-            <div className="grid grid-cols-2 gap-4 sm:gap-6">
+            <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-4 sm:gap-6">
               <div className="space-y-2">
                 <Label htmlFor="target_amount" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Target Amount</Label>
                 <div className="relative">
@@ -154,7 +154,7 @@ export function GoalFormModal({
                   value={watchCurrency} 
                   onValueChange={(value: 'USD' | 'LBP') => setValue('target_currency', value)}
                 >
-                  <SelectTrigger id="target_currency_trigger">
+                  <SelectTrigger id="target_currency_trigger" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -166,7 +166,7 @@ export function GoalFormModal({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 sm:gap-6">
+            <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-4 sm:gap-6">
               <div className="space-y-2">
                 <Label htmlFor="current_amount" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Current Progress</Label>
                 <div className="relative">

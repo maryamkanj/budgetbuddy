@@ -29,7 +29,7 @@ export function SalarySummaryCards({
   const totalAllocatedPercentage = sumMoney(salaryAllocations.map(alloc => toNumber(alloc.percentage)));
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
+    <div className="grid grid-cols-1 @lg:grid-cols-2 @4xl:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
       <StatCard
         title="Total Salaries"
         value={salaries.length}

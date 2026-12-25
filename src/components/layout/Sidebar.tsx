@@ -22,7 +22,6 @@ import {
   Shield,
   Download
 } from 'lucide-react';
-import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { useSupabaseAuth } from '@/providers/SupabaseAuthProvider';
 import { useSubscription } from '@/providers/SubscriptionProvider';
 
@@ -241,10 +240,6 @@ export default function Sidebar() {
               );
             })}
           </nav>
-
-          <div className="px-3 pt-3 border-t border-border">
-            <ThemeToggle />
-          </div>
 
           {mounted && userProfile && (
             <div className="p-3">

@@ -79,9 +79,9 @@ export function GoalsProgress({ goals, limit = 3 }: GoalsProgressProps) {
               <div className="absolute top-0 right-0 p-2 opacity-5 pointer-events-none">
                 <PiggyBank className="h-12 w-12 text-primary-text" />
               </div>
-              <div className="flex justify-between items-start relative z-10">
-                <h4 className="font-semibold text-sm truncate pr-2">{goal.title}</h4>
-                <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap justify-between items-start gap-x-2 relative z-10 [overflow-wrap:anywhere]">
+                <h4 className="min-w-0 flex-1 basis-40 font-semibold text-sm break-words">{goal.title}</h4>
+                <div className="flex items-center gap-2 shrink-0 ml-auto">
                   {daysRemaining !== null && (
                     <span className={`text-2xs px-2 py-0.5 rounded-full font-medium ${
                       urgency === 'critical' ? 'bg-destructive/10 text-destructive border border-destructive/20' :
@@ -121,10 +121,10 @@ export function GoalsProgress({ goals, limit = 3 }: GoalsProgressProps) {
                 }`} 
               />
 
-              <div className="flex flex-col sm:flex-row justify-between gap-2 text-2xs text-muted-foreground pt-1">
+              <div className="flex flex-wrap justify-between gap-2 text-2xs text-muted-foreground pt-1">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <DollarSign className="h-3 w-3 text-primary-text shrink-0" />
-                  <span className="font-mono truncate">{formatCurrency(goal.current_amount, goal.target_currency)} / {formatCurrency(goal.target_amount, goal.target_currency)}</span>
+                  <span className="font-mono min-w-0 [overflow-wrap:anywhere]">{formatCurrency(goal.current_amount, goal.target_currency)} / {formatCurrency(goal.target_amount, goal.target_currency)}</span>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <Calendar className="h-3 w-3" />

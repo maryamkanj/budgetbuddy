@@ -138,7 +138,7 @@ export function SalaryFormModal({
                   value={watchCurrency} 
                   onValueChange={(value: 'USD' | 'LBP') => setValue('currency', value)}
                 >
-                  <SelectTrigger id="currency_trigger">
+                  <SelectTrigger id="currency_trigger" className="w-full">
                     <SelectValue placeholder="USD" />
                   </SelectTrigger>
                   <SelectContent>

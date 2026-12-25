@@ -94,7 +94,7 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-4 md:gap-6">
           <Card className="border border-foreground/10 shadow-sm bg-card/70 backdrop-blur-md">
             <CardHeader className="pb-4">
               <CardTitle className="text-lg flex items-center gap-2">
@@ -107,11 +107,11 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
             <CardContent className="space-y-4">
               <div>
                 <p className="text-sm text-muted-foreground mb-1">Base Salary</p>
-                <p className="text-2xl font-mono font-bold text-foreground">
+                <p className="text-2xl font-mono font-bold text-foreground [overflow-wrap:anywhere]">
                   {formatCurrency(salary.base_salary, salary.currency as 'USD' | 'LBP')}
                 </p>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="flex flex-wrap gap-x-8 gap-y-3">
                 <div>
                   <p className="text-sm text-muted-foreground mb-1">Currency</p>
                   <p className="text-lg font-medium text-foreground">{salary.currency}</p>
@@ -137,7 +137,7 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <div className="flex justify-between text-sm mb-2">
+                <div className="flex flex-wrap justify-between gap-x-3 text-sm mb-2">
                   <span className="text-muted-foreground font-medium">Allocated</span>
                   <span className="font-mono font-semibold text-foreground">
                     {formatCurrency(totalAllocated, salary.currency as 'USD' | 'LBP')}
@@ -150,7 +150,7 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
               </div>
 
               <div>
-                <div className="flex justify-between text-sm mb-2">
+                <div className="flex flex-wrap justify-between gap-x-3 text-sm mb-2">
                   <span className="text-muted-foreground font-medium">Remaining</span>
                   <span className="font-mono font-semibold text-foreground">
                     {formatCurrency(remainingAmount, salary.currency as 'USD' | 'LBP')}
@@ -201,7 +201,7 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
                     className="flex items-center justify-between p-4 border border-foreground/10 rounded-lg bg-foreground/5 hover:bg-foreground/10 transition-colors duration-300"
                   >
                     <div className="flex-1 min-w-0">
-                      <h2 className="font-semibold text-foreground truncate">{allocation.category}</h2>
+                      <h2 className="font-semibold text-foreground break-words">{allocation.category}</h2>
                       <p className="text-sm text-muted-foreground mt-1">
                         {allocation.percentage}% of salary
                       </p>

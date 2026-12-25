@@ -255,3 +255,9 @@ input, button {
 .recharts-tooltip-wrapper .recharts-tooltip-item {
   color: var(--foreground) !important;
 }
+/* Grid cells may shrink below their content, so long names truncate instead of pushing the page wide. */
+@layer base {
+  .grid > * {
+    min-width: 0;
+  }
+}

@@ -68,8 +68,8 @@ export function UsageMeter({
   return (
     <Card className={`border-border shadow-sm rounded-2xl bg-card/60 backdrop-blur-md ${getSizeStyles(size)} ${className}`}>
       <CardContent className="p-0">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div className="flex min-w-0 items-center gap-2">
             {icon}
             <h3 className="font-bold text-sm text-foreground uppercase tracking-wider">{title}</h3>
           </div>
@@ -79,7 +79,7 @@ export function UsageMeter({
         </div>
 
         <div className="space-y-3">
-          <div className="flex justify-between text-xs font-mono">
+          <div className="flex flex-wrap justify-between gap-x-2 text-xs font-mono">
             <span className="text-muted-foreground font-medium">
               {current.toLocaleString()} / {limit.toLocaleString()} {unit}
             </span>

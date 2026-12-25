@@ -96,11 +96,11 @@ export function SalaryOverview({
           </div>
         </div>
       </CardHeader>
-      <CardContent className="pt-0">
+      <CardContent className="pt-0 px-3 sm:px-6">
         <div className="space-y-4">
-          <div className="bg-primary/10 p-4 rounded-lg">
+          <div className="@container bg-primary/10 p-4 rounded-lg">
             <div className="flex flex-col items-center text-center">
-              <p className="text-3xl font-bold text-foreground">
+              <p className="max-w-full text-[length:clamp(1.25rem,9cqi,1.875rem)] font-bold text-foreground [overflow-wrap:anywhere]">
                 {formatCurrency(selectedSalary.base_salary || 0, selectedSalary.currency as 'USD' | 'LBP')}
               </p>
               <p className="text-sm text-muted-foreground mt-1">
@@ -118,16 +118,16 @@ export function SalaryOverview({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-0">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-4">
               {/* Allocation Form Container */}
-              <Card className="border border-foreground/10 shadow-sm bg-card/70 backdrop-blur-md rounded-2xl lg:rounded-r-none">
+              <Card className="border border-foreground/10 shadow-sm bg-card/70 backdrop-blur-md rounded-2xl">
                 <CardHeader className="pb-4">
                   <CardTitle className="text-lg flex items-center gap-2 font-bold">
                     <DollarSign className="h-5 w-5 text-primary-text" />
                     Add Allocation
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="pt-0 h-full pb-6">
+                <CardContent className="px-4 sm:px-6 pt-0 h-full pb-6">
                   <AllocationForm 
                     salary={selectedSalary} 
                     allocations={allocations} 
@@ -138,14 +138,14 @@ export function SalaryOverview({
               </Card>
               
               {/* Pie Chart Container */}
-              <Card className="border border-foreground/10 shadow-sm bg-card/70 backdrop-blur-md rounded-2xl lg:rounded-l-none lg:border-l-0">
+              <Card className="border border-foreground/10 shadow-sm bg-card/70 backdrop-blur-md rounded-2xl">
                 <CardHeader className="pb-4">
                   <CardTitle className="text-lg flex items-center gap-2 font-bold">
                     <PieChart className="h-5 w-5 text-primary-text" />
                     Allocation Distribution
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="pt-0 h-full">
+                <CardContent className="px-4 sm:px-6 pt-0 h-full">
                   <AllocationDistribution
                     selectedSalary={selectedSalary}
                     allocations={allocations}

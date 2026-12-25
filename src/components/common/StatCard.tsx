@@ -40,9 +40,9 @@ export function StatCard({
           <Icon className={cn("h-4 w-4", iconColor)} />
         </div>
       </CardHeader>
-      <CardContent>
-        <div className="flex items-baseline gap-2">
-          <div className="text-xl sm:text-2xl font-bold tracking-tight text-foreground font-mono">
+      <CardContent className="@container">
+        <div className="flex flex-wrap items-baseline gap-2">
+          <div className="min-w-0 max-w-full text-[length:clamp(1rem,9cqi,1.5rem)] font-bold tracking-tight text-foreground font-mono [overflow-wrap:anywhere]">
             {value}
           </div>
           {trend && (

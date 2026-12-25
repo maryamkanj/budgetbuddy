@@ -50,7 +50,7 @@ export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['publ
 
   if (loading && !goals.length) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" role="status" aria-busy="true">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-6" role="status" aria-busy="true">
         <span className="sr-only">Loading your goals...</span>
         {Array.from({ length: 3 }).map((_, i) => (
           <Skeleton key={i} className="h-72 rounded-2xl" />
@@ -61,7 +61,7 @@ export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['publ
 
   return (
     <div className="space-y-8">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+      <div className="grid grid-cols-1 @lg:grid-cols-2 @4xl:grid-cols-4 gap-4 sm:gap-6">
         <StatCard
           title="Total Goals"
           value={stats.total}
@@ -131,7 +131,7 @@ export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['publ
             </Button>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-6">
             {filteredGoals.map((goal) => {
               const progress = goal.target_amount > 0 ? (goal.current_amount / goal.target_amount) * 100 : 0;
               const effectiveStatus = getGoalEffectiveStatus(goal);
@@ -155,7 +155,7 @@ export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['publ
 
                   <CardHeader className="pb-4 pt-6 px-6">
                     <div className="space-y-1">
-                      <CardTitle className="text-xl font-bold leading-tight group-hover:text-primary-text transition-colors pr-20 truncate">
+                      <CardTitle className="text-xl font-bold leading-tight group-hover:text-primary-text transition-colors line-clamp-2 break-words">
                         {goal.title}
                       </CardTitle>
                       <div className="flex items-center gap-2 text-sm">
@@ -169,14 +169,14 @@ export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['publ
 
                   <CardContent className="px-6 pb-6 space-y-6">
                     <div className="space-y-4">
-                      <div className="flex justify-between items-end">
+                      <div className="flex flex-wrap justify-between items-end gap-x-4 gap-y-2">
                         <div className="space-y-1">
                           <p className="text-xs font-bold uppercase tracking-widest opacity-50">Current</p>
                           <p className="text-2xl font-mono font-bold tracking-tighter">
                             {formatCurrency(goal.current_amount, goal.target_currency as "USD" | "LBP")}
                           </p>
                         </div>
-                        <div className="text-right space-y-1">
+                        <div className="ml-auto text-right space-y-1">
                           <p className="text-xs font-bold uppercase tracking-widest opacity-50">Target</p>
                           <p className="text-lg font-mono font-medium opacity-80">
                             {formatCurrency(goal.target_amount, goal.target_currency as "USD" | "LBP")}

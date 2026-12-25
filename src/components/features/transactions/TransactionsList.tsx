@@ -72,7 +72,7 @@ export function TransactionsList({
 
   return (
     <div className="space-y-8">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+      <div className="grid grid-cols-1 @lg:grid-cols-2 @4xl:grid-cols-4 gap-4 sm:gap-6">
         <StatCard
           title="Monthly Spending"
           value={<FinancialNumber amount={-Math.abs(stats.spending)} currency={currency} showSign={false} />}
@@ -199,9 +199,9 @@ export function TransactionsList({
                 {dateTransactions.map((transaction) => (
                   <Card
                     key={transaction.id}
-                    className="group flex flex-col md:flex-row md:items-center justify-between p-4 sm:p-6 border-border shadow-sm hover:shadow-md transition-all duration-300 gap-4 md:gap-6"
+                    className="group flex flex-row flex-wrap items-center justify-between p-4 sm:p-6 border-border shadow-sm hover:shadow-md transition-all duration-300 gap-4 md:gap-6"
                   >
-                    <div className="flex items-center gap-4 sm:gap-6 flex-1 min-w-0">
+                    <div className="flex items-center gap-4 sm:gap-6 flex-1 min-w-0 basis-64">
                       <div className={`h-12 w-12 sm:h-14 sm:w-14 rounded-xl flex items-center justify-center flex-shrink-0 transition-all duration-300 group-hover:scale-110 shadow-sm ${transaction.type === 'Spending'
                         ? 'bg-destructive/10 text-destructive'
                         : 'bg-brand-success/10 text-brand-success'
@@ -226,8 +226,8 @@ export function TransactionsList({
                       </div>
                     </div>
 
-                    <div className="flex flex-row items-center justify-between md:justify-end gap-4 sm:gap-10">
-                      <div className="text-left sm:text-right min-w-0 sm:min-w-32">
+                    <div className="ml-auto flex flex-row flex-wrap items-center justify-end gap-x-4 gap-y-2">
+                      <div className="text-right min-w-0">
                         <p className={`font-mono font-bold text-lg sm:text-2xl tracking-tighter ${transaction.type === 'Spending' ? 'text-foreground' : 'text-brand-success'
                           }`}>
                           {transaction.type === 'Spending' ? '-' : '+'}{formatCurrency(transaction.amount, transaction.currency as 'USD' | 'LBP')}

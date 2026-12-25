@@ -100,9 +100,9 @@ export function DashboardClient({
         activeGoals={activeGoalsCount}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 @4xl:grid-cols-3 gap-8">
+        <div className="@4xl:col-span-2 space-y-8">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-6">
             <div className="space-y-4">
               <h2 className="text-sm font-medium text-muted-foreground">Spending by Category</h2>
               <CategoryChart data={summary.spendingByCategory} currency={currency} />
@@ -130,7 +130,7 @@ export function DashboardClient({
                     key={transaction.id}
                     className="group flex items-center justify-between p-3 rounded-2xl hover:bg-foreground/5 transition-all duration-300 border border-transparent hover:border-foreground/5 hover:translate-x-1"
                   >
-                    <div className="flex items-center gap-4">
+                    <div className="flex min-w-0 flex-1 items-center gap-4">
                       <div className={`p-2 rounded-full transition-colors ${transaction.type === 'Saving' ? 'bg-brand-success/10 text-brand-success' : 'bg-muted text-muted-foreground group-hover:bg-destructive/10 group-hover:text-destructive'}`} />
                       <div className="min-w-0 flex-1">
                         <p className="font-medium text-sm truncate">
@@ -141,7 +141,7 @@ export function DashboardClient({
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex shrink-0 flex-col items-end gap-1 pl-2 sm:flex-row sm:items-center sm:gap-3">
                       <div className="text-right">
                         <p className={`font-mono font-bold text-sm ${transaction.type === 'Saving' ? 'text-brand-success' : 'text-foreground'}`}>
                           {transaction.type === 'Saving' ? '+' : '-'}
@@ -208,15 +208,15 @@ export function DashboardClient({
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                <div className="flex justify-between items-center">
+                <div className="flex flex-wrap justify-between items-center gap-x-3">
                   <span className="text-sm text-muted-foreground">Transactions this month</span>
                   <span className="font-bold">{summary.count}</span>
                 </div>
-                <div className="flex justify-between items-center">
+                <div className="flex flex-wrap justify-between items-center gap-x-3">
                   <span className="text-sm text-muted-foreground">Active Goals</span>
                   <span className="font-bold">{activeGoalsCount}</span>
                 </div>
-                <div className="flex justify-between items-center">
+                <div className="flex flex-wrap justify-between items-center gap-x-3">
                   <span className="text-sm text-muted-foreground">Avg. Transaction (month)</span>
                   <span className="font-mono font-bold">
                     {formatCurrency(avgTransactionAmount, currency)}
@@ -236,22 +236,22 @@ export function DashboardClient({
             <CardContent>
               <div className="space-y-4">
                 <div>
-                  <div className="flex justify-between items-center mb-2">
+                  <div className="flex flex-wrap justify-between items-center gap-x-3 mb-2">
                     <span className="text-sm text-muted-foreground">Monthly Budget</span>
-                    <span className="font-bold">
+                    <span className="ml-auto min-w-0 text-right font-bold break-words">
                       {salary ?
                         `${salary.salary_name || 'Salary'}${salary.company_name ? ` • ${salary.company_name}` : ''}` :
                         'Not Set'
                       }
                     </span>
                   </div>
-                  <div className="flex justify-between items-center mb-2">
+                  <div className="flex flex-wrap justify-between items-center gap-x-3 mb-2">
                     <span className="text-sm text-muted-foreground">Spent this month</span>
                     <span className="font-mono font-bold text-foreground">
                       {formatCurrency(summary.totalSpending, currency)}
                     </span>
                   </div>
-                  <div className="flex justify-between items-center">
+                  <div className="flex flex-wrap justify-between items-center gap-x-3">
                     <span className="text-sm text-muted-foreground">Remaining</span>
                     <span className="font-mono font-bold text-primary-text">
                       {salary ? formatCurrency(sumMoney([salaryInDisplayCurrency, -summary.totalSpending]), currency) : 'N/A'}
@@ -285,7 +285,7 @@ export function DashboardClient({
             <CardContent>
               {salary ? (
                 <div className="space-y-4">
-                  <div className="flex justify-between items-center">
+                  <div className="flex flex-wrap justify-between items-center gap-x-3">
                     <span className="text-sm font-medium text-foreground">Monthly Salary</span>
                     <span className="font-mono text-lg font-bold text-foreground">
                       {formatCurrency(salary.base_salary, salary.currency)}

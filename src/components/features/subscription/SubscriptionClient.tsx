@@ -79,7 +79,7 @@ export function SubscriptionClient() {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-4xl mx-auto pt-8">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-4 max-w-4xl mx-auto pt-8">
         <UsageMeter
           title="Monthly Transactions"
           current={usageLimits.transactions.current}
@@ -129,7 +129,7 @@ export function SubscriptionClient() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 max-w-6xl mx-auto pt-8">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-6 max-w-6xl mx-auto pt-8">
         {plans.map((plan) => (
           <Card
             key={plan.id}

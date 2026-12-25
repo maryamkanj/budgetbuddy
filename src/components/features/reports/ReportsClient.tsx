@@ -257,7 +257,7 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, 
           }
         />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-6">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-4 sm:gap-6">
           <StatCard
             title="Total Income"
             value={formatCurrency(yearlySummary.income, 'USD')}
@@ -318,9 +318,9 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, 
               {monthlyReports.map((report) => (
                 <div key={report.month} className="flex items-center justify-between p-4 bg-secondary/50 rounded-lg">
                   <div className="flex-1">
-                    <div className="flex items-center gap-4 mb-2">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-2">
                       <span className="font-medium text-sm w-12">{report.month}</span>
-                      <div className="flex-1 grid grid-cols-3 gap-4 text-sm">
+                      <div className="flex-1 min-w-0 basis-40 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-x-4 gap-y-1 text-sm">
                         <div>
                           <span className="text-muted-foreground">Income: </span>
                           <span className="font-medium text-income">{formatCurrency(report.income, 'USD')}</span>
@@ -337,7 +337,7 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, 
                         </div>
                       </div>
                     </div>
-                    <div className="ml-12">
+                    <div className="sm:ml-12">
                       <div className="w-full bg-secondary rounded-full h-2">
                         <Progress
                           value={Math.max(0, Math.min(100, report.savingsRate))}
@@ -462,17 +462,17 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, 
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Button variant="outline" className="h-20 flex-col" onClick={exportMonthlyCSV}>
-                <Download className="h-6 w-6 mb-2" />
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-4">
+              <Button variant="outline" className="h-auto md:h-auto min-h-24 flex-col whitespace-normal text-center leading-snug py-4" onClick={exportMonthlyCSV}>
+                <Download className="size-6" />
                 <span>Monthly Report (CSV)</span>
               </Button>
-              <Button variant="outline" className="h-20 flex-col" onClick={exportAnnualPDF}>
-                <FileText className="h-6 w-6 mb-2" />
+              <Button variant="outline" className="h-auto md:h-auto min-h-24 flex-col whitespace-normal text-center leading-snug py-4" onClick={exportAnnualPDF}>
+                <FileText className="size-6" />
                 <span>Annual Summary (PDF)</span>
               </Button>
-              <Button variant="outline" className="h-20 flex-col" onClick={exportCategoryCSV}>
-                <PieChart className="h-6 w-6 mb-2" />
+              <Button variant="outline" className="h-auto md:h-auto min-h-24 flex-col whitespace-normal text-center leading-snug py-4" onClick={exportCategoryCSV}>
+                <PieChart className="size-6" />
                 <span>Category Analysis (CSV)</span>
               </Button>
             </div>

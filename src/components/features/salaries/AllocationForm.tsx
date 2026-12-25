@@ -223,7 +223,7 @@ export function AllocationForm({
         </div>
 
         <div className="space-y-3">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-wrap justify-between items-center gap-x-2">
             <Label htmlFor="percentage" className="text-sm font-medium text-muted-foreground">
               Percentage
             </Label>

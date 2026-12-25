@@ -31,7 +31,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
             </p>
           </div>
 
-          <div className="relative h-[300px] sm:h-[400px] w-full max-w-[500px] mx-auto lg:mx-0 scale-[0.85] sm:scale-100 origin-center lg:origin-left">
+          <div className="relative hidden sm:block h-[300px] sm:h-[400px] w-full max-w-[500px] mx-auto lg:mx-0 scale-[0.85] sm:scale-100 origin-center lg:origin-left">
 
             <motion.div
               initial={{ x: -20, y: 20, opacity: 0, rotate: -5 }}
