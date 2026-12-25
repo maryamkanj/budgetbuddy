@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, ReactNode, useMemo, useCallback } from 'react';
+import { createContext, useContext, useState, ReactNode, useMemo, useCallback } from 'react';
 
 
 import {
@@ -47,18 +47,13 @@ export function SubscriptionProvider({
 }) {
     const { userProfile } = useSupabaseAuth();
 
-    const [tier, setTier] = useState<SubscriptionTier>('Free');
+    // Derived, not copied into state: the server render must already show the real plan.
+    const tier: SubscriptionTier = userProfile?.subscription_tier ?? 'Free';
     const [usage, setUsage] = useState<UsageData>(initialUsage || {
         transactions: 0,
         goals: 0,
         salaries: 0
     });
-
-    useEffect(() => {
-        if (userProfile?.subscription_tier) {
-            setTier(userProfile.subscription_tier);
-        }
-    }, [userProfile]);
 
     const plan = SUBSCRIPTION_PLANS[tier];
 
