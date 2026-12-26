@@ -1,14 +1,14 @@
 'use client';
 
 import { createContext, useContext, useState, ReactNode, useMemo, useCallback } from 'react';
-
-
+import { useSupabaseAuth } from '@/providers/SupabaseAuthProvider';
 import {
     SubscriptionTier,
     SubscriptionLimits,
     SubscriptionPlan,
     SUBSCRIPTION_PLANS,
-    canUseCustomCategories
+    canUseCustomCategories,
+    isUnlimited
 } from '@/lib/config/plans';
 
 export type { SubscriptionTier, SubscriptionLimits, SubscriptionPlan };
@@ -23,18 +23,13 @@ export interface SubscriptionContextType {
     tier: SubscriptionTier;
     plan: SubscriptionPlan;
     usage: UsageData;
-    isLoading: boolean;
 
     trackUsage: (type: keyof UsageData, amount?: number, isTotal?: boolean) => void;
     getUsagePercentage: (type: keyof UsageData) => number;
     isNearLimit: (type: keyof UsageData) => boolean;
     isAtLimit: (type: keyof UsageData) => boolean;
-
-    hasFeature: (feature: string) => boolean;
-    canAccess: (requiredTier: SubscriptionTier) => boolean;
 }
 
-import { useSupabaseAuth } from '@/providers/SupabaseAuthProvider';
 
 const SubscriptionContext = createContext<SubscriptionContextType | undefined>(undefined);
 
@@ -57,15 +52,6 @@ export function SubscriptionProvider({
 
     const plan = SUBSCRIPTION_PLANS[tier];
 
-    const hasFeature = useCallback((feature: string): boolean => {
-        return plan.features.includes(feature);
-    }, [plan.features]);
-
-    const canAccess = useCallback((requiredTier: SubscriptionTier): boolean => {
-        const tierHierarchy = { 'Free': 0, 'Pro': 1, 'Business': 2 };
-        return tierHierarchy[tier] >= tierHierarchy[requiredTier];
-    }, [tier]);
-
     const trackUsage = useCallback((type: keyof UsageData, amount: number = 1, isTotal: boolean = false) => {
         setUsage(prev => ({
             ...prev,
@@ -75,7 +61,7 @@ export function SubscriptionProvider({
 
     const getUsagePercentage = useCallback((type: keyof UsageData): number => {
         const limit = plan.limits[type];
-        if (limit >= 999999) return 0;
+        if (isUnlimited(limit)) return 0;
         return Math.min((usage[type] / limit) * 100, 100);
     }, [plan.limits, usage]);
 
@@ -85,7 +71,7 @@ export function SubscriptionProvider({
 
     const isAtLimit = useCallback((type: keyof UsageData): boolean => {
         const limit = plan.limits[type];
-        if (limit >= 999999) return false;
+        if (isUnlimited(limit)) return false;
         return usage[type] >= limit;
     }, [plan.limits, usage]);
 
@@ -93,13 +79,10 @@ export function SubscriptionProvider({
         tier,
         plan,
         usage,
-        isLoading: false,
         trackUsage,
         getUsagePercentage,
         isNearLimit,
         isAtLimit,
-        hasFeature,
-        canAccess
     }), [
         tier,
         plan,
@@ -108,8 +91,6 @@ export function SubscriptionProvider({
         getUsagePercentage,
         isNearLimit,
         isAtLimit,
-        hasFeature,
-        canAccess
     ]);
 
     return (
@@ -128,20 +109,8 @@ export function useSubscription(): SubscriptionContextType {
 }
 
 export function useFeatureAccess() {
-    const { tier, hasFeature, canAccess } = useSubscription();
-
-    return useMemo(() => ({
-        hasAdvancedAnalytics: hasFeature('advanced_analytics'),
-        hasDataExport: hasFeature('data_export'),
-        hasTeamCollaboration: hasFeature('team_collaboration'),
-        hasApiAccess: hasFeature('api_access'),
-        hasCustomCategories: canUseCustomCategories(tier),
-        canAccessPro: canAccess('Pro'),
-        canAccessBusiness: canAccess('Business'),
-        isFree: tier === 'Free',
-        isPro: tier === 'Pro',
-        isBusiness: tier === 'Business'
-    }), [tier, hasFeature, canAccess]);
+    const { tier } = useSubscription();
+    return useMemo(() => ({ hasCustomCategories: canUseCustomCategories(tier) }), [tier]);
 }
 
 export function useUsageLimits() {

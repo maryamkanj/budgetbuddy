@@ -110,14 +110,14 @@ export function GoalFormModal({
       <DialogContent className="sm:max-w-md text-foreground">
         <DialogHeader>
           <DialogTitle>
-            {editingGoal ? 'Edit Stash' : 'New Piggy Stash'}
+            {editingGoal ? 'Edit Goal' : 'New Goal'}
           </DialogTitle>
           <DialogDescription className="sr-only">Set a name, target amount and deadline for your savings goal.</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="title" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Stash Title</Label>
+              <Label htmlFor="title" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Goal Title</Label>
               <Input
                 id="title"
                 {...register('title')}
@@ -214,7 +214,7 @@ export function GoalFormModal({
                 type="submit"
                 disabled={isSubmitting}
               >
-                {isSubmitting ? 'Stashing...' : (editingGoal ? 'Update Stash' : 'Start Stashing')}
+                {isSubmitting ? 'Saving...' : (editingGoal ? 'Save Changes' : 'Create Goal')}
               </Button>
             </div>
           </form>

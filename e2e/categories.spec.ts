@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { login } from './helpers';
 
-// Step 12 smoke test: unified categories end to end.
+// Unified categories, end to end.
 // login -> add transaction with a new custom category -> see it in list and dashboard
 // -> deleting the category is blocked while in use -> delete transaction -> delete category -> logout
 

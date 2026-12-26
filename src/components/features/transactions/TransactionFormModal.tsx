@@ -22,6 +22,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { errorMessage } from '@/lib/utils/errorMessage';
 
 type Transaction = Database['public']['Tables']['transactions']['Row'];
 
@@ -152,7 +153,7 @@ export function TransactionFormModal({
           setValue('category_id', created.id);
           setValue('customCategoryName', '');
         } catch (err) {
-          toast.error(err instanceof Error ? err.message : 'Failed to create category');
+          toast.error(errorMessage(err, 'Failed to create category'));
           return;
         }
       }

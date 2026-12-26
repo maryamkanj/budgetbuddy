@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { DeleteAccountDialog } from '@/components/features/settings/DeleteAccountDialog';
 import { useSupabaseAuth } from '@/providers/SupabaseAuthProvider';
 import { newPasswordSchema, PASSWORD_MIN_LENGTH } from '@/lib/validation/auth';
+import { errorMessage } from '@/lib/utils/errorMessage';
 
 export function AccountTab() {
   const { signOut, changePassword, deleteAccount } = useSupabaseAuth();
@@ -65,7 +66,7 @@ export function AccountTab() {
       }, 500);
 
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'An unexpected error occurred';
+      const message = errorMessage(err, 'An unexpected error occurred');
       console.error('Password change error:', err);
       toast.error(message, { id: toastId });
       setUpdatingPassword(false);
@@ -95,9 +96,9 @@ export function AccountTab() {
 
   return (
     <>
-                   <Card className="border-foreground/10 shadow-premium bg-card/50 backdrop-blur-md">
+                   <Card className="border-foreground/10 bg-card/50 backdrop-blur-md">
                      <CardHeader className="pb-4 sm:pb-6">
-                       <CardTitle className="flex items-center gap-3 text-lg sm:text-xl font-brand">
+                       <CardTitle className="flex items-center gap-3 text-lg sm:text-xl">
                          <Shield className="h-5 w-5 text-brand-muted" />
                          Account Security
                        </CardTitle>
@@ -105,7 +106,7 @@ export function AccountTab() {
                      <CardContent className="space-y-10">
                        {!isChangingPassword ? (
                          <div className="space-y-4">
-                           <p className="font-display font-bold text-foreground">Password Management</p>
+                           <p className="font-bold text-foreground">Password Management</p>
                            <p className="text-xs sm:text-sm text-muted-foreground">
                              Keep your account secure by updating your password regularly.
                            </p>
@@ -121,7 +122,7 @@ export function AccountTab() {
                        ) : (
                          <form onSubmit={handlePasswordChange} className="space-y-6">
                            <div className="flex items-center justify-between border-b border-foreground/5 pb-3">
-                             <p className="font-display font-bold text-foreground">Change Password</p>
+                             <p className="font-bold text-foreground">Change Password</p>
                              <Button
                                type="button"
                                variant="ghost"
@@ -219,7 +220,7 @@ export function AccountTab() {
                        )}
 
                        <div className="pt-6 border-t border-foreground/5">
-                         <p className="font-display font-bold text-foreground mb-1.5">Danger Zone</p>
+                         <p className="font-bold text-foreground mb-1.5">Danger Zone</p>
                          <p className="text-xs text-muted-foreground mb-5">Actions here are permanent and cannot be reversed.</p>
                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                            <Button onClick={handleLogout} variant="ghost" className="border border-foreground/10 hover:bg-foreground/5">

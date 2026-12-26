@@ -1,5 +1,5 @@
 -- ============================================================
--- 004_categories.sql  (step 12: unify categories)
+-- 004_categories.sql  (unified categories)
 -- ============================================================
 -- One `categories` table replaces the three overlapping models
 -- (transaction_category enum, transactions.user_category text,

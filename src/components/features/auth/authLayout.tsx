@@ -14,7 +14,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
 
         <div className="relative z-20 space-y-8 lg:space-y-12">
           <div className="space-y-4 lg:space-y-6 text-center lg:text-left">
-            <h1 className="text-4xl sm:text-5xl xl:text-6xl font-archivo font-black tracking-tight text-foreground leading-tight">
+            <h1 className="text-4xl sm:text-5xl xl:text-6xl font-black tracking-tight text-foreground leading-tight">
               Secure your <br className="hidden sm:block" />
               <span className="text-primary-text relative inline-block">
                 financial path.
@@ -61,8 +61,8 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
               className="absolute top-8 sm:top-12 left-32 sm:left-44 z-40 bg-card/80 backdrop-blur-xl border border-foreground/10 rounded-2xl shadow-2xl w-52 sm:w-64 p-4 sm:p-5"
             >
               <div className="flex items-center justify-between mb-3 sm:mb-4 pb-2 sm:pb-3 border-b border-foreground/5">
-                <span className="text-2xs sm:text-xs font-archivo font-bold text-foreground uppercase tracking-wider">Recent Activity</span>
-                <span className="text-2xs font-archivo font-medium text-accent">Manage</span>
+                <span className="text-2xs sm:text-xs font-bold text-foreground uppercase tracking-wider">Recent Activity</span>
+                <span className="text-2xs font-medium text-accent">Manage</span>
               </div>
               <div className="space-y-3 sm:space-y-4">
                 <div className="flex items-center justify-between">
@@ -71,7 +71,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
                       <ShoppingBag className="w-3 h-3 sm:w-4 sm:h-4 text-primary-text" />
                     </div>
                     <div>
-                      <p className="text-2xs font-archivo font-bold text-foreground">Apple Store</p>
+                      <p className="text-2xs font-bold text-foreground">Apple Store</p>
                       <p className="text-2xs font-sans text-muted-foreground">Yesterday, 4:20 PM</p>
                     </div>
                   </div>
@@ -83,7 +83,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
                       <User className="w-3 h-3 sm:w-4 sm:h-4" />
                     </div>
                     <div>
-                      <p className="text-2xs font-archivo font-bold text-foreground">James Miller</p>
+                      <p className="text-2xs font-bold text-foreground">James Miller</p>
                       <p className="text-2xs font-sans text-muted-foreground">Yesterday, 1:15 PM</p>
                     </div>
                   </div>
@@ -101,9 +101,9 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
               <div className="absolute top-0 right-0 w-20 sm:w-24 h-20 sm:h-24 bg-foreground/10 rounded-full blur-2xl -mr-6 sm:-mr-8 -mt-6 sm:-mt-8" />
               <div className="flex items-center gap-2 mb-2 sm:mb-3">
                 <ArrowUpRight className="w-3 h-3 sm:w-4 sm:h-4" />
-                <span className="text-2xs font-archivo font-bold uppercase tracking-wider">Invested</span>
+                <span className="text-2xs font-bold uppercase tracking-wider">Invested</span>
               </div>
-              <p className="text-xl sm:text-2xl font-archivo font-black mb-1">84%</p>
+              <p className="text-xl sm:text-2xl font-black mb-1">84%</p>
               <div className="h-1 sm:h-1.5 w-full bg-foreground/20 rounded-full overflow-hidden mb-2">
                 <div className="h-full bg-white w-[84%] rounded-full" />
               </div>

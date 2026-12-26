@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { TrendingUp, AlertTriangle} from 'lucide-react';
 import Link from 'next/link';
 import { useSubscription } from '@/providers/SubscriptionProvider';
+import { isUnlimited } from '@/lib/config/plans';
 
 interface UsageMeterProps {
   title: string;
@@ -30,7 +31,8 @@ export function UsageMeter({
   size = 'md',
   className = ''
 }: UsageMeterProps) {
-  const rawPercentage = (current / limit) * 100;
+  const unlimited = isUnlimited(limit);
+  const rawPercentage = unlimited ? 0 : (current / limit) * 100;
   const displayPercentage = Math.round(rawPercentage);
   const barPercentage = Math.min(rawPercentage, 100);
   const isNearLimit = rawPercentage >= warningThreshold;
@@ -81,22 +83,26 @@ export function UsageMeter({
         <div className="space-y-3">
           <div className="flex flex-wrap justify-between gap-x-2 text-xs font-mono">
             <span className="text-muted-foreground font-medium">
-              {current.toLocaleString()} / {limit.toLocaleString()} {unit}
+              {unlimited
+                ? `${current.toLocaleString('en-US')} ${unit}`
+                : `${current.toLocaleString('en-US')} / ${limit.toLocaleString('en-US')} ${unit}`}
             </span>
             <span className={`font-black ${isAtLimit ? 'text-destructive' :
                 isNearLimit ? 'text-warning' :
                   'text-primary-text'
               }`}>
-              {displayPercentage}%
+              {unlimited ? 'Unlimited' : `${displayPercentage}%`}
             </span>
           </div>
 
-          <div className="relative h-2 w-full bg-foreground/5 rounded-full overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all duration-1000 ease-out ${getProgressColor()}`}
-              style={{ width: `${barPercentage}%` }}
-            />
-          </div>
+          {!unlimited && (
+            <div className="relative h-2 w-full bg-foreground/5 rounded-full overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-1000 ease-out ${getProgressColor()}`}
+                style={{ width: `${barPercentage}%` }}
+              />
+            </div>
+          )}
 
           {(isNearLimit || isAtLimit) && (
             <div className={`flex items-start gap-2 text-2xs leading-tight ${isAtLimit ? 'text-destructive font-bold' : 'text-warning font-medium'
@@ -113,11 +119,11 @@ export function UsageMeter({
 
           {showUpgradeButton && (isNearLimit || isAtLimit) && (
             <div className="pt-2">
-              <Link href={upgradeLink} className="block w-full">
-                <Button className="w-full bg-gradient-to-br from-primary via-primary/95 to-primary/90 text-white shadow-lg shadow-primary/20 rounded-xl px-4 h-9 text-2xs font-black uppercase tracking-widest transition-all">
+              <Button asChild className="w-full bg-gradient-to-br from-primary via-primary/95 to-primary/90 text-white shadow-lg shadow-primary/20 rounded-xl px-4 h-11 md:h-9 text-2xs font-black uppercase tracking-widest transition-all">
+                <Link href={upgradeLink}>
                   Upgrade Plan
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             </div>
           )}
         </div>
@@ -141,7 +147,7 @@ export function TransactionUsageMeter({ current, showUpgradeButton = true }: {
       unit="transactions"
       icon={<TrendingUp className="h-4 w-4 text-primary-text" />}
       warningThreshold={80}
-      showUpgradeButton={showUpgradeButton && limit !== 999999}
+      showUpgradeButton={showUpgradeButton}
       size="sm"
     />
   );
@@ -162,7 +168,7 @@ export function GoalUsageMeter({ current, showUpgradeButton = true }: {
       unit="goals"
       icon={<TrendingUp className="h-4 w-4 text-primary-text" />}
       warningThreshold={80}
-      showUpgradeButton={showUpgradeButton && limit !== 999999}
+      showUpgradeButton={showUpgradeButton}
       size="sm"
     />
   );
@@ -183,7 +189,7 @@ export function SalaryUsageMeter({ current, showUpgradeButton = true }: {
       unit="salaries"
       icon={<TrendingUp className="h-4 w-4 text-primary-text" />}
       warningThreshold={100}
-      showUpgradeButton={showUpgradeButton && limit !== 999999}
+      showUpgradeButton={showUpgradeButton}
       size="sm"
     />
   );

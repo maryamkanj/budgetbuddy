@@ -27,7 +27,7 @@ export function TrendsChart({ data, currency }: TrendsChartProps) {
         title="No data yet"
         description="Weekly spending and saving will appear here once you add transactions."
         action={
-          <Link href="/transactions" className="text-sm font-semibold text-primary-text hover:underline">
+          <Link href="/transactions" className="inline-flex items-center min-h-11 md:min-h-0 text-sm font-semibold text-primary-text hover:underline">
             Add a transaction
           </Link>
         }

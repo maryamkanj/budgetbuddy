@@ -36,8 +36,6 @@ export async function getDashboardDataAction(): Promise<ActionResult<DashboardDa
     const supabase = await createServerSupabase()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return { success: false, error: 'Not authenticated' }
-
-    const client = supabase
     const today = await getUserToday(user.id)
     const month = monthRange(today)
     const weekStarts = lastWeekStarts(today, TREND_WEEKS)
@@ -45,25 +43,25 @@ export async function getDashboardDataAction(): Promise<ActionResult<DashboardDa
 
     const [tRes, gRes, sRes, monthRows, weekRows] = await Promise.all([
       // Recent list only: totals come from the aggregates below.
-      client.from('transactions')
+      supabase.from('transactions')
         .select('*')
         .eq('user_id', user.id)
         .order('date', { ascending: false })
         .order('id', { ascending: false })
         .limit(10),
 
-      client.from('goals')
+      supabase.from('goals')
         .select('*')
         .eq('user_id', user.id)
         .order('deadline', { ascending: true }),
 
-      client.from('salaries')
+      supabase.from('salaries')
         .select('*')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false }),
 
-      fetchAggregates(client, month.from, month.to, 'month'),
-      fetchAggregates(client, weekStarts[0], weeksTo, 'week'),
+      fetchAggregates(supabase, month.from, month.to, 'month'),
+      fetchAggregates(supabase, weekStarts[0], weeksTo, 'week'),
     ])
 
     if (tRes.error) throw tRes.error

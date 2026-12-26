@@ -29,14 +29,16 @@ export function CategoryTrends({ trends }: { trends: CategoryTrend[] }) {
                     <div className={`flex items-center gap-1 text-xs ${trend.change > 0 ? 'text-expense' :
                       trend.change < 0 ? 'text-income' : 'text-muted-foreground'
                       }`}>
-                      {trend.change > 0 ? (
+                      {trend.previous === 0 && trend.current > 0 ? (
+                        'New'
+                      ) : trend.change > 0 ? (
                         <ArrowUpRight className="h-3 w-3" />
                       ) : trend.change < 0 ? (
                         <ArrowDownRight className="h-3 w-3" />
                       ) : (
                         <Minus className="h-3 w-3" />
                       )}
-                      {Math.abs(trend.changePercent).toFixed(1)}%
+                      {trend.previous > 0 && `${Math.abs(trend.changePercent).toFixed(1)}%`}
                     </div>
                   </div>
                 </div>

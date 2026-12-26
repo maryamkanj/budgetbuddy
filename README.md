@@ -1,106 +1,102 @@
-# 💰 BudgetBuddy — Advanced Personal Finance Management
+# BudgetBuddy
 
-**Live Demo: [budgetbuddy-zeta.vercel.app](https://budgetbuddy-zeta.vercel.app)**
+A personal budgeting app: record spending and saving in US dollars or Lebanese pounds, split salaries into categories, follow savings goals, and export yearly reports.
 
-![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)
+It is a portfolio project. The Free, Pro and Business plans are a demonstration of plan limits only: no payments are taken, and the plan cannot be changed from the app.
 
-![BudgetBuddy Dashboard](public/dashboard-screenshot.png)
+![Dashboard](docs/screenshots/dashboard.png)
 
-BudgetBuddy is a premium, feature-rich personal finance application built with a modern tech stack. It empowers users to track spending, manage multiple income sources, set financial goals, and generate detailed reports with ease. Designed for a seamless and responsive experience, it offers real-time data persistence and a sleek, animated UI.
+## Features
 
----
+**Dashboard**
+- This month's spending, saving and net amount, converted to one currency.
+- Spending by category (donut chart) and weekly spending against saving (bar chart). Every chart has a "Show data" table for screen readers and keyboard users.
+- Recent transactions, goal progress, a budget overview based on your latest salary, and plan usage.
+- A short getting-started checklist for new accounts.
 
-## ✨ Features
+**Transactions**
+- Add, edit and delete spending or saving entries in USD or LBP, with a category, date and optional note.
+- Built-in categories, plus your own categories on the Pro and Business plans.
+- Grouped by day, with search and a type filter over the loaded entries and a button to load older ones.
 
-### 📊 **Intelligent Dashboard**
-- **Financial Overview**: Instant summary of total savings, total spending, and net balance.
-- **Spending Trends**: Visual bar charts (Weekly/Monthly) powered by **Recharts**.
-- **Category Breakdown**: Interactive pie charts for spending distribution analysis.
-- **Top Categories**: Quick view of your most frequent spending areas.
+![Transactions](docs/screenshots/transactions.png)
 
-### 💸 **Comprehensive Transaction Management**
-![Transaction Management](public/transactions-screenshot.png)
+**Goals**
+- A target amount in USD or LBP, the amount saved so far and an optional deadline.
+- Status is worked out for you: Active, Completed, Overdue (past the deadline), or Failed when you mark it so.
+- Filter by status.
 
-- **Granular Logging**: Categorize every transaction (Food, Transport, Bills, etc.).
-- **Custom Categories**: Create and manage unique categories that fit your lifestyle.
-- **Optimistic UI**: Experience zero-latency updates with immediate feedback on additions or deletions.
-- **Dynamic Search & Filtering**: Quickly find transactions by category or amount.
+![Goals](docs/screenshots/goals.png)
 
-### 💼 **Advanced Salary & Allocation Tracking**
-- **Multi-Salary Support**: Manage multiple income streams independently.
-- **Percentage-Based Allocation**: Strategically distribute your salary across categories.
-- **Visual Distributions**: Track how much of each salary is allocated vs. unallocated with intuitive cards.
-- **Automated Budgeting**: See how your real spending compares to your planned allocations.
+**Salaries**
+- Several income sources, each split into categories by percentage. The total cannot go above 100%.
+- An allocation chart and a detail page per salary.
 
-### 🎯 **Financial Goals & Motivation**
-![Financial Goals](public/goals-screenshot.png)
+**Reports**
+- Any year with data: total saved and spent, month-by-month breakdown, spending changes by category against the previous month, and goals due that year.
+- Downloads: monthly report (CSV), category analysis (CSV) and annual summary (PDF).
 
-- **Target Tracking**: Set long-term financial targets and monitor progress in real-time.
-- **Visual Progress**: Dynamic progress bars showing current savings vs. the goal amount.
-- **Confetti Completion**: Celebrate your financial milestones with delightful animations upon goal completion.
-- **Historical Analysis**: Keep track of achieved, failed, and active goals.
+**Account and data**
+- Sign up and sign in with email and password, change password, sign out, delete the account and all its data.
+- Export all your data as CSV from Settings.
+- A privacy page explaining what is stored.
 
-### 📝 **Export & Reporting**
-- **Custom Reports**: Generate detailed summaries for specific periods.
-- **PDF Export**: Generate professional PDF reports with one click using **jsPDF** and **Autotable**.
-- **Data Visualization**: Rich, responsive charts to identify spending patterns.
+**Currencies.** Amounts are stored in the currency you entered. Totals convert LBP to USD with a single exchange rate kept in the database (`system_config`), not a live rate.
 
-### 🛡️ **SaaS Capabilities & User Plans**
-- **Usage Enforcement**: Built-in limits for Free vs. Pro plans (e.g., 200 transactions/month, 10 active goals).
-- **Pro Tiers**: Managed via a dedicated `SubscriptionProvider` with feature-locking capabilities.
-- **Secure Authentication**: Robust session management and protected routes using **Supabase SSR**.
+## Security
 
----
+- Row Level Security on every table: an account can read and change only its own rows.
+- Server Actions check the signed-in user, validate input with Zod and return plain error messages.
+- Sign-in and sign-up are rate limited per IP address.
+- Enforced Content Security Policy, HSTS, `X-Frame-Options: DENY` and related headers (see `next.config.ts`).
+- The Supabase service role key is used only on the server, to delete an account.
 
-## 🛠️ Tech Stack
+Plan limits (for example 200 transactions a month on Free), the 100% cap on salary allocations, goal status and field lengths are checked twice: in the Server Actions, and by database triggers (`supabase/migrations/005_db_rules.sql`), so calling the Supabase API directly cannot get around them.
 
-- **Framework**: [Next.js 15+](https://nextjs.org/) (App Router, Server Actions)
-- **Language**: [TypeScript](https://www.typescriptlang.org/) (Strict mode for safety)
-- **Database / Auth**: [Supabase](https://supabase.com/) (SSR, Postgres, Session persistence)
-- **Styling**: [Tailwind CSS v4](https://tailwindcss.com/)
-- **Components**: [Radix UI](https://www.radix-ui.com/) & [shadcn/ui](https://ui.shadcn.com/)
-- **Animations**: [Framer Motion](https://www.framer.com/motion/)
-- **Charts**: [Recharts](https://recharts.org/)
-- **PDF Generation**: [jsPDF](https://github.com/parallax/jsPDF) + [Autotable](https://github.com/simonbengtsson/jspdf-autotable)
-- **Form Management**: [React Hook Form](https://react-hook-form.com/) + [Zod](https://zod.dev/)
+## Tech stack
 
----
+- [Next.js 15](https://nextjs.org/) (App Router, Server Actions) and React 19, in TypeScript
+- [Supabase](https://supabase.com/) for Postgres and authentication (`@supabase/ssr`)
+- [Tailwind CSS v4](https://tailwindcss.com/), [Radix UI](https://www.radix-ui.com/) and [shadcn/ui](https://ui.shadcn.com/) components, [Framer Motion](https://motion.dev/)
+- [React Hook Form](https://react-hook-form.com/) and [Zod](https://zod.dev/)
+- [Recharts](https://recharts.org/) for charts, [jsPDF](https://github.com/parallax/jsPDF) and jsPDF-AutoTable for the PDF
+- [Vitest](https://vitest.dev/) for unit tests, [Playwright](https://playwright.dev/) for end-to-end tests
 
-## 🚀 Getting Started
+## Run it locally
 
-### Prerequisites
-- Node.js (v18 or later)
-- A Supabase Project (URL and Anon/Service Keys)
+You need Node.js 20 or later and a Supabase project.
 
-### Installation
-1.  **Clone the Repository**
-    ```bash
-    git clone https://github.com/maryamkanj/budgetbuddy.git
-    cd budgetbuddy
-    ```
-2.  **Install Dependencies**
-    ```bash
-    npm install
-    ```
-3.  **Environment Setup**
-    Create a `.env.local` file (or copy from `.env.example`) and add your Supabase credentials:
-    ```env
-    NEXT_PUBLIC_SUPABASE_URL=your-supabase-url
-    NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-    SUPABASE_SERVICE_ROLE_KEY=your-service-role-key  # server only, used for account deletion
-    ```
-4.  **Database Setup**
-    - Log in to your [Supabase Dashboard](https://supabase.com/dashboard).
-    - Select your project and navigate to the **SQL Editor**.
-    - Create a **New Query**.
-    - Run `supabase/sql/schema.sql`, then the files in `supabase/migrations/` in order (full list and Auth settings in [docs/DEPLOY.md](docs/DEPLOY.md)).
+1. Install:
+   ```bash
+   git clone https://github.com/maryamkanj/budgetbuddy.git
+   cd budgetbuddy
+   npm install
+   ```
+2. Copy `.env.example` to `.env.local` and fill in the three Supabase values. The comments in the file say where to find each one.
+3. Set up the database: in the Supabase SQL editor, run `supabase/sql/schema.sql` and then each file in `supabase/migrations/` in name order. [docs/DEPLOY.md](docs/DEPLOY.md) lists them and the Auth settings.
+4. Start the app:
+   ```bash
+   npm run dev
+   ```
+   and open http://localhost:3000.
 
-5.  **Run Development Server**
-    ```bash
-    npm run dev
-    ```
-6.  **Access the Application**
-    Visit `http://localhost:3000` to start managing your budget.
+## Scripts
 
-## 📝 License
-This project is licensed under the MIT License.
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build and server |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript, no output files |
+| `npm test` | Unit tests (Vitest) |
+| `npm run test:e2e` | End-to-end tests (Playwright) |
+
+The end-to-end tests run against a real Supabase project. They create users whose email starts with `bb-e2e-` using the service role key, and delete them afterwards. Point them at a test project, not at one with real users. They use http://localhost:3000: if nothing is running there, Playwright starts `npm run dev` for you. Testing a production build (`npm run build && npm start`) is closer to what users get. Sign-ins are limited to 20 per IP address every 15 minutes, so restart the server between full runs.
+
+## Deploying
+
+See [docs/DEPLOY.md](docs/DEPLOY.md) for Netlify.
+
+## License
+
+[MIT](LICENSE)

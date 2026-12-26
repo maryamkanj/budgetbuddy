@@ -17,12 +17,12 @@ export default function PrivacyPolicyPage() {
           description="BudgetBuddy is a portfolio project, not a commercial financial service."
           icon={Shield}
           action={
-            <Link href="/settings?tab=data">
-              <Button variant="ghost" className="hover:bg-secondary flex items-center gap-2 border border-border rounded-xl">
+            <Button asChild variant="ghost" className="hover:bg-secondary flex items-center gap-2 border border-border rounded-xl">
+              <Link href="/settings?tab=data">
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 Back to Settings
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           }
         />
 

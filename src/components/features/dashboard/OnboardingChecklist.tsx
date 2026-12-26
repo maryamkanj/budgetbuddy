@@ -37,8 +37,8 @@ export function OnboardingChecklist({ hasSalary, hasTransaction, hasGoal }: Onbo
         </div>
         <Button
           variant="ghost"
-          size="icon"
-          className="h-8 w-8 shrink-0"
+          size="icon-sm"
+          className="shrink-0"
           aria-label="Dismiss getting started checklist"
           onClick={() => setDismissed(true)}
         >

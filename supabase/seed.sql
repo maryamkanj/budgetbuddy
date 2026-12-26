@@ -1,5 +1,4 @@
--- seed.sql : placeholder.
--- The realistic demo data (90 days of relative-dated transactions, salaries,
--- goals) is added in step 26. Default categories are created by
--- migrations/004_categories.sql, so a fresh project needs nothing here yet.
--- For manual testing against a throwaway account see seed_test.sql.
+-- seed.sql: intentionally empty.
+-- Default categories come from migrations/004_categories.sql, so a fresh
+-- project needs nothing here. For test data in one throwaway account, see
+-- seed_test.sql.

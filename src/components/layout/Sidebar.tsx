@@ -122,7 +122,7 @@ export default function Sidebar() {
         ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full max-md:invisible'}
       `}>
 
-        <div className="flex flex-col h-full">
+        <div className="flex flex-col h-full overflow-y-auto no-scrollbar">
 
           <div className="flex justify-center pt-2 pb-1 border-b border-border">
             <Link href="/">
@@ -132,7 +132,7 @@ export default function Sidebar() {
                 width={400}
                 height={150}
                 priority
-                className="h-32 w-auto object-contain dark:brightness-200"
+                className="h-32 [@media(max-height:500px)]:h-16 w-auto object-contain dark:brightness-200"
               />
             </Link>
           </div>
@@ -166,13 +166,13 @@ export default function Sidebar() {
 
               </div>
             ) : (
-              <Link href="/login">
-                <Button className="w-full">Sign In</Button>
-              </Link>
+              <Button asChild className="w-full">
+                <Link href="/login">Sign In</Link>
+              </Button>
             )}
           </div>
 
-          <nav className="flex-1 px-3 py-3 space-y-1 no-scrollbar overflow-y-auto">
+          <nav className="flex-1 px-3 py-3 space-y-1">
             {navigation.map((item) => {
               const hasSubItems = item.subItems && item.subItems.length > 0;
               const isItemActive = isActive(item.href) || (hasSubItems && pathname.startsWith(item.href));
@@ -205,7 +205,7 @@ export default function Sidebar() {
                       className={`
                         flex items-center px-3 py-2 text-sm font-medium rounded-md transition-all
                         ${isActive(item.href)
-                          ? 'bg-accent/10 text-primary-text border-l-2 border-primary shadow-nav-active'
+                          ? 'bg-accent/10 text-primary-text border-l-2 border-primary'
                           : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground'
                         }
                       `}

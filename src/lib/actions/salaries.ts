@@ -14,8 +14,8 @@ type ServerClient = Awaited<ReturnType<typeof createServerSupabase>>
 type AllocationRow = Database['public']['Tables']['salary_allocations']['Row']
 
 /** Re-derive allocated_amount for every allocation of a salary (after base_salary/currency changes). */
-async function recomputeAllocationAmounts(client: ServerClient, salary: { id: string; base_salary: number; currency: string }) {
-  const { data: allocations, error } = await client
+async function recomputeAllocationAmounts(supabase: ServerClient, salary: { id: string; base_salary: number; currency: string }) {
+  const { data: allocations, error } = await supabase
     .from('salary_allocations')
     .select('id, percentage, allocated_amount')
     .eq('salary_id', salary.id)
@@ -23,7 +23,7 @@ async function recomputeAllocationAmounts(client: ServerClient, salary: { id: st
   for (const a of (allocations ?? []) as Pick<AllocationRow, 'id' | 'percentage' | 'allocated_amount'>[]) {
     const amount = allocationAmount(salary.base_salary, a.percentage, salary.currency)
     if (amount === Number(a.allocated_amount)) continue
-    const { error: updateError } = await client.from('salary_allocations').update({ allocated_amount: amount }).eq('id', a.id)
+    const { error: updateError } = await supabase.from('salary_allocations').update({ allocated_amount: amount }).eq('id', a.id)
     if (updateError) throw updateError
   }
 }
@@ -41,9 +41,7 @@ export async function createSalaryAction(input: unknown): Promise<ActionResult<D
 
   const limitError = await enforcePlanLimit(supabase, user.id, tier, 'salaries')
   if (limitError) return limitError
-
-  const client = supabase
-  const { data: created, error } = await (client
+  const { data: created, error } = await (supabase
     .from('salaries')
     .insert({ ...parsed.data, user_id: user.id })
     .select()
@@ -65,9 +63,7 @@ export async function updateSalaryAction(id: unknown, input: unknown): Promise<A
   const supabase = await createServerSupabase()
   const { user } = await getAuthenticatedUser(supabase)
   if (!user) return { success: false, error: 'Not authenticated' }
-
-  const client = supabase
-  const { data: updated, error } = await (client
+  const { data: updated, error } = await (supabase
     .from('salaries')
     .update(parsed.data)
     .eq('id', parsedId.data)
@@ -79,7 +75,7 @@ export async function updateSalaryAction(id: unknown, input: unknown): Promise<A
   if (!updated) return { success: false, error: 'Failed to update salary' }
   if (parsed.data.base_salary !== undefined || parsed.data.currency !== undefined) {
     try {
-      await recomputeAllocationAmounts(client, updated)
+      await recomputeAllocationAmounts(supabase, updated)
     } catch (err) {
       return { success: false, error: mapError(err, 'salaries', 'Salary updated, but allocations could not be recalculated') }
     }
@@ -96,10 +92,7 @@ export async function deleteSalaryAction(id: unknown): Promise<ActionResult<null
   const supabase = await createServerSupabase()
   const { user } = await getAuthenticatedUser(supabase)
   if (!user) return { success: false, error: 'Not authenticated' }
-
-  const client = supabase
-
-  const { error } = await (client
+  const { error } = await (supabase
     .from('salaries')
     .delete()
     .eq('id', parsedId.data)
@@ -119,9 +112,7 @@ export async function createSalaryAllocationAction(input: unknown): Promise<Acti
   const supabase = await createServerSupabase()
   const { user } = await getAuthenticatedUser(supabase)
   if (!user) return { success: false, error: 'Not authenticated' }
-
-  const client = supabase
-  const { data: salary } = await client
+  const { data: salary } = await supabase
     .from('salaries')
     .select('id, base_salary, currency')
     .eq('id', parsed.data.salary_id)
@@ -130,7 +121,7 @@ export async function createSalaryAllocationAction(input: unknown): Promise<Acti
 
   if (!salary) return { success: false, error: 'Salary not found or access denied' }
 
-  const { data: siblings, error: siblingsError } = await client
+  const { data: siblings, error: siblingsError } = await supabase
     .from('salary_allocations')
     .select('id, percentage')
     .eq('salary_id', salary.id)
@@ -138,7 +129,7 @@ export async function createSalaryAllocationAction(input: unknown): Promise<Acti
   const existing = (siblings ?? []) as Pick<AllocationRow, 'id' | 'percentage'>[]
   if (!fitsWithinSalary(existing, parsed.data.percentage)) return overAllocatedError(existing)
 
-  const { data: created, error } = await (client
+  const { data: created, error } = await (supabase
     .from('salary_allocations')
     .insert({
       salary_id: salary.id,
@@ -165,10 +156,7 @@ export async function updateSalaryAllocationAction(id: unknown, input: unknown):
   const supabase = await createServerSupabase()
   const { user } = await getAuthenticatedUser(supabase)
   if (!user) return { success: false, error: 'Not authenticated' }
-
-  const client = supabase
-
-  const { data: existing } = await (client
+  const { data: existing } = await (supabase
     .from('salary_allocations')
     .select('id, percentage, salary_id, salaries!inner(user_id, base_salary, currency)')
     .eq('id', parsedId.data)
@@ -181,7 +169,7 @@ export async function updateSalaryAllocationAction(id: unknown, input: unknown):
 
   const percentage = parsed.data.percentage ?? existing.percentage
   if (parsed.data.percentage !== undefined) {
-    const { data: siblings, error: siblingsError } = await client
+    const { data: siblings, error: siblingsError } = await supabase
       .from('salary_allocations')
       .select('id, percentage')
       .eq('salary_id', existing.salary_id)
@@ -190,7 +178,7 @@ export async function updateSalaryAllocationAction(id: unknown, input: unknown):
     if (!fitsWithinSalary(all, percentage, existing.id)) return overAllocatedError(all, existing.id)
   }
 
-  const { data: updated, error: updateError } = await (client
+  const { data: updated, error: updateError } = await (supabase
     .from('salary_allocations')
     .update({ ...parsed.data, allocated_amount: allocationAmount(salary.base_salary, percentage, salary.currency) })
     .eq('id', parsedId.data)
@@ -211,10 +199,7 @@ export async function deleteSalaryAllocationAction(id: unknown): Promise<ActionR
   const supabase = await createServerSupabase()
   const { user } = await getAuthenticatedUser(supabase)
   if (!user) return { success: false, error: 'Not authenticated' }
-
-  const client = supabase
-
-  const { data: existing } = await (client
+  const { data: existing } = await (supabase
     .from('salary_allocations')
     .select('id, salaries!inner(user_id)')
     .eq('id', parsedId.data)
@@ -223,7 +208,7 @@ export async function deleteSalaryAllocationAction(id: unknown): Promise<ActionR
 
   if (!existing) return { success: false, error: 'Allocation not found or access denied' }
 
-  const { error } = await (client
+  const { error } = await (supabase
     .from('salary_allocations')
     .delete()
     .eq('id', parsedId.data))
@@ -286,7 +271,7 @@ export async function getSalaryByIdAction(id: unknown): Promise<ActionResult<{ s
       .select('*, salary_allocations(*)')
       .eq('id', parsedId.data)
       .eq('user_id', user.id)
-      .single())
+      .maybeSingle())
 
     if (queryError) throw queryError
 

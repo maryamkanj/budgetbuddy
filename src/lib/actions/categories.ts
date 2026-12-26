@@ -101,7 +101,7 @@ export async function deleteCategory(rawId: unknown): Promise<ActionResult<null>
 
   let inUse = 0;
   if (category.kind === 'allocation') {
-    // Allocations still store the category name as text (moves to an id in step 13)
+    // Allocations store the category name as text, not an id
     const { count, error } = await supabase
       .from('salary_allocations')
       .select('id, salaries!inner(user_id)', { count: 'exact', head: true })

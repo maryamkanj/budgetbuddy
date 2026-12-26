@@ -53,9 +53,9 @@ export function SubscriptionTab() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-6">
-          <h2 className="font-brand font-black text-lg flex items-center gap-3">
+          <h2 className="font-black text-lg flex items-center gap-3">
             <Zap className="h-5 w-5 text-brand-blue" />
-            Month Usage
+            Usage This Month
           </h2>
           <div className="space-y-4">
             <TransactionUsageMeter current={usageLimits.transactions.current} />
@@ -65,17 +65,17 @@ export function SubscriptionTab() {
         </div>
 
         <div className="space-y-6">
-          <h2 className="font-brand font-black text-lg flex items-center gap-3">
+          <h2 className="font-black text-lg flex items-center gap-3">
             <CheckCircle2 className="h-5 w-5 text-income" />
             Plan Benefits
           </h2>
-          <Card className="border-foreground/10 shadow-premium bg-foreground/5">
+          <Card className="border-foreground/10 bg-foreground/5">
             <CardContent className="p-5">
               <ul className="space-y-4">
                 {currentPlan.features.slice(0, 6).map((feature, i) => (
                   <li key={i} className="flex items-center gap-3">
                     <CheckCircle2 className="h-4 w-4 text-income shrink-0" />
-                    <span className="text-xs sm:text-sm text-muted-foreground capitalize">
+                    <span className="text-xs sm:text-sm text-muted-foreground">
                       {feature.replace(/_/g, ' ')}
                     </span>
                   </li>

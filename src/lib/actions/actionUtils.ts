@@ -1,5 +1,5 @@
 import { createServerSupabase } from '@/lib/db/server'
-import { SubscriptionTier, PLAN_LIMITS } from '@/lib/config/plans'
+import { SubscriptionTier, PLAN_LIMITS, isUnlimited } from '@/lib/config/plans'
 import { monthStartUTC } from '@/lib/utils/date'
 
 export type ActionResult<T> = 
@@ -26,9 +26,7 @@ export function mapError(err: unknown, context: string, fallback = 'Something we
 export async function getAuthenticatedUser(supabase: Awaited<ReturnType<typeof createServerSupabase>>) {
   const { data: { user }, error } = await supabase.auth.getUser()
   if (error || !user) return { user: null, tier: null as SubscriptionTier | null }
-
-  const client = supabase
-  const { data: profile } = await client
+  const { data: profile } = await supabase
     .from('users')
     .select('subscription_tier')
     .eq('id', user.id)
@@ -39,8 +37,6 @@ export async function getAuthenticatedUser(supabase: Awaited<ReturnType<typeof c
 }
 
 type LimitedResource = 'transactions' | 'goals' | 'salaries'
-
-const UNLIMITED = 999999
 
 const RESOURCE_LABEL: Record<LimitedResource, string> = {
   transactions: 'transactions per month',
@@ -60,7 +56,7 @@ export async function enforcePlanLimit(
   resource: LimitedResource
 ): Promise<{ success: false; error: string } | null> {
   const limit = PLAN_LIMITS[tier][resource]
-  if (limit >= UNLIMITED) return null
+  if (isUnlimited(limit)) return null
 
   let query = supabase
     .from(resource)

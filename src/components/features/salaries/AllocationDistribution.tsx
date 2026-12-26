@@ -58,7 +58,7 @@ export function AllocationDistribution({
             {colors.map((color, i) => (
               <linearGradient key={`grad-${i}`} id={`grad-${i}`} x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stopColor={color} />
-                <stop offset="100%" stopColor={`${color}cc`} />
+                <stop offset="100%" stopColor={`color-mix(in srgb, ${color} 80%, transparent)`} />
               </linearGradient>
             ))}
             <filter id="glow">
@@ -149,8 +149,8 @@ export function AllocationDistribution({
       <div className="space-y-4 flex-1 sm:overflow-y-auto sm:max-h-96 sm:pr-2 scrollbar-hide">
         {allocations.length === 0 ? (
           <div className="p-8 text-center border-2 border-dashed border-border rounded-2xl bg-foreground/[0.02]">
-            <p className="text-sm font-medium text-muted-foreground">Your salary is waiting to be stashed.</p>
-            <p className="text-xs text-muted-foreground mt-1 italic">Click &apos;Add Allocation&apos; to start planning.</p>
+            <p className="text-sm font-medium text-muted-foreground">No allocations yet.</p>
+            <p className="text-xs text-muted-foreground mt-1 italic">Use Add Allocation to split this salary into categories.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3">

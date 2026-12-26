@@ -1,6 +1,7 @@
 'use client';
 
 import { Database } from '@/types/database';
+import { formatDateOnly } from '@/lib/utils/date';
 
 import { useState, useOptimistic, useTransition } from 'react';
 import { useFinancialSummary } from '@/hooks/useFinancialSummary';
@@ -119,7 +120,7 @@ export function DashboardClient({
                 <PieChart className="h-5 w-5 text-primary-text" />
                 Recent Transactions
               </CardTitle>
-              <Link href="/transactions" className="text-sm text-primary-text hover:underline font-medium">
+              <Link href="/transactions" className="inline-flex items-center min-h-11 md:min-h-0 text-sm text-primary-text hover:underline font-medium">
                 View All
               </Link>
             </CardHeader>
@@ -137,7 +138,7 @@ export function DashboardClient({
                           {categoryLabel(transaction, categoryNames)}
                         </p>
                         <p className="text-xs text-muted-foreground truncate">
-                          {transaction.note || categoryLabel(transaction, categoryNames)} • {new Date(transaction.date).toLocaleDateString()}
+                          {transaction.note || categoryLabel(transaction, categoryNames)} • {formatDateOnly(transaction.date)}
                         </p>
                       </div>
                     </div>
@@ -182,12 +183,12 @@ export function DashboardClient({
                     title="No transactions yet"
                     description="Log your first spending or saving to see it here."
                     action={
-                      <Link href="/transactions">
-                        <Button className="font-bold px-6 rounded-xl">
+                      <Button asChild className="font-bold px-6 rounded-xl">
+                        <Link href="/transactions">
                           <Plus className="h-4 w-4 mr-2" />
                           Add your first transaction
-                        </Button>
-                      </Link>
+                        </Link>
+                      </Button>
                     }
                   />
                 )}
@@ -238,13 +239,15 @@ export function DashboardClient({
                 <div>
                   <div className="flex flex-wrap justify-between items-center gap-x-3 mb-2">
                     <span className="text-sm text-muted-foreground">Monthly Budget</span>
-                    <span className="ml-auto min-w-0 text-right font-bold break-words">
-                      {salary ?
-                        `${salary.salary_name || 'Salary'}${salary.company_name ? ` • ${salary.company_name}` : ''}` :
-                        'Not Set'
-                      }
+                    <span className="font-mono font-bold text-foreground">
+                      {salary ? formatCurrency(salaryInDisplayCurrency, currency) : 'Not Set'}
                     </span>
                   </div>
+                  {salary && (
+                    <p className="-mt-1 mb-2 text-right text-xs text-muted-foreground break-words">
+                      From {salary.salary_name || 'Salary'}{salary.company_name ? ` • ${salary.company_name}` : ''}
+                    </p>
+                  )}
                   <div className="flex flex-wrap justify-between items-center gap-x-3 mb-2">
                     <span className="text-sm text-muted-foreground">Spent this month</span>
                     <span className="font-mono font-bold text-foreground">
@@ -291,22 +294,22 @@ export function DashboardClient({
                       {formatCurrency(salary.base_salary, salary.currency)}
                     </span>
                   </div>
-                  <Link href="/salaries" className="w-full">
-                    <Button variant="outline" className="w-full h-11 rounded-xl border-border hover:bg-foreground/5 font-semibold text-xs uppercase tracking-widest transition-all">
+                  <Button asChild variant="outline" className="w-full h-11 rounded-xl border-border hover:bg-foreground/5 font-semibold text-xs uppercase tracking-widest transition-all">
+                    <Link href="/salaries">
                       Manage Salary
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
                 </div>
               ) : (
                 <div className="text-center space-y-3">
                   <p className="text-muted-foreground text-sm">
                     Set up your salary to start budget planning
                   </p>
-                  <Link href="/salaries" className="w-full">
-                    <Button className="w-full bg-gradient-to-br from-primary via-primary/95 to-primary/90 text-white shadow-lg shadow-primary/20 rounded-xl px-8 h-11 font-bold text-sm tracking-tight transition-all hover:translate-y-[-1px] active:translate-y-[0px] hover:shadow-xl hover:shadow-primary/30 flex items-center justify-center gap-2 group">
+                  <Button asChild className="w-full bg-gradient-to-br from-primary via-primary/95 to-primary/90 text-white shadow-lg shadow-primary/20 rounded-xl px-8 h-11 font-bold text-sm tracking-tight transition-all hover:translate-y-[-1px] active:translate-y-[0px] hover:shadow-xl hover:shadow-primary/30 flex items-center justify-center gap-2 group">
+                    <Link href="/salaries">
                       Set Salary
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
                 </div>
               )}
             </CardContent>

@@ -99,7 +99,7 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, 
           action={
             <div className="flex gap-2 flex-wrap sm:justify-end">
               <Select value={selectedYear} onValueChange={handleYearChange}>
-                <SelectTrigger className="w-32 bg-background border-border h-11 rounded-xl">
+                <SelectTrigger className="w-32 bg-background border-border rounded-xl">
                   <Calendar className="h-4 w-4 mr-2 text-primary-text" />
                   <SelectValue placeholder="Select year" />
                 </SelectTrigger>

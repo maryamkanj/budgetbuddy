@@ -15,6 +15,7 @@ import { Database } from '@/types/database';
 import { roundMoney, toNumber } from '@/lib/utils/money';
 import { allocationCategorySchema, percentageSchema } from '@/lib/validation';
 import { remainingPercentage as freePercentage, totalAllocatedPercentage } from '@/lib/utils/allocations';
+import { errorMessage } from '@/lib/utils/errorMessage';
 
 type Salary = Database['public']['Tables']['salaries']['Row'];
 type SalaryAllocation = Database['public']['Tables']['salary_allocations']['Row'];
@@ -114,7 +115,7 @@ export function AllocationForm({
         finalCategory = result.name;
       } catch (error) {
         console.error('Error saving custom category:', error);
-        toast.error(error instanceof Error ? error.message : 'Failed to save custom category');
+        toast.error(errorMessage(error, 'Failed to save custom category'));
         setIsSubmitting(false);
         return;
       }

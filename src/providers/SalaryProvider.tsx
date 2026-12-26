@@ -1,11 +1,10 @@
 'use client'
 
-import { createContext, useContext, useState, useCallback, ReactNode, useEffect, useRef, useMemo } from 'react'
+import { createContext, useContext, useState, useCallback, ReactNode, useEffect, useMemo } from 'react'
 import { useSupabaseAuth } from './SupabaseAuthProvider'
 import { Database } from '@/types/database'
 import type { AllocationCreateInput, AllocationUpdateInput } from '@/lib/validation/allocation'
-import { 
-    refreshSalariesAction, 
+import {
     createSalaryAction, 
     updateSalaryAction, 
     deleteSalaryAction,
@@ -20,8 +19,6 @@ type SalaryAllocation = Database['public']['Tables']['salary_allocations']['Row'
 interface SalaryContextType {
     salaries: Salary[]
     salaryAllocations: SalaryAllocation[]
-    loading: boolean
-    refreshSalaries: () => Promise<void>
     createSalary: (data: Omit<Database['public']['Tables']['salaries']['Insert'], 'user_id'>) => Promise<Salary>
     updateSalary: (id: string, data: Database['public']['Tables']['salaries']['Update']) => Promise<Salary>
     deleteSalary: (id: string) => Promise<void>
@@ -33,39 +30,11 @@ interface SalaryContextType {
 
 const SalaryContext = createContext<SalaryContextType | undefined>(undefined)
 
-export function SalaryProvider({
-    children,
-    initialSalaries = [],
-    initialAllocations = []
-}: {
-    children: ReactNode,
-    initialSalaries?: Salary[],
-    initialAllocations?: SalaryAllocation[]
-}) {
+/** Client copy of salaries and allocations (seeded by initializeSalaries) plus mutations. */
+export function SalaryProvider({ children }: { children: ReactNode }) {
     const { userProfile, loading: authLoading } = useSupabaseAuth()
-    const [salaries, setSalaries] = useState<Salary[]>(initialSalaries)
-    const [salaryAllocations, setSalaryAllocations] = useState<SalaryAllocation[]>(initialAllocations)
-    const [loading, setLoading] = useState(false)
-    const isRefreshing = useRef(false)
-
-    const refreshSalaries = useCallback(async () => {
-        if (!userProfile || isRefreshing.current) return
-        isRefreshing.current = true
-
-        try {
-            const result = await refreshSalariesAction()
-            if (result.success) {
-                setSalaries(result.data.salaries)
-                setSalaryAllocations(result.data.salaryAllocations)
-            }
-        } catch (err) {
-            console.error('Error refreshing salaries:', err)
-        } finally {
-            setLoading(false)
-            isRefreshing.current = false
-        }
-    }, [userProfile]);
-
+    const [salaries, setSalaries] = useState<Salary[]>([])
+    const [salaryAllocations, setSalaryAllocations] = useState<SalaryAllocation[]>([])
     const createSalary = useCallback(async (salaryData: Omit<Database['public']['Tables']['salaries']['Insert'], 'user_id'>) => {
         const result = await createSalaryAction(salaryData);
         if (!result.success) throw new Error(result.error);
@@ -116,15 +85,12 @@ export function SalaryProvider({
         if (!userProfile && !authLoading) {
             setSalaries([])
             setSalaryAllocations([])
-            setLoading(false)
         }
     }, [userProfile, authLoading])
 
     const value = useMemo(() => ({
         salaries,
         salaryAllocations,
-        loading,
-        refreshSalaries,
         createSalary,
         updateSalary,
         deleteSalary,
@@ -132,7 +98,7 @@ export function SalaryProvider({
         updateSalaryAllocation,
         deleteSalaryAllocation,
         initializeSalaries
-    }), [salaries, salaryAllocations, loading, refreshSalaries, createSalary, updateSalary, deleteSalary, createSalaryAllocation, updateSalaryAllocation, deleteSalaryAllocation, initializeSalaries])
+    }), [salaries, salaryAllocations, createSalary, updateSalary, deleteSalary, createSalaryAllocation, updateSalaryAllocation, deleteSalaryAllocation, initializeSalaries])
 
     return (
         <SalaryContext.Provider value={value}>

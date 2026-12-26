@@ -13,10 +13,9 @@ import { Progress } from '@/components/ui/progress';
 import { StatCard } from '@/components/common/StatCard';
 import { PiggyBank, TrendingUp, CheckCircle2, AlertCircle, Calendar, Edit, Trash2, Plus } from 'lucide-react';
 import { useGoalsPage } from './GoalsClient';
-import { Skeleton } from '@/components/ui/skeleton';
 
 export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['public']['Tables']['goals']['Row'][] }) {
-  const { goals: ctxGoals, loading, initializeGoals } = useGoals();
+  const { goals: ctxGoals, initializeGoals } = useGoals();
   const { openEditModal, openDeleteModal, openAddModal } = useGoalsPage();
 
   const initializedRef = useRef(false);
@@ -47,17 +46,6 @@ export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['publ
       failed: goals.filter(g => getGoalEffectiveStatus(g) === 'Failed').length,
     };
   }, [goals]);
-
-  if (loading && !goals.length) {
-    return (
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-6" role="status" aria-busy="true">
-        <span className="sr-only">Loading your goals...</span>
-        {Array.from({ length: 3 }).map((_, i) => (
-          <Skeleton key={i} className="h-72 rounded-2xl" />
-        ))}
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-8">

@@ -20,9 +20,7 @@ export async function createGoalAction(input: unknown): Promise<ActionResult<Dat
 
   const { status: requested, ...fields } = parsed.data
   const status = storedGoalStatus(fields.current_amount, fields.target_amount, requested === 'Failed')
-
-  const client = supabase
-  const { data: created, error } = await client
+  const { data: created, error } = await supabase
     .from('goals')
     .insert({ ...fields, status, user_id: user.id })
     .select()
@@ -43,9 +41,7 @@ export async function updateGoalAction(id: unknown, input: unknown): Promise<Act
   const supabase = await createServerSupabase()
   const { user } = await getAuthenticatedUser(supabase)
   if (!user) return { success: false, error: 'Not authenticated' }
-
-  const client = supabase
-  const { data: existing } = await client
+  const { data: existing } = await supabase
     .from('goals')
     .select('status, current_amount, target_amount')
     .eq('id', parsedId.data)
@@ -62,7 +58,7 @@ export async function updateGoalAction(id: unknown, input: unknown): Promise<Act
     markedFailed
   )
 
-  const { data: updated, error } = await client
+  const { data: updated, error } = await supabase
     .from('goals')
     .update({ ...fields, status })
     .eq('id', parsedId.data)
@@ -83,9 +79,7 @@ export async function deleteGoalAction(id: unknown): Promise<ActionResult<null>>
   const supabase = await createServerSupabase()
   const { user } = await getAuthenticatedUser(supabase)
   if (!user) return { success: false, error: 'Not authenticated' }
-
-  const client = supabase
-  const { error } = await client
+  const { error } = await supabase
     .from('goals')
     .delete()
     .eq('id', parsedId.data)

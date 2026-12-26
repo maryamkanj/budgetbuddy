@@ -1,7 +1,7 @@
 -- seed_test.sql : 300 deterministic transactions for ONE test account.
 --
--- !! There is no dev database: this runs against production. Use a throwaway
--- !! account only, never a real user. Back up first if in doubt.
+-- !! Run it on a test project, or on a throwaway account only, never a real
+-- !! user's. Back up first if in doubt.
 --
 -- 1. Replace test-user@example.com below (2 places) with the test account's email.
 -- 2. Run PART 1 in the Supabase SQL editor.

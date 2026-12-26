@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { login } from './helpers';
 
-// Step 20: keyboard and screen-reader basics.
+// Keyboard and screen-reader basics.
 
 test('skip link, modal keyboard flow and accessible names', async ({ page }) => {
   await login(page);

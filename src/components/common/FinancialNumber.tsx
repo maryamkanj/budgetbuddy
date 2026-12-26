@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { formatCurrency } from "@/lib/utils/financial";
 
 interface FinancialNumberProps {
   amount: number;
@@ -11,12 +12,7 @@ export function FinancialNumber({ amount, currency = 'USD', className, showSign 
   const isPositive = amount > 0;
   const isNegative = amount < 0;
 
-  const formattedAmount = new Intl.NumberFormat(currency === 'LBP' ? 'en-LB' : 'en-US', {
-    style: 'currency',
-    currency: currency,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(Math.abs(amount));
+  const formattedAmount = formatCurrency(Math.abs(amount), currency);
 
   return (
     <span

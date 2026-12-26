@@ -41,7 +41,7 @@ test('plan limits are enforced by the server, including backdated entries', asyn
   await dialog.locator('#salary_name').fill('Three');
   await dialog.locator('#base_salary').fill('100');
   await insert('salaries', { user_id: user.id, salary_name: 'Two', base_salary: 100, currency: 'USD' });
-  await dialog.getByRole('button', { name: 'Setup Profile' }).click();
+  await dialog.getByRole('button', { name: 'Add Salary' }).click();
   await expect(page.getByText(/plan limit of 2 salaries/)).toBeVisible();
   expect(await count('salaries', user.id)).toBe(2);
 });
@@ -109,8 +109,8 @@ test('older pages load, search and filter work, Free cannot add categories', asy
   await search.fill('needle');
   await expect(page.getByText('needle in the past')).toHaveCount(0); // not loaded yet
   await search.fill('');
-  await page.getByRole('button', { name: 'Historical Data' }).click();
-  await expect(page.getByRole('button', { name: 'Historical Data' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Load older transactions' }).click();
+  await expect(page.getByRole('button', { name: 'Load older transactions' })).toHaveCount(0);
   await search.fill('needle');
   await expect(page.getByText('needle in the past')).toBeVisible();
 

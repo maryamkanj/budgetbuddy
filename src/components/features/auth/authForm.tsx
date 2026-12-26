@@ -12,6 +12,7 @@ import { useSupabaseAuth } from '@/providers/SupabaseAuthProvider';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { checkPasswordRequirements, PASSWORD_MIN_LENGTH } from '@/lib/validation/auth';
 import { getPostLoginRedirect } from '@/lib/utils/safeRedirect';
+import { errorMessage } from '@/lib/utils/errorMessage';
 
 interface AuthFormProps {
   mode: 'login' | 'register';
@@ -69,7 +70,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         toast.success('Account created successfully!');
         router.push(getPostLoginRedirect());
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : 'An error occurred. Please try again.');
+        toast.error(errorMessage(error, 'An error occurred. Please try again.'));
         setIsLoading(false);
       }
     } else {
@@ -83,7 +84,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         toast.success('Welcome back!');
         router.push(getPostLoginRedirect());
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : 'An error occurred. Please try again.');
+        toast.error(errorMessage(error, 'An error occurred. Please try again.'));
         setIsLoading(false);
       }
     }
@@ -110,10 +111,10 @@ export function AuthForm({ mode }: AuthFormProps) {
   return (
     <div className="w-full">
       <div className="text-center mb-6 sm:mb-8 px-4 sm:px-6 pt-6 sm:pt-8 flex flex-col items-center">
-        <p className="text-xl sm:text-2xl font-archivo font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-brand-blue to-brand-accent mb-3 sm:mb-4">
+        <p className="text-xl sm:text-2xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-brand-blue to-brand-accent mb-3 sm:mb-4">
           BudgetBuddy
         </p>
-        <h1 className="text-xl sm:text-2xl font-bold font-archivo text-foreground mb-2">
+        <h1 className="text-xl sm:text-2xl font-bold text-foreground mb-2">
           {mode === 'login' ? 'Welcome back' : 'Create an account'}
         </h1>
         <p className="text-sm sm:text-base text-muted-foreground min-w-0 max-w-72 sm:max-w-sm">
@@ -142,7 +143,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                   required
                   disabled={isLoading || authLoading}
                   placeholder="John Doe"
-                  className="pl-10 h-10 sm:h-11 bg-transparent border-foreground/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground [&:-webkit-autofill]:shadow-[0_0_0_1000px_var(--card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
+                  className="pl-10 h-11 bg-transparent border-foreground/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground [&:-webkit-autofill]:shadow-[0_0_0_1000px_var(--card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
                 />
               </div>
             </div>
@@ -163,7 +164,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                 required
                 disabled={isLoading || authLoading}
                 placeholder="you@example.com"
-                className="pl-10 h-10 sm:h-11 bg-transparent border-foreground/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground [&:-webkit-autofill]:shadow-[0_0_0_1000px_var(--card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
+                className="pl-10 h-11 bg-transparent border-foreground/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground [&:-webkit-autofill]:shadow-[0_0_0_1000px_var(--card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
               />
             </div>
           </div>
@@ -183,7 +184,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                 required
                 disabled={isLoading || authLoading}
                 placeholder="••••••••"
-                className="pl-10 pr-10 h-10 sm:h-11 bg-transparent border-foreground/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground [&:-webkit-autofill]:shadow-[0_0_0_1000px_var(--card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
+                className="pl-10 pr-10 h-11 bg-transparent border-foreground/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground [&:-webkit-autofill]:shadow-[0_0_0_1000px_var(--card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
               />
               <button
                 type="button"
@@ -233,7 +234,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                   required
                   disabled={isLoading || authLoading}
                   placeholder="••••••••"
-                  className="pl-10 pr-10 h-10 sm:h-11 bg-transparent border-foreground/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground [&:-webkit-autofill]:shadow-[0_0_0_1000px_var(--card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
+                  className="pl-10 pr-10 h-11 bg-transparent border-foreground/10 focus:border-brand-blue focus:ring-brand-blue text-foreground placeholder:text-muted-foreground [&:-webkit-autofill]:shadow-[0_0_0_1000px_var(--card)_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:white]"
                 />
                 <button
                   type="button"

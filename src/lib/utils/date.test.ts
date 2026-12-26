@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, isoWeekStart, isValidTimeZone, lastWeekStarts, monthRange, shortDateLabel, todayInTimeZone } from './date';
+import { addDays, formatDateOnly, isoWeekStart, isValidTimeZone, lastWeekStarts, monthRange, shortDateLabel, todayInTimeZone } from './date';
 
 describe('todayInTimeZone', () => {
   // 2026-11-30 22:30 UTC: already Dec 1 in Beirut (UTC+2), still Nov 30 in UTC and New York.
@@ -42,5 +42,18 @@ describe('week helpers', () => {
     expect(addDays('2026-02-28', 1)).toBe('2026-03-01');
     expect(addDays('2026-01-01', -1)).toBe('2025-12-31');
     expect(shortDateLabel('2026-11-23')).toBe('Nov 23');
+  });
+});
+
+describe('formatDateOnly', () => {
+  // Run with TZ=America/Los_Angeles too: new Date('2026-03-01').toLocaleDateString() shows Feb 28 there.
+  it('shows the stored calendar day in any browser timezone', () => {
+    expect(formatDateOnly('2026-03-01')).toBe('Mar 1, 2026');
+    expect(formatDateOnly('2026-01-01', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })).toBe('Thu, Jan 1, 2026');
+  });
+
+  it('uses the date part of a timestamp and ignores bad input', () => {
+    expect(formatDateOnly('2026-12-31T23:30:00+00:00')).toBe('Dec 31, 2026');
+    expect(formatDateOnly('not a date')).toBe('');
   });
 });

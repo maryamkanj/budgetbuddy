@@ -41,12 +41,10 @@ export function MonthlyBreakdown({ reports }: { reports: MonthlyReport[] }) {
                   </div>
                 </div>
                 <div className="sm:ml-12">
-                  <div className="w-full bg-secondary rounded-full h-2">
-                    <Progress
-                      value={Math.max(0, Math.min(100, report.netRatio))}
-                      className="h-2"
-                    />
-                  </div>
+                  <Progress
+                    value={Math.max(0, Math.min(100, report.netRatio))}
+                    className="h-2 bg-secondary"
+                  />
                   <span className="text-xs text-muted-foreground mt-1">
                     {report.netRatio.toFixed(1)}% of savings kept
                   </span>

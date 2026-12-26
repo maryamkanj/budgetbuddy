@@ -53,7 +53,7 @@ export function CategoryChart({ data, currency }: CategoryChartProps) {
         title="No data yet"
         description="Your spending by category will appear here once you add a transaction this month."
         action={
-          <Link href="/transactions" className="text-sm font-semibold text-primary-text hover:underline">
+          <Link href="/transactions" className="inline-flex items-center min-h-11 md:min-h-0 text-sm font-semibold text-primary-text hover:underline">
             Add a transaction
           </Link>
         }

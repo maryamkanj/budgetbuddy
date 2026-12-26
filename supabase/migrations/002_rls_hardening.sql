@@ -22,7 +22,7 @@
 -- Behaviour notes
 --   * error_logs: users can no longer read it (stack traces are internal). The
 --     app never reads it. Service role only.
---   * users: no DELETE policy (account deletion is reworked in step 5 using the
+--   * users: no DELETE policy (account deletion is done by the server using the
 --     admin API). A constrained INSERT policy is kept because
 --     SupabaseAuthProvider creates a missing profile row as a fallback.
 --

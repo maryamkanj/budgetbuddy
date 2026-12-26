@@ -1,4 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { formatDateOnly } from '@/lib/utils/date';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Target } from 'lucide-react';
@@ -8,6 +9,13 @@ import { getGoalEffectiveStatus } from '@/lib/utils/goals';
 import { Database } from '@/types/database';
 
 type Goal = Database['public']['Tables']['goals']['Row'];
+
+const STATUS_BADGE: Record<Goal['status'], { label: string; variant: 'default' | 'secondary' | 'destructive' }> = {
+  Active: { label: 'In Progress', variant: 'secondary' },
+  Completed: { label: 'Completed', variant: 'default' },
+  Overdue: { label: 'Overdue', variant: 'destructive' },
+  Failed: { label: 'Failed', variant: 'destructive' },
+};
 
 /** Goals whose deadline falls in the selected year. */
 export function GoalAchievement({ yearGoals, year, rate }: { yearGoals: Goal[]; year: string; rate: number }) {
@@ -26,7 +34,7 @@ export function GoalAchievement({ yearGoals, year, rate }: { yearGoals: Goal[]; 
         <div className="space-y-4">
           {yearGoals.map((goal: Goal) => {
             const progress = safeRatioPct(goal.current_amount, goal.target_amount);
-            const isCompleted = getGoalEffectiveStatus(goal) === 'Completed';
+            const status = getGoalEffectiveStatus(goal);
 
             return (
               <div key={goal.id} className="space-y-2">
@@ -35,12 +43,12 @@ export function GoalAchievement({ yearGoals, year, rate }: { yearGoals: Goal[]; 
                     <p className="font-medium text-sm">{goal.title}</p>
                     <p className="text-xs text-muted-foreground">
                       Target: {formatCurrency(convertMoney(goal.target_amount, goal.target_currency, 'USD', rate), 'USD')} •
-                      Due: {new Date(goal.deadline).toLocaleDateString()}
+                      Due: {formatDateOnly(goal.deadline)}
                     </p>
                   </div>
                   <div className="text-right">
-                    <Badge variant={isCompleted ? "default" : "secondary"} className="text-xs">
-                      {isCompleted ? "Completed" : "In Progress"}
+                    <Badge variant={STATUS_BADGE[status].variant} className="text-xs">
+                      {STATUS_BADGE[status].label}
                     </Badge>
                     <p className="text-sm font-medium mt-1">{progress.toFixed(1)}%</p>
                   </div>

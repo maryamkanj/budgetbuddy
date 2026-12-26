@@ -1,5 +1,12 @@
 export type SubscriptionTier = 'Free' | 'Pro' | 'Business';
 
+/** Limit value that means "no limit". Shown as "Unlimited", never as a number. */
+export const UNLIMITED = 999999;
+
+export function isUnlimited(limit: number): boolean {
+  return limit >= UNLIMITED;
+}
+
 export interface SubscriptionLimits {
   transactions: number;
   goals: number;
@@ -39,8 +46,8 @@ export const SUBSCRIPTION_PLANS: Record<SubscriptionTier, SubscriptionPlan> = {
     name: 'Pro',
     price: { monthly: 9.99, yearly: 99.99 },
     limits: {
-      transactions: 999999,
-      goals: 999999,
+      transactions: UNLIMITED,
+      goals: UNLIMITED,
       salaries: 5
     },
     features: [
@@ -58,9 +65,9 @@ export const SUBSCRIPTION_PLANS: Record<SubscriptionTier, SubscriptionPlan> = {
     name: 'Business',
     price: { monthly: 29.99, yearly: 299.99 },
     limits: {
-      transactions: 999999,
-      goals: 999999,
-      salaries: 999999
+      transactions: UNLIMITED,
+      goals: UNLIMITED,
+      salaries: UNLIMITED
     },
     features: [
       'Everything in Pro',

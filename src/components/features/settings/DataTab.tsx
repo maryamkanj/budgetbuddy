@@ -34,9 +34,9 @@ export function DataTab() {
   };
 
   return (
-    <Card className="border-foreground/10 shadow-premium bg-card/50 backdrop-blur-md">
+    <Card className="border-foreground/10 bg-card/50 backdrop-blur-md">
       <CardHeader className="pb-4 sm:pb-6">
-        <CardTitle className="flex items-center gap-3 text-lg sm:text-xl font-brand">
+        <CardTitle className="flex items-center gap-3 text-lg sm:text-xl">
           <Download className="h-5 w-5 text-brand-blue" />
           Data & Privacy
         </CardTitle>
@@ -45,7 +45,7 @@ export function DataTab() {
         <CategoriesCard />
         <DataProtectionNote />
         <div className="p-5 rounded-2xl bg-foreground/5 border border-foreground/5">
-          <p className="font-display font-bold text-foreground mb-1.5">Export Your Data</p>
+          <p className="font-bold text-foreground mb-1.5">Export Your Data</p>
           <p className="text-xs sm:text-sm text-muted-foreground mb-5">
             Download your profile, transactions, goals, salaries and allocations as a CSV file.
           </p>
@@ -59,18 +59,19 @@ export function DataTab() {
           </Button>
         </div>
         <div className="p-5 rounded-2xl bg-foreground/5 border border-foreground/5">
-          <p className="font-display font-bold text-foreground mb-1.5">Privacy Policy</p>
+          <p className="font-bold text-foreground mb-1.5">Privacy Policy</p>
           <p className="text-xs sm:text-sm text-muted-foreground mb-5">
             Review how we process and protect your financial information.
           </p>
-          <Link href="/privacy-policy" className="w-full">
-            <Button
-              variant="ghost"
-              className="w-full border border-foreground/10 hover:bg-foreground/5"
-            >
+          <Button
+            asChild
+            variant="ghost"
+            className="w-full border border-foreground/10 hover:bg-foreground/5"
+          >
+            <Link href="/privacy-policy">
               Read Privacy Policy
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         </div>
       </CardContent>
     </Card>

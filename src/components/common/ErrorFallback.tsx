@@ -59,15 +59,16 @@ export function ErrorFallback({
             <RefreshCcw className={`h-4 w-4 ${isRetrying ? 'animate-spin' : ''}`} />
             {isRetrying ? 'Retrying...' : 'Try again'}
           </Button>
-          <Link href="/dashboard">
-            <Button
-                variant="outline"
-                className="rounded-xl px-8 h-12 font-bold flex items-center gap-2"
-            >
-                <Home className="h-4 w-4" />
-                Go to Dashboard
-            </Button>
-          </Link>
+          <Button
+            asChild
+            variant="outline"
+            className="rounded-xl px-8 h-12 font-bold flex items-center gap-2"
+          >
+            <Link href="/dashboard">
+              <Home className="h-4 w-4" />
+              Go to Dashboard
+            </Link>
+          </Button>
         </div>
       </div>
     </PageContainer>

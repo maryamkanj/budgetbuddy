@@ -64,5 +64,19 @@ export function lastWeekStarts(today: string, n: number): string[] {
 
 /** 'Nov 24' style label for a date-only string, timezone-independent. */
 export function shortDateLabel(date: string): string {
-  return parseIso(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+  return formatDateOnly(date, { month: 'short', day: 'numeric' })
+}
+
+/**
+ * Formats a 'YYYY-MM-DD' date (or the date part of a timestamp) for display.
+ * `new Date('2026-03-01').toLocaleDateString()` shows Feb 28 west of UTC, and an
+ * unspecified locale differs between server and browser; this does neither.
+ */
+export function formatDateOnly(
+  date: string,
+  options: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric' }
+): string {
+  const d = parseIso(date.slice(0, 10))
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toLocaleDateString('en-US', { ...options, timeZone: 'UTC' })
 }

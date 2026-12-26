@@ -17,7 +17,7 @@ import {
   SalariesContextType 
 } from '@/types/salaries';
 import { toast } from 'sonner';
-import { refreshSalariesAction } from '@/lib/actions/salaries';
+import { errorMessage } from '@/lib/utils/errorMessage';
 
 const SalariesContext = createContext<SalariesContextType | undefined>(undefined);
 
@@ -119,7 +119,7 @@ export function SalariesClient({
       setShowSalaryForm(false);
       setEditingSalary(null);
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Operation failed', { id: toastId });
+      toast.error(errorMessage(err, 'Operation failed'), { id: toastId });
     }
   }, [editingSalary, plan.limits.salaries, salaries.length, createSalary, updateSalary]);
 
@@ -156,7 +156,7 @@ export function SalariesClient({
       setShowDeleteSalaryModal(false);
       toast.success('Deleted', { id: toastId });
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Deletion failed', { id: toastId });
+      toast.error(errorMessage(err, 'Deletion failed'), { id: toastId });
     }
   }, [selectedSalaryId, deleteSalary, salaries]);
 
@@ -172,20 +172,11 @@ export function SalariesClient({
         category: category,
         percentage: percentage,
       });
-      toast.success('Added', { id: toastId });
-      
-      // Refresh the data to show the new allocation
-      const result = await refreshSalariesAction();
-      if (result.success && result.data) {
-        initializeSalaries(result.data.salaries, result.data.salaryAllocations);
-      } else {
-        console.error('Failed to refresh data:', result);
-      }
+      toast.success('Allocation added', { id: toastId });
     } catch (err: unknown) {
-      console.error('Error adding allocation:', err);
-      toast.error(err instanceof Error ? err.message : 'Addition failed', { id: toastId });
+      toast.error(errorMessage(err, 'Addition failed'), { id: toastId });
     }
-  }, [selectedSalaryId, selectedSalary, createSalaryAllocation, initializeSalaries]);
+  }, [selectedSalaryId, selectedSalary, createSalaryAllocation]);
 
   const handleUpdateAllocation = useCallback(async (id: string, data: SalaryAllocationUpdate) => {
     const toastId = toast.loading('Updating...');
@@ -194,7 +185,7 @@ export function SalariesClient({
       toast.success('Allocation updated', { id: toastId });
       return true;
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Update failed', { id: toastId });
+      toast.error(errorMessage(err, 'Update failed'), { id: toastId });
       return false;
     }
   }, [updateSalaryAllocation]);
@@ -211,7 +202,7 @@ export function SalariesClient({
       setAllocationToDelete(null);
       toast.success('Allocation removed', { id: toastId });
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Removal failed', { id: toastId });
+      toast.error(errorMessage(err, 'Removal failed'), { id: toastId });
     }
   }, [allocationToDelete, deleteSalaryAllocation]);
 

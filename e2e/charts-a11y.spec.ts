@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { login } from './helpers';
 
-// Step 19: dashboard charts expose a text alternative and a real data table.
+// Dashboard charts expose a text alternative and a real data table.
 
 const NOTE = `e2e step19 ${Date.now().toString(36)}`;
 

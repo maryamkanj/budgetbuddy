@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { formatDateOnly } from '@/lib/utils/date';
 import { useRouter } from 'next/navigation';
 import { useSalaries } from '@/providers/SalaryProvider';
 import { formatCurrency } from '@/lib/utils/financial';
@@ -10,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { ArrowLeft, Edit, Trash2, Plus, PieChart } from 'lucide-react';
 import Link from 'next/link';
+import { PageContainer } from '@/components/layout/PageContainer';
 import { toast } from 'sonner';
 import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
 import { safeRatioPct, sumMoney } from '@/lib/utils/money';
@@ -54,23 +56,23 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
   const remainingPercentage = 100 - allocatedPercentage;
 
   return (
-    <div className="min-h-dvh bg-background">
-      <div className="container mx-auto p-4 space-y-6">
+    <>
+      <PageContainer maxWidth="7xl" className="space-y-6 lg:space-y-6">
 
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="flex items-start gap-3">
-            <Link href="/salaries">
-              <Button variant="outline" size="sm" className="mt-1 border-foreground/10 hover:bg-foreground/5">
+            <Button asChild variant="outline" size="sm" className="mt-1 border-foreground/10 hover:bg-foreground/5">
+              <Link href="/salaries">
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 Back
-              </Button>
-            </Link>
+              </Link>
+            </Button>
             <div>
-              <h1 className="text-2xl font-bold font-archivo text-foreground">
+              <h1 className="text-2xl font-bold text-foreground">
                 {salary.salary_name || 'Salary Details'}
               </h1>
               <p className="text-muted-foreground mt-1">
-                Created on {new Date(salary.created_at).toLocaleDateString()}
+                Created on {formatDateOnly(salary.created_at)}
               </p>
             </div>
           </div>
@@ -119,7 +121,7 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
                 <div>
                   <p className="text-sm text-muted-foreground mb-1">Created On</p>
                   <p className="text-lg font-medium text-foreground">
-                    {new Date(salary.created_at).toLocaleDateString()}
+                    {formatDateOnly(salary.created_at)}
                   </p>
                 </div>
               </div>
@@ -168,7 +170,7 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
         <Card className="border border-foreground/10 shadow-sm bg-card/70 backdrop-blur-md">
           <CardHeader>
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-              <CardTitle className="text-xl font-archivo">Allocations</CardTitle>
+              <CardTitle className="text-xl">Allocations</CardTitle>
               <Button
                 size="sm"
                 onClick={() => router.push(`/salaries?salary=${salary.id}`)}
@@ -220,7 +222,7 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
             )}
           </CardContent>
         </Card>
-      </div>
+      </PageContainer>
 
       <DeleteConfirmModal
         isOpen={showDeleteModal}
@@ -230,6 +232,6 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
         description="Are you sure you want to delete this salary and all its allocations? This action cannot be undone."
         itemName={salary.salary_name || undefined}
       />
-    </div>
+    </>
   );
 }

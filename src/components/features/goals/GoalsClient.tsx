@@ -10,6 +10,7 @@ import { GoalFormModal } from '@/components/features/goals/GoalFormModal';
 import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { errorMessage } from '@/lib/utils/errorMessage';
 
 type Goal = Database['public']['Tables']['goals']['Row'];
 
@@ -84,7 +85,7 @@ export function GoalsClient({ children }: { children: React.ReactNode }) {
       setShowModal(false);
     } catch (error: unknown) {
       console.error(error);
-      const message = error instanceof Error ? error.message : 'Failed to save';
+      const message = errorMessage(error, 'Failed to save');
       toast.error(message, { id: toastId });
     }
   };

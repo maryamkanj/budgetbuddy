@@ -51,7 +51,7 @@ export async function exportAnnualPdf({ year, userName, summary, completedGoals,
       `${r.netRatio.toFixed(1)}%`
     ]),
     theme: 'grid',
-    headStyles: { fillColor: [126, 34, 206] },
+    headStyles: { fillColor: [37, 99, 235] }, // the app's primary blue, #2563eb
   });
 
   doc.save(`budgetbuddy-annual-summary-${year}.pdf`);

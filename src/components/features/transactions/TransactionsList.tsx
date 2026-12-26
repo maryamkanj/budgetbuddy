@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { formatDateOnly } from '@/lib/utils/date';
 import { convertToUSD, formatCurrency } from '@/lib/utils/financial';
 import { Currency } from '@/lib/utils/money';
 import { summarizeTotals } from '@/lib/utils/aggregates';
@@ -61,7 +62,7 @@ export function TransactionsList({
       if (!groups[t.date]) groups[t.date] = [];
       groups[t.date].push(t);
     });
-    return Object.entries(groups).sort((a, b) => new Date(b[0]).getTime() - new Date(a[0]).getTime());
+    return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
   }, [filteredTransactions]);
 
   // This month's totals over ALL rows (server aggregates), not just loaded pages.
@@ -128,10 +129,10 @@ export function TransactionsList({
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="w-full sm:w-64">
             <Select value={filter} onValueChange={(value: 'all' | 'Spending' | 'Saving') => setFilter(value)}>
-              <SelectTrigger className="bg-foreground/5 border-border h-14 rounded-xl focus:ring-1 focus:ring-primary/20 backdrop-blur-md transition-all hover:bg-foreground/10 px-6 font-semibold">
+              <SelectTrigger className="bg-foreground/5 border-border rounded-xl focus:ring-1 focus:ring-primary/20 backdrop-blur-md transition-all hover:bg-foreground/10 px-6 font-semibold">
                 <div className="flex items-center gap-3">
                   <Filter className="h-4 w-4 text-primary-text" />
-                  <SelectValue placeholder="All Categories" />
+                  <SelectValue placeholder="All types" />
                 </div>
               </SelectTrigger>
               <SelectContent className="bg-brand-dark border-border text-foreground rounded-xl shadow-2xl p-2">
@@ -190,7 +191,7 @@ export function TransactionsList({
               <div className="flex items-center gap-2 sm:gap-8 sticky top-12 z-20 py-4 pointer-events-none">
                 <div className="h-0.5 flex-1 bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
                 <Badge variant="outline" className="bg-brand-dark/80 border-foreground/10 py-2 px-4 sm:py-3 sm:px-8 text-muted-foreground font-mono text-2xs sm:text-sm uppercase tracking-[0.1em] sm:tracking-[0.2em] shadow-2xl backdrop-blur-2xl pointer-events-auto rounded-full ring-1 ring-foreground/5 whitespace-nowrap">
-                  {new Date(date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
+                  {formatDateOnly(date, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
                 </Badge>
                 <div className="h-0.5 flex-1 bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
               </div>
@@ -244,7 +245,7 @@ export function TransactionsList({
                           onClick={() => openEditModal(transaction)}
                           aria-label="Edit transaction"
                           disabled={transaction.id.startsWith('temp-')}
-                          className="h-10 w-10 sm:h-12 sm:w-12 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary rounded-xl transition-all"
+                          className="size-11 sm:size-12 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary rounded-xl transition-all"
                         >
                           <Edit className="h-5 w-5" />
                         </button>
@@ -252,7 +253,7 @@ export function TransactionsList({
                           onClick={() => openDeleteModal(transaction.id)}
                           aria-label="Delete transaction"
                           disabled={transaction.id.startsWith('temp-')}
-                          className="h-10 w-10 sm:h-12 sm:w-12 flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-xl transition-all"
+                          className="size-11 sm:size-12 flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-xl transition-all"
                         >
                           <Trash2 className="h-5 w-5" />
                         </button>
@@ -273,7 +274,7 @@ export function TransactionsList({
               disabled={isFetchingMore}
               className="w-full sm:w-auto px-8 sm:px-16 py-5 sm:py-8 border-foreground/10 hover:bg-foreground/5 rounded-2xl sm:rounded-3xl text-sm sm:text-xl text-muted-foreground hover:text-white font-bold hover:border-foreground/20 transition-all shadow-2xl backdrop-blur-md"
             >
-              {isFetchingMore ? 'Syncing...' : 'Historical Data'}
+              {isFetchingMore ? 'Loading...' : 'Load older transactions'}
             </Button>
           </div>
         )}

@@ -163,7 +163,7 @@ export function SalaryFormModal({
                 type="submit"
                 disabled={isSubmitting}
               >
-                {isSubmitting ? 'Saving...' : (editingSalary ? 'Save Changes' : 'Setup Profile')}
+                {isSubmitting ? 'Saving...' : (editingSalary ? 'Save Changes' : 'Add Salary')}
               </Button>
             </div>
           </form>

@@ -18,12 +18,12 @@ export default async function DashboardPage() {
           description="Here's a summary of your financial status"
           icon={PiggyBank}
           action={
-            <Link href="/transactions">
-              <Button className="w-full sm:w-auto bg-gradient-to-br from-primary via-primary/90 to-primary/80 text-white hover:translate-y-[-1px] active:translate-y-[0px] shadow-lg shadow-primary/20 transition-all duration-300 rounded-xl px-6 font-semibold">
+            <Button asChild className="w-full sm:w-auto bg-gradient-to-br from-primary via-primary/90 to-primary/80 text-white hover:translate-y-[-1px] active:translate-y-[0px] shadow-lg shadow-primary/20 transition-all duration-300 rounded-xl px-6 font-semibold">
+              <Link href="/transactions">
                 <Plus className="h-4 w-4 mr-2 stroke-[3px]" />
                 Add Transaction
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           }
         />
 

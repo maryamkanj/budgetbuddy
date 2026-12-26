@@ -13,6 +13,7 @@ import {
   signOutAction
 } from '@/lib/actions/authActions'
 import { LoadingSpinner } from '@/components/common/LoadingSpinner'
+import { errorMessage } from '@/lib/utils/errorMessage'
 
 type AppUser = Database['public']['Tables']['users']['Row']
 
@@ -186,7 +187,7 @@ export function SupabaseAuthProvider({
       return {}
     } catch (err: unknown) {
       console.error('Error updating profile:', err)
-      return { error: err instanceof Error ? err.message : 'Profile update failed' }
+      return { error: errorMessage(err, 'Profile update failed') }
     }
   }, [refreshProfile]);
 
@@ -214,7 +215,7 @@ export function SupabaseAuthProvider({
       return { success: true }
     } catch (err: unknown) {
       console.error('Error deleting account:', err)
-      return { error: err instanceof Error ? err.message : 'Account deletion failed' }
+      return { error: errorMessage(err, 'Account deletion failed') }
     }
   }, []);
 

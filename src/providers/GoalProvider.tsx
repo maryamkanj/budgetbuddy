@@ -1,11 +1,11 @@
 'use client'
 
-import { createContext, useContext, useState, useCallback, ReactNode, useEffect, useRef, useMemo } from 'react'
+import { createContext, useContext, useState, useCallback, ReactNode, useEffect, useMemo } from 'react'
 import { useSupabaseAuth } from './SupabaseAuthProvider'
 import { useSubscription } from './SubscriptionProvider'
 import { Database } from '@/types/database'
 import {
-    createGoalAction, updateGoalAction, deleteGoalAction, refreshGoalsAction
+    createGoalAction, updateGoalAction, deleteGoalAction
 } from '@/lib/actions/goals'
 import { storedGoalStatus } from '@/lib/utils/goals'
 
@@ -14,8 +14,6 @@ type Goal = Database['public']['Tables']['goals']['Row']
 
 interface GoalContextType {
     goals: Goal[]
-    loading: boolean
-    refreshGoals: () => Promise<void>
     createGoal: (data: Omit<Database['public']['Tables']['goals']['Insert'], 'user_id'>) => Promise<Goal>
     updateGoal: (id: string, data: Database['public']['Tables']['goals']['Update']) => Promise<Goal | null>
     deleteGoal: (id: string) => Promise<void>
@@ -24,45 +22,17 @@ interface GoalContextType {
 
 const GoalContext = createContext<GoalContextType | undefined>(undefined)
 
-export function GoalProvider({
-    children,
-    initialGoals = []
-}: {
-    children: ReactNode,
-    initialGoals?: Goal[]
-}) {
+/**
+ * Client copy of the goals list for the goals page (seeded by initializeGoals
+ * from server data) plus create/update/delete with optimistic updates.
+ */
+export function GoalProvider({ children }: { children: ReactNode }) {
     const { userProfile, loading: authLoading } = useSupabaseAuth()
     const { trackUsage } = useSubscription()
-    const [goals, setGoals] = useState<Goal[]>(initialGoals)
-    const [loading, setLoading] = useState(false)
-
-    const isRefreshing = useRef(false)
-
-    const refreshGoals = useCallback(async () => {
-        if (!userProfile?.id || isRefreshing.current) return
-        isRefreshing.current = true
-
-        try {
-            const result = await refreshGoalsAction()
-            if (!result.success) {
-                if (result.error === 'Not authenticated') return
-                throw new Error(result.error)
-            }
-
-            setGoals(result.data)
-        } catch (err) {
-            console.error('Error refreshing goals:', err)
-        } finally {
-            setLoading(false)
-            isRefreshing.current = false
-        }
-    }, [userProfile?.id])
-
-    // Simplified useEffect - no automatic fetching or background tracking
+    const [goals, setGoals] = useState<Goal[]>([])
     useEffect(() => {
         if (!userProfile && !authLoading) {
             setGoals([])
-            setLoading(false)
         }
     }, [userProfile, authLoading])
 
@@ -166,13 +136,11 @@ export function GoalProvider({
 
     const value = useMemo(() => ({
         goals,
-        loading,
-        refreshGoals,
         createGoal,
         updateGoal,
         deleteGoal,
         initializeGoals
-    }), [goals, loading, refreshGoals, createGoal, updateGoal, deleteGoal, initializeGoals])
+    }), [goals, createGoal, updateGoal, deleteGoal, initializeGoals])
 
     return (
         <GoalContext.Provider value={value}>

@@ -35,7 +35,7 @@ export function ChartFigure({ label, summary, columns, rows, children }: ChartFi
           type="button"
           variant="ghost"
           size="sm"
-          className="h-8 text-xs text-muted-foreground"
+          className="text-xs text-muted-foreground"
           aria-expanded={showTable}
           aria-controls={tableId}
           onClick={() => setShowTable(v => !v)}

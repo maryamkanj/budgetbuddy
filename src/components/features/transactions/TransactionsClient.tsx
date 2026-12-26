@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { createTransactionAction, updateTransactionAction, deleteTransactionAction } from '@/lib/actions/transactions';
 import { monthStartUTC } from '@/lib/utils/date';
 import { getTransactionsPageAction, type TransactionCursor } from '@/lib/actions/transactionFetchActions';
+import { errorMessage } from '@/lib/utils/errorMessage';
 
 type Transaction = Database['public']['Tables']['transactions']['Row'];
 
@@ -160,7 +161,7 @@ export function TransactionsClient({
       setShowModal(false);
     } catch (error: unknown) {
       console.error(error);
-      const message = error instanceof Error ? error.message : 'Failed to save';
+      const message = errorMessage(error, 'Failed to save');
       toast.error(message, { id: toastId });
     }
   };
@@ -173,7 +174,7 @@ export function TransactionsClient({
       toast.success('Deleted successfully');
     } catch (error: unknown) {
       console.error(error);
-      toast.error('Failed to delete');
+      toast.error(errorMessage(error, 'Failed to delete'));
     } finally {
       setTransactionToDelete(null);
     }

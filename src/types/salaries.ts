@@ -24,7 +24,6 @@ export interface AllocationFormValues {
   percentage?: number;
 }
 
-// Context types
 export interface SalariesContextType {
   salaries: Salary[];
   salaryAllocations: SalaryAllocation[];
@@ -46,32 +45,4 @@ export interface SalariesContextType {
   handleAddAllocation: (allocation: AllocationFormValues) => void;
   mobileMenuOpen: boolean;
   setMobileMenuOpen: (open: boolean) => void;
-}
-
-// Component props types
-export interface SalaryOverviewProps {
-  selectedSalary: Salary;
-  allocations: SalaryAllocation[];
-  onEditSalary: (salary: Salary) => void;
-  onDeleteSalary: () => void;
-  onAddAllocation: (allocation: AllocationFormValues) => void;
-}
-
-export interface AllocationFormProps {
-  salary: Salary;
-  allocations: SalaryAllocation[];
-  onAddAllocation: (allocation: AllocationFormValues) => void;
-  compact?: boolean;
-}
-
-export interface AllocationDistributionProps {
-  selectedSalary: Salary;
-  allocations: SalaryAllocation[];
-  editingAllocationId: string | null;
-  editAllocationForm: { category: string; percentage: number };
-  setEditAllocationForm: (form: { category: string; percentage: number }) => void;
-  setEditingAllocationId: (id: string | null) => void;
-  handleEditAllocation: (allocation: SalaryAllocation) => void;
-  handleUpdateAllocation: (e: React.FormEvent) => void;
-  handleDeleteAllocation: (id: string) => void;
 }

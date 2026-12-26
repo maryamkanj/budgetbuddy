@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 export async function middleware(request: NextRequest) {
     const { pathname } = request.nextUrl
 
-    // 1. Skip middleware for static assets and public files to ensure performance
+    // Static assets need no session check
     if (
         pathname.startsWith('/_next') ||
         pathname.startsWith('/api') ||
@@ -15,7 +15,7 @@ export async function middleware(request: NextRequest) {
         return NextResponse.next()
     }
 
-    // 2. Initialize response and supabase client with proper cookie handling
+    // Refreshes the session cookie when needed
     let response = NextResponse.next({
         request: {
             headers: request.headers,
@@ -41,7 +41,6 @@ export async function middleware(request: NextRequest) {
         }
     )
 
-    // 3. Define route protection configuration
     const protectedRoutes = ['/dashboard', '/transactions', '/goals', '/salaries', '/reports', '/settings', '/subscription']
     const authRoutes = ['/login', '/register']
     const publicRoutes = ['/privacy-policy']
@@ -50,7 +49,6 @@ export async function middleware(request: NextRequest) {
     const isAuthRoute = authRoutes.some(route => pathname.startsWith(route))
     const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route))
 
-    // 4. Validate authentication state
     const {
         data: { user },
     } = await supabase.auth.getUser()
@@ -66,9 +64,6 @@ export async function middleware(request: NextRequest) {
     if (user && isAuthRoute) {
         return NextResponse.redirect(new URL('/dashboard', request.url))
     }
-
-    // Pass the pathname in headers for server components visibility
-    response.headers.set('x-pathname', pathname)
 
     return response
 }

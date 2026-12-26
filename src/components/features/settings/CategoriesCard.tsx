@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
 import { useCategories } from '@/providers/CategoryProvider';
 import type { Category } from '@/lib/actions/categoryConstants';
+import { errorMessage } from '@/lib/utils/errorMessage';
 
 const KIND_LABEL: Record<Category['kind'], string> = {
   expense: 'Spending',
@@ -30,7 +31,7 @@ export function CategoriesCard() {
       await deleteCategory(toDelete.id);
       toast.success(`Deleted "${toDelete.name}"`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to delete category');
+      toast.error(errorMessage(err, 'Failed to delete category'));
     } finally {
       setIsDeleting(false);
       setToDelete(null);
@@ -39,7 +40,7 @@ export function CategoriesCard() {
 
   return (
     <div className="p-5 rounded-2xl bg-foreground/5 border border-foreground/5">
-      <p className="font-display font-bold text-foreground mb-1.5">Your Categories</p>
+      <p className="font-bold text-foreground mb-1.5">Your Categories</p>
       <p className="text-xs sm:text-sm text-muted-foreground mb-5">
         Custom categories you created. A category that is still used by a transaction or allocation cannot be deleted.
       </p>

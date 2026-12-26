@@ -4,7 +4,7 @@ import {
 } from 'next/font/google';
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
-import { AppProviders } from '@/providers';
+import { AppProviders } from '@/providers/AppProviders';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono' });

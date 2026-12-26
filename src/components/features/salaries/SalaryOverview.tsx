@@ -76,7 +76,7 @@ export function SalaryOverview({
           <div className="flex gap-2">
             <Button
               variant="ghost"
-              size="sm"
+              size="icon-sm"
               onClick={onDeleteSalary}
               className="text-muted-foreground hover:text-muted-foreground hover:bg-card"
               title="Delete salary"
@@ -86,7 +86,7 @@ export function SalaryOverview({
             </Button>
             <Button
               variant="ghost"
-              size="sm"
+              size="icon-sm"
               onClick={() => onEditSalary(selectedSalary)}
               title="Edit salary"
               aria-label="Edit salary"

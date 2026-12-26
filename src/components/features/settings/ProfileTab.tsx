@@ -35,9 +35,9 @@ export function ProfileTab({ userProfile }: { userProfile: Database['public']['T
   };
 
   return (
-    <Card className="border-foreground/10 shadow-premium bg-card/50 backdrop-blur-md">
+    <Card className="border-foreground/10 bg-card/50 backdrop-blur-md">
       <CardHeader className="pb-4 sm:pb-6">
-        <CardTitle className="flex items-center gap-3 text-lg sm:text-xl font-brand">
+        <CardTitle className="flex items-center gap-3 text-lg sm:text-xl">
           <UserIcon className="h-5 w-5 text-brand-blue" />
           Profile Information
         </CardTitle>
@@ -56,7 +56,7 @@ export function ProfileTab({ userProfile }: { userProfile: Database['public']['T
                     setName(userProfile.name || '');
                     setIsEditingProfile(true);
                   }}
-                  className="h-7 text-xs text-primary-text hover:bg-primary/5"
+                  className="text-xs text-primary-text hover:bg-primary/5"
                 >
                   <Edit className="h-3 w-3 mr-1" />
                   Edit Profile

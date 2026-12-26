@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { useState } from 'react';
 import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
 import { formatCurrency } from '@/lib/utils/financial';
+import { formatDateOnly } from '@/lib/utils/date';
 import { getGoalEffectiveStatus, getDaysRemaining, getDeadlineStatus, getGoalUrgency } from '@/lib/utils/goals';
 
 type Goal = Database['public']['Tables']['goals']['Row'];
@@ -25,14 +26,6 @@ export function GoalsProgress({ goals, limit = 3 }: GoalsProgressProps) {
 
 
 
-  const formatDate = (dateString: string) => {
-    if (!dateString) return 'No date';
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
-    });
-  };
 
   const activeGoals = goals.filter(goal => getGoalEffectiveStatus(goal) === 'Active');
 
@@ -129,7 +122,7 @@ export function GoalsProgress({ goals, limit = 3 }: GoalsProgressProps) {
                 <div className="flex items-center gap-1.5 shrink-0">
                   <Calendar className="h-3 w-3" />
                   <span className={daysRemaining !== null && daysRemaining < 0 ? 'text-destructive' : ''}>
-                    {formatDate(goal.deadline)}
+                    {goal.deadline ? formatDateOnly(goal.deadline) : 'No date'}
                   </span>
                 </div>
               </div>

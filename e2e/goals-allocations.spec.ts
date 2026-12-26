@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { login } from './helpers';
 import { adminClient } from './env';
 
-// Step 13 smoke test: goal status and salary allocation rules end to end.
+// Goal status and salary allocation rules end to end.
 // Goals: Overdue is computed (never stored), Completed follows the amounts.
 // Allocations: amounts derived on the server, 100% cap enforced on the server,
 // amounts follow base_salary changes, delete works, delete then re-add works.
@@ -40,7 +40,7 @@ async function saveGoal(page: Page, fields: { current?: string; deadline?: strin
   const dialog = page.getByRole('dialog');
   if (fields.current !== undefined) await dialog.locator('#current_amount').fill(fields.current);
   if (fields.deadline !== undefined) await dialog.locator('#deadline').fill(fields.deadline);
-  await dialog.getByRole('button', { name: /Start Stashing|Update Stash/ }).click();
+  await dialog.getByRole('button', { name: /Create Goal|Save Changes/ }).click();
   await expect(dialog).toBeHidden();
 }
 
@@ -56,7 +56,7 @@ async function addAllocation(page: Page, category: string, percentage: string, c
   }
   await page.locator('#percentage').fill(percentage);
   await page.getByRole('button', { name: 'Add Allocation' }).last().click();
-  await expect(page.getByText('Added', { exact: true })).toBeVisible();
+  await expect(page.getByText('Allocation added', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: `Delete allocation ${category}` })).toHaveCount(1);
 }
 
@@ -98,7 +98,7 @@ test('allocations: server-side amounts, 100% cap, recompute and delete', async (
   const dialog = page.getByRole('dialog');
   await dialog.locator('#salary_name').fill(SALARY);
   await dialog.locator('#base_salary').fill('2000');
-  await dialog.getByRole('button', { name: 'Setup Profile' }).click();
+  await dialog.getByRole('button', { name: 'Add Salary' }).click();
   await expect(page.getByText('Salary created!')).toBeVisible();
 
   await addAllocation(page, RENT, '60', true);

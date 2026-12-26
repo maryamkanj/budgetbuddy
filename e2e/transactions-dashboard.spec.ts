@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { login } from './helpers';
 
-// Step 14: server-fetched pages + Server Actions, no global transaction context.
+// Server-fetched pages + Server Actions, no global transaction context.
 // add -> list and server totals update without reload -> edit -> CSV export has every row
 // -> delete from the dashboard -> totals and list return to the starting point.
 

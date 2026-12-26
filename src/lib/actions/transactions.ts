@@ -16,9 +16,7 @@ export async function createTransactionAction(input: unknown): Promise<ActionRes
 
   const limitError = await enforcePlanLimit(supabase, user.id, tier, 'transactions')
   if (limitError) return limitError
-
-  const client = supabase
-  const { data: created, error } = await client
+  const { data: created, error } = await supabase
     .from('transactions')
     .insert({ ...parsed.data, user_id: user.id })
     .select()
@@ -40,9 +38,7 @@ export async function updateTransactionAction(id: unknown, input: unknown): Prom
   const supabase = await createServerSupabase()
   const { user } = await getAuthenticatedUser(supabase)
   if (!user) return { success: false, error: 'Not authenticated' }
-
-  const client = supabase
-  const { data: updated, error } = await client
+  const { data: updated, error } = await supabase
     .from('transactions')
     .update(parsed.data)
     .eq('id', parsedId.data)
@@ -64,9 +60,7 @@ export async function deleteTransactionAction(id: unknown): Promise<ActionResult
   const supabase = await createServerSupabase()
   const { user } = await getAuthenticatedUser(supabase)
   if (!user) return { success: false, error: 'Not authenticated' }
-
-  const client = supabase
-  const { error } = await client
+  const { error } = await supabase
     .from('transactions')
     .delete()
     .eq('id', parsedId.data)

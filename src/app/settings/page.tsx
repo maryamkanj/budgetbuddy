@@ -13,11 +13,14 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { LoadingPage } from '@/components/common/LoadingSpinner';
 
+const TABS = ['profile', 'subscription', 'data', 'account'];
+
 export default function SettingsPage() {
   const { userProfile, loading: authLoading, refreshProfile } = useSupabaseAuth();
   const [retryingProfile, setRetryingProfile] = useState(false);
   const showSkeleton = useLoadingThreshold(!userProfile, 300);
-  const activeTab = useSearchParams().get('tab') || 'profile';
+  const requestedTab = useSearchParams().get('tab');
+  const activeTab = requestedTab && TABS.includes(requestedTab) ? requestedTab : 'profile';
 
   // Auth finished but the profile could not be loaded: offer a retry instead of an endless spinner.
   if (!authLoading && !userProfile) {
