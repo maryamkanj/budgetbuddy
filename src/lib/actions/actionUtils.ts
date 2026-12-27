@@ -1,4 +1,5 @@
 import { createServerSupabase } from '@/lib/db/server'
+import { getCurrentUser, getCurrentProfile } from '@/lib/db/auth'
 import { SubscriptionTier, PLAN_LIMITS, isUnlimited } from '@/lib/config/plans'
 import { monthStartUTC } from '@/lib/utils/date'
 
@@ -23,15 +24,11 @@ export function mapError(err: unknown, context: string, fallback = 'Something we
   return PG_ERROR_MESSAGES[code] ?? fallback
 }
 
-export async function getAuthenticatedUser(supabase: Awaited<ReturnType<typeof createServerSupabase>>) {
-  const { data: { user }, error } = await supabase.auth.getUser()
-  if (error || !user) return { user: null, tier: null as SubscriptionTier | null }
-  const { data: profile } = await supabase
-    .from('users')
-    .select('subscription_tier')
-    .eq('id', user.id)
-    .single()
-
+/** The signed-in user plus their plan tier; both are fetched once per request. */
+export async function getAuthenticatedUser() {
+  const user = await getCurrentUser()
+  if (!user) return { user: null, tier: null as SubscriptionTier | null }
+  const profile = await getCurrentProfile()
   const tier: SubscriptionTier = profile?.subscription_tier ?? 'Free'
   return { user, tier }
 }

@@ -1,11 +1,19 @@
 'use client';
 
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
+import dynamic from 'next/dynamic';
 import { PieChart as PieIcon } from 'lucide-react';
 import Link from 'next/link';
 import { ChartFigure } from '@/components/common/ChartFigure';
 import { EmptyState } from '@/components/common/EmptyState';
 import { formatCurrency } from '@/lib/utils/financial';
+import { Skeleton } from '@/components/ui/skeleton';
+import type { CategorySlice } from './CategoryPlot';
+
+// recharts loads on demand; the summary, legend and data table render right away.
+const CategoryPlot = dynamic(() => import('./CategoryPlot'), {
+  ssr: false,
+  loading: () => <Skeleton className="mx-auto aspect-square h-full max-w-full rounded-full" />,
+});
 
 interface CategoryChartProps {
   data: { category: string; amount: number; percentage: number }[];
@@ -16,12 +24,7 @@ interface CategoryChartProps {
 const COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)'];
 const OTHER_COLOR = 'var(--chart-other)';
 
-type Slice = {
-  name: string;
-  value: number;
-  percentage: number;
-  color: string;
-};
+type Slice = CategorySlice;
 
 function toSlices(data: CategoryChartProps['data']): Slice[] {
   const sorted = [...data].sort((a, b) => b.amount - a.amount);
@@ -72,40 +75,7 @@ export function CategoryChart({ data, currency }: CategoryChartProps) {
       rows={slices.map(s => [s.name, formatCurrency(s.value, currency), `${s.percentage.toFixed(1)}%`])}
     >
       <div className="h-[220px] w-full sm:h-[260px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart accessibilityLayer>
-            <Pie
-              data={slices}
-              dataKey="value"
-              nameKey="name"
-              cx="50%"
-              cy="50%"
-              innerRadius="55%"
-              outerRadius="85%"
-              paddingAngle={2}
-              stroke="var(--card)"
-              strokeWidth={2}
-              isAnimationActive={false}
-            >
-              {slices.map(s => (
-                <Cell key={s.name} fill={s.color} />
-              ))}
-            </Pie>
-            <Tooltip
-              formatter={(value, name) => [
-                <span key="amount" className="font-mono text-foreground">{formatCurrency(Number(value), currency)}</span>,
-                name,
-              ]}
-              contentStyle={{
-                backgroundColor: 'var(--card)',
-                borderColor: 'var(--border)',
-                borderRadius: 'var(--radius)',
-                fontFamily: 'var(--font-sans)',
-              }}
-              itemStyle={{ color: 'var(--foreground)' }}
-            />
-          </PieChart>
-        </ResponsiveContainer>
+        <CategoryPlot slices={slices} currency={currency} />
       </div>
 
       {/* Legend with values: identity never relies on colour alone */}

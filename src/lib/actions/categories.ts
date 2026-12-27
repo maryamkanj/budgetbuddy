@@ -1,5 +1,6 @@
 'use server'
 
+import { getCurrentUser } from '@/lib/db/auth'
 import { createServerSupabase } from '@/lib/db/server';
 import { revalidatePath } from 'next/cache';
 import { ActionResult, getAuthenticatedUser, mapError } from './actionUtils';
@@ -11,7 +12,7 @@ import { Category, CategoryKind } from './categoryConstants';
 /** System defaults plus the current user's own categories (RLS returns exactly those). */
 export async function getCategories(rawKind?: unknown): Promise<Category[]> {
   const supabase = await createServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCurrentUser()
   if (!user) return [];
 
   let query = supabase.from('categories').select('*');
@@ -50,7 +51,7 @@ export async function addCategory(
   const { name, type: kind } = parsed.data;
 
   const supabase = await createServerSupabase();
-  const { user, tier } = await getAuthenticatedUser(supabase);
+  const { user, tier } = await getAuthenticatedUser();
   if (!user || !tier) return { success: false, error: 'Not authenticated' };
 
   // Reuse an existing category (system or own) with the same name instead of duplicating
@@ -86,7 +87,7 @@ export async function deleteCategory(rawId: unknown): Promise<ActionResult<null>
   const id = parsedId.data;
 
   const supabase = await createServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCurrentUser()
   if (!user) return { success: false, error: 'Not authenticated' };
 
   const { data: category, error: fetchError } = await supabase

@@ -7,7 +7,7 @@ import { CategoryProvider } from '@/providers/CategoryProvider';
 import { SalaryProvider } from '@/providers/SalaryProvider';
 import { GoalProvider } from '@/providers/GoalProvider';
 import { getUsageStatsAction } from '@/lib/actions/usage';
-import { createServerSupabase } from '@/lib/db/server';
+import { getCurrentUser, getCurrentProfile } from '@/lib/db/auth';
 import { getExchangeRate, EXCHANGE_RATE_KEY } from '@/lib/db/exchangeRate';
 import { getCategories } from '@/lib/actions/categories';
 
@@ -16,12 +16,12 @@ export async function AppProviders({
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
+  // Cached per request: the page and its actions reuse this user and profile.
+  const user = await getCurrentUser();
 
   // Independent reads: run them together so a page does not wait for each in turn.
-  const [{ data: profile }, exchangeRate, categories, usageResult] = await Promise.all([
-    user ? supabase.from('users').select('*').eq('id', user.id).single() : { data: null },
+  const [profile, exchangeRate, categories, usageResult] = await Promise.all([
+    user ? getCurrentProfile() : null,
     user ? getExchangeRate() : null,
     user ? getCategories() : [],
     user ? getUsageStatsAction() : { success: true as const, data: null },

@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect, useState, ReactNode, useMemo, useCallback } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, ReactNode, useMemo, useCallback } from 'react'
 import { User } from '@supabase/supabase-js'
 import { supabaseClient } from '@/lib/db/client'
 import { Database } from '@/types/database'
@@ -51,44 +51,7 @@ export function SupabaseAuthProvider({
   const [loading, setLoading] = useState(!initialProfile)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
 
-  useEffect(() => {
-    if (initialProfile && loading) {
-      setLoading(false)
-    }
-
-    const { data: { subscription } } = supabaseClient.auth.onAuthStateChange(
-      async (event, session) => {
-        if (event === 'SIGNED_IN' && session?.user) {
-          setUser(session.user)
-          if (!userProfile) {
-            await fetchUserProfile(session.user.id)
-          }
-          setLoading(false)
-        } else if (event === 'SIGNED_OUT') {
-          setUser(null)
-          setUserProfile(null)
-          setLoading(false)
-        } else if (event === 'TOKEN_REFRESHED' && session?.user) {
-          setUser(session.user)
-        } else if (event === 'INITIAL_SESSION') {
-          if (session?.user) {
-            setUser(session.user)
-            if (!userProfile) {
-              await fetchUserProfile(session.user.id)
-            }
-          }
-          setLoading(false)
-        }
-      }
-    )
-
-    return () => {
-      subscription.unsubscribe()
-    }
-  }, [userProfile, initialProfile, loading])
-
-
-  const fetchUserProfile = async (userId: string) => {
+  const fetchUserProfile = useCallback(async (userId: string) => {
     try {
       const client = supabaseClient
       const { data, error } = await client
@@ -132,7 +95,46 @@ export function SupabaseAuthProvider({
       console.error('Exception fetching user profile:', error)
       setUserProfile(null)
     }
-  }
+  }, [])
+
+  // Read by the auth listener without re-subscribing whenever the profile changes.
+  const profileRef = useRef(userProfile)
+  useEffect(() => {
+    profileRef.current = userProfile
+  }, [userProfile])
+
+  // Subscribe once. Supabase runs this callback while holding its auth lock, so
+  // it must not await other Supabase calls: the profile fetch is deferred.
+  useEffect(() => {
+    const loadProfile = (userId: string) => {
+      setTimeout(() => {
+        void fetchUserProfile(userId).finally(() => setLoading(false))
+      }, 0)
+    }
+
+    const { data: { subscription } } = supabaseClient.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
+        if (session?.user) {
+          setUser(session.user)
+          if (!profileRef.current) {
+            loadProfile(session.user.id)
+            return
+          }
+        }
+        setLoading(false)
+      } else if (event === 'SIGNED_OUT') {
+        setUser(null)
+        setUserProfile(null)
+        setLoading(false)
+      } else if (event === 'TOKEN_REFRESHED' && session?.user) {
+        setUser(session.user)
+      }
+    })
+
+    return () => {
+      subscription.unsubscribe()
+    }
+  }, [fetchUserProfile])
 
 
   const signIn = useCallback(async (email: string, password: string) => {
@@ -176,7 +178,7 @@ export function SupabaseAuthProvider({
     if (user) {
       await fetchUserProfile(user.id)
     }
-  }, [user]);
+  }, [user, fetchUserProfile]);
 
   const updateProfile = useCallback(async (updates: Partial<AppUser>) => {
     try {

@@ -1,5 +1,6 @@
 'use server'
 
+import { getCurrentUser } from '@/lib/db/auth'
 import { createServerSupabase } from '@/lib/db/server'
 import { unstable_noStore as noStore } from 'next/cache'
 import { parseOrError, yearSchema } from '@/lib/validation'
@@ -25,7 +26,7 @@ export async function getReportsDataAction(rawYear: unknown): Promise<ActionResu
   const year = parsedYear.data
   try {
     const supabase = await createServerSupabase()
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await getCurrentUser()
     if (!user) return { success: false, error: 'Not authenticated' }
 
     const startOfYear = `${year}-01-01`;
@@ -33,7 +34,7 @@ export async function getReportsDataAction(rawYear: unknown): Promise<ActionResu
 
     // Category trends compare a reference month with the one before it:
     // the current month for the current year, otherwise December of that year.
-    const today = await getUserToday(user.id)
+    const today = await getUserToday()
     const refMonth = monthRange(today.startsWith(`${year}-`) ? today : `${year}-12-01`)
     const prevMonth = monthRange(addDays(refMonth.from, -1))
 

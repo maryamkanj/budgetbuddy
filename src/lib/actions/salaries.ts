@@ -1,5 +1,6 @@
 'use server'
 
+import { getCurrentUser } from '@/lib/db/auth'
 import { createServerSupabase } from '@/lib/db/server';
 import { Database } from '@/types/database'
 import { revalidatePath, unstable_noStore as noStore } from 'next/cache'
@@ -35,7 +36,7 @@ export async function createSalaryAction(input: unknown): Promise<ActionResult<D
   const parsed = parseOrError(salaryCreateSchema, input)
   if (!parsed.success) return parsed
   const supabase = await createServerSupabase()
-  const { user, tier } = await getAuthenticatedUser(supabase)
+  const { user, tier } = await getAuthenticatedUser()
 
   if (!user || !tier) return { success: false, error: 'Not authenticated' }
 
@@ -61,7 +62,7 @@ export async function updateSalaryAction(id: unknown, input: unknown): Promise<A
   const parsed = parseOrError(salaryUpdateSchema, input)
   if (!parsed.success) return parsed
   const supabase = await createServerSupabase()
-  const { user } = await getAuthenticatedUser(supabase)
+  const user = await getCurrentUser()
   if (!user) return { success: false, error: 'Not authenticated' }
   const { data: updated, error } = await (supabase
     .from('salaries')
@@ -90,7 +91,7 @@ export async function deleteSalaryAction(id: unknown): Promise<ActionResult<null
   const parsedId = parseOrError(uuidSchema, id)
   if (!parsedId.success) return parsedId
   const supabase = await createServerSupabase()
-  const { user } = await getAuthenticatedUser(supabase)
+  const user = await getCurrentUser()
   if (!user) return { success: false, error: 'Not authenticated' }
   const { error } = await (supabase
     .from('salaries')
@@ -110,7 +111,7 @@ export async function createSalaryAllocationAction(input: unknown): Promise<Acti
   const parsed = parseOrError(allocationCreateSchema, input)
   if (!parsed.success) return parsed
   const supabase = await createServerSupabase()
-  const { user } = await getAuthenticatedUser(supabase)
+  const user = await getCurrentUser()
   if (!user) return { success: false, error: 'Not authenticated' }
   const { data: salary } = await supabase
     .from('salaries')
@@ -154,7 +155,7 @@ export async function updateSalaryAllocationAction(id: unknown, input: unknown):
   const parsed = parseOrError(allocationUpdateSchema, input)
   if (!parsed.success) return parsed
   const supabase = await createServerSupabase()
-  const { user } = await getAuthenticatedUser(supabase)
+  const user = await getCurrentUser()
   if (!user) return { success: false, error: 'Not authenticated' }
   const { data: existing } = await (supabase
     .from('salary_allocations')
@@ -197,7 +198,7 @@ export async function deleteSalaryAllocationAction(id: unknown): Promise<ActionR
   const parsedId = parseOrError(uuidSchema, id)
   if (!parsedId.success) return parsedId
   const supabase = await createServerSupabase()
-  const { user } = await getAuthenticatedUser(supabase)
+  const user = await getCurrentUser()
   if (!user) return { success: false, error: 'Not authenticated' }
   const { data: existing } = await (supabase
     .from('salary_allocations')
@@ -224,7 +225,7 @@ export async function refreshSalariesAction(): Promise<ActionResult<{ salaries: 
   noStore()
   try {
     const supabase = await createServerSupabase()
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await getCurrentUser()
     if (!user) return { success: false, error: 'Not authenticated' }
 
     const { data: queryData, error: queryError } = await (supabase
@@ -262,7 +263,7 @@ export async function getSalaryByIdAction(id: unknown): Promise<ActionResult<{ s
   if (!parsedId.success) return parsedId
   try {
     const supabase = await createServerSupabase()
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await getCurrentUser()
     if (!user) return { success: false, error: 'Not authenticated' }
 
 

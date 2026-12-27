@@ -1,5 +1,6 @@
 'use server'
 
+import { getCurrentUser } from '@/lib/db/auth'
 import { createServerSupabase } from '@/lib/db/server'
 import { unstable_noStore as noStore } from 'next/cache'
 
@@ -10,7 +11,7 @@ export async function getUsageStatsAction(): Promise<ActionResult<{ transactions
   noStore()
   try {
     const supabase = await createServerSupabase()
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await getCurrentUser()
     if (!user) return { success: false, error: 'Not authenticated' }
 
     const startOfMonth = monthStartUTC();

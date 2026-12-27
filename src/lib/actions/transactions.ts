@@ -1,5 +1,6 @@
 'use server'
 
+import { getCurrentUser } from '@/lib/db/auth'
 import { createServerSupabase } from '@/lib/db/server'
 import { Database } from '@/types/database'
 import { revalidatePath } from 'next/cache'
@@ -10,7 +11,7 @@ export async function createTransactionAction(input: unknown): Promise<ActionRes
   const parsed = parseOrError(transactionCreateSchema, input)
   if (!parsed.success) return parsed
   const supabase = await createServerSupabase()
-  const { user, tier } = await getAuthenticatedUser(supabase)
+  const { user, tier } = await getAuthenticatedUser()
 
   if (!user || !tier) return { success: false, error: 'Not authenticated' }
 
@@ -36,7 +37,7 @@ export async function updateTransactionAction(id: unknown, input: unknown): Prom
   const parsed = parseOrError(transactionUpdateSchema, input)
   if (!parsed.success) return parsed
   const supabase = await createServerSupabase()
-  const { user } = await getAuthenticatedUser(supabase)
+  const user = await getCurrentUser()
   if (!user) return { success: false, error: 'Not authenticated' }
   const { data: updated, error } = await supabase
     .from('transactions')
@@ -58,7 +59,7 @@ export async function deleteTransactionAction(id: unknown): Promise<ActionResult
   const parsedId = parseOrError(uuidSchema, id)
   if (!parsedId.success) return parsedId
   const supabase = await createServerSupabase()
-  const { user } = await getAuthenticatedUser(supabase)
+  const user = await getCurrentUser()
   if (!user) return { success: false, error: 'Not authenticated' }
   const { error } = await supabase
     .from('transactions')

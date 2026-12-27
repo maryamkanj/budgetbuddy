@@ -49,9 +49,12 @@ export async function middleware(request: NextRequest) {
     const isAuthRoute = authRoutes.some(route => pathname.startsWith(route))
     const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route))
 
-    const {
-        data: { user },
-    } = await supabase.auth.getUser()
+    // getClaims verifies the session JWT locally with the project's public key
+    // (and still refreshes an expired session), so most requests skip the
+    // round-trip to Supabase Auth. With a legacy symmetric JWT secret it falls
+    // back to getUser(). Pages and actions still verify via getCurrentUser().
+    const { data: claimsData } = await supabase.auth.getClaims()
+    const user = claimsData?.claims?.sub ? claimsData.claims : null
 
     // Redirect to login if accessing a protected route without being authenticated
     if (!user && isProtectedRoute && !isAuthRoute && !isPublicRoute) {

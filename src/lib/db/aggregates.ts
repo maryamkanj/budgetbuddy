@@ -1,10 +1,9 @@
 import 'server-only';
-import { cache } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database';
 import type { AggregateRow } from '@/lib/utils/aggregates';
 import { aggregateRangeSchema } from '@/lib/validation';
-import { createServerSupabase } from '@/lib/db/server';
+import { getCurrentProfile } from '@/lib/db/auth';
 import { todayInTimeZone } from '@/lib/utils/date';
 
 type Client = SupabaseClient<Database>;
@@ -26,13 +25,12 @@ export async function fetchAggregates(
   return (data ?? []) as AggregateRow[];
 }
 
-/** Today's date (YYYY-MM-DD) in the user's profile timezone, cached per request. */
-export const getUserToday = cache(async (userId: string): Promise<string> => {
+/** Today's date (YYYY-MM-DD) in the signed-in user's profile timezone (profile is cached per request). */
+export async function getUserToday(): Promise<string> {
   try {
-    const supabase = await createServerSupabase();
-    const { data } = await supabase.from('users').select('timezone').eq('id', userId).maybeSingle();
-    return todayInTimeZone(data?.timezone);
+    const profile = await getCurrentProfile();
+    return todayInTimeZone(profile?.timezone);
   } catch {
     return todayInTimeZone('UTC');
   }
-});
+}

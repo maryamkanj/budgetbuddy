@@ -1,11 +1,18 @@
 'use client';
 
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import dynamic from 'next/dynamic';
 import { BarChart3 } from 'lucide-react';
 import Link from 'next/link';
 import { ChartFigure } from '@/components/common/ChartFigure';
 import { EmptyState } from '@/components/common/EmptyState';
-import { formatCurrency, formatCurrencyCompact } from '@/lib/utils/financial';
+import { formatCurrency } from '@/lib/utils/financial';
+import { Skeleton } from '@/components/ui/skeleton';
+
+// recharts loads on demand; the summary, legend and data table render right away.
+const TrendsPlot = dynamic(() => import('./TrendsPlot'), {
+  ssr: false,
+  loading: () => <Skeleton className="h-full w-full" />,
+});
 
 interface TrendsChartProps {
   data: { week: string; spending: number; saving: number }[];
@@ -58,40 +65,7 @@ export function TrendsChart({ data, currency }: TrendsChartProps) {
         </li>
       </ul>
       <div className="h-[240px] w-full sm:h-[300px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} accessibilityLayer>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-strong)" strokeOpacity={0.25} vertical={false} />
-            <XAxis
-              dataKey="week"
-              stroke="var(--muted-foreground)"
-              tick={{ fill: 'var(--muted-foreground)', fontFamily: 'var(--font-sans)', fontSize: 12 }}
-              interval="preserveStartEnd"
-              minTickGap={8}
-            />
-            <YAxis
-              width={56}
-              tickFormatter={(v: number) => formatCurrencyCompact(v, validCurrency)}
-              stroke="var(--muted-foreground)"
-              tick={{ fill: 'var(--muted-foreground)', fontFamily: 'var(--font-mono)', fontSize: 11 }}
-            />
-            <Tooltip
-              formatter={(value, name) => [
-                <span key="val" className="font-mono text-foreground">{formatCurrency(Number(value), validCurrency)}</span>,
-                name,
-              ]}
-              contentStyle={{
-                backgroundColor: 'var(--card)',
-                borderColor: 'var(--border)',
-                borderRadius: 'var(--radius)',
-                fontFamily: 'var(--font-sans)',
-              }}
-              itemStyle={{ color: 'var(--foreground)' }}
-              cursor={{ fill: 'var(--secondary)', opacity: 0.2 }}
-            />
-            <Bar dataKey="spending" name="Spending" fill={SPENDING_COLOR} radius={[4, 4, 0, 0]} isAnimationActive={false} />
-            <Bar dataKey="saving" name="Saving" fill={SAVING_COLOR} radius={[4, 4, 0, 0]} isAnimationActive={false} />
-          </BarChart>
-        </ResponsiveContainer>
+        <TrendsPlot data={data} currency={validCurrency} spendingColor={SPENDING_COLOR} savingColor={SAVING_COLOR} />
       </div>
     </ChartFigure>
   );

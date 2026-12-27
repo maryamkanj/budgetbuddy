@@ -1,5 +1,6 @@
 'use server'
 
+import { getCurrentUser } from '@/lib/db/auth'
 import { createServerSupabase } from '@/lib/db/server'
 import { unstable_noStore as noStore } from 'next/cache'
 import { ActionResult, mapError } from '@/lib/actions/actionUtils'
@@ -34,9 +35,9 @@ export async function getDashboardDataAction(): Promise<ActionResult<DashboardDa
   noStore()
   try {
     const supabase = await createServerSupabase()
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await getCurrentUser()
     if (!user) return { success: false, error: 'Not authenticated' }
-    const today = await getUserToday(user.id)
+    const today = await getUserToday()
     const month = monthRange(today)
     const weekStarts = lastWeekStarts(today, TREND_WEEKS)
     const weeksTo = addDays(weekStarts[weekStarts.length - 1], 6)

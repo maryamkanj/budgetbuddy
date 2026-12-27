@@ -1,5 +1,6 @@
 'use server'
 
+import { getCurrentUser } from '@/lib/db/auth'
 import { createServerSupabase } from '@/lib/db/server'
 import { Database } from '@/types/database'
 import { unstable_noStore as noStore } from 'next/cache'
@@ -34,7 +35,7 @@ export async function getTransactionsPageAction(rawCursor: unknown = null): Prom
   const cursor = parsed.data
   try {
     const supabase = await createServerSupabase()
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await getCurrentUser()
     if (!user) return { success: false, error: 'Not authenticated' }
 
     let query = supabase
@@ -77,10 +78,10 @@ export async function getTransactionsOverviewAction(): Promise<ActionResult<Tran
   noStore()
   try {
     const supabase = await createServerSupabase()
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await getCurrentUser()
     if (!user) return { success: false, error: 'Not authenticated' }
 
-    const month = monthRange(await getUserToday(user.id))
+    const month = monthRange(await getUserToday())
     const [monthRows, countRes] = await Promise.all([
       fetchAggregates(supabase, month.from, month.to, 'month'),
       supabase.from('transactions').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
