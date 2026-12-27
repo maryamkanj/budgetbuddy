@@ -9,8 +9,10 @@ import { AppProviders } from '@/providers/AppProviders';
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono' });
 
-// Netlify sets URL to the site's primary address.
-const siteUrl = process.env.URL || 'http://localhost:3000';
+// Vercel provides the production domain (without a protocol) at build and run time.
+const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : 'http://localhost:3000';
 
 const description =
   'BudgetBuddy helps you track income, expenses, salary allocations and savings goals in one place.';

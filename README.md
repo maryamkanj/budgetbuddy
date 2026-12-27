@@ -95,7 +95,7 @@ The end-to-end tests run against a real Supabase project. They create users whos
 
 ## Deploying
 
-See [docs/DEPLOY.md](docs/DEPLOY.md) for Netlify.
+The live site is at [budgetbuddy-zeta.vercel.app](https://budgetbuddy-zeta.vercel.app). See [docs/DEPLOY.md](docs/DEPLOY.md) for deploying your own on Vercel.
 
 ## License
 
