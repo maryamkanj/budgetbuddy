@@ -68,7 +68,8 @@ export function AuthForm({ mode }: AuthFormProps) {
           return;
         }
         toast.success('Account created successfully!');
-        router.push(getPostLoginRedirect());
+        // Full load: sign-in ran on the server, so the client providers must restart.
+        window.location.assign(getPostLoginRedirect());
       } catch (error) {
         toast.error(errorMessage(error, 'An error occurred. Please try again.'));
         setIsLoading(false);
@@ -82,7 +83,8 @@ export function AuthForm({ mode }: AuthFormProps) {
           return;
         }
         toast.success('Welcome back!');
-        router.push(getPostLoginRedirect());
+        // Full load: sign-in ran on the server, so the client providers must restart.
+        window.location.assign(getPostLoginRedirect());
       } catch (error) {
         toast.error(errorMessage(error, 'An error occurred. Please try again.'));
         setIsLoading(false);
