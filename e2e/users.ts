@@ -28,7 +28,23 @@ export async function createUser(password = newPassword()): Promise<TestUser> {
   return { id: data.user.id, email, password };
 }
 
+const withOwnIp = new WeakSet<Page>();
+
+/**
+ * The app allows 20 sign-ins per 15 min per IP, fewer than the whole suite needs.
+ * Locally the IP is read from x-real-ip, so each page gets its own (Vercel
+ * overwrites the header, so this cannot bypass the limit in production).
+ */
+export async function giveOwnIp(page: Page) {
+  if (withOwnIp.has(page)) return;
+  withOwnIp.add(page);
+  const ip = `10.${[...randomBytes(3)].join('.')}`;
+  await page.route(/\/(login|register)(\?|$)/, (route) =>
+    route.continue({ headers: { ...route.request().headers(), 'x-real-ip': ip } }));
+}
+
 export async function fillSignIn(page: Page, email: string, password: string) {
+  await giveOwnIp(page);
   await page.locator('#email').fill(email);
   await page.locator('#password').fill(password);
   await page.getByRole('button', { name: 'Sign In' }).click();

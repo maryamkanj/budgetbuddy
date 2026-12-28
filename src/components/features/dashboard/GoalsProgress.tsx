@@ -12,6 +12,7 @@ import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
 import { formatCurrency } from '@/lib/utils/financial';
 import { formatDateOnly } from '@/lib/utils/date';
 import { getGoalEffectiveStatus, getDaysRemaining, getDeadlineStatus, getGoalUrgency } from '@/lib/utils/goals';
+import { useToday } from '@/hooks/useToday';
 
 type Goal = Database['public']['Tables']['goals']['Row'];
 
@@ -22,12 +23,13 @@ interface GoalsProgressProps {
 
 export function GoalsProgress({ goals, limit = 3 }: GoalsProgressProps) {
   const { deleteGoal } = useGoals();
+  const today = useToday();
   const [goalToDelete, setGoalToDelete] = useState<string | null>(null);
 
 
 
 
-  const activeGoals = goals.filter(goal => getGoalEffectiveStatus(goal) === 'Active');
+  const activeGoals = goals.filter(goal => getGoalEffectiveStatus(goal, today) === 'Active');
 
   if (activeGoals.length === 0) {
     return (
@@ -63,9 +65,9 @@ export function GoalsProgress({ goals, limit = 3 }: GoalsProgressProps) {
       <CardContent className="space-y-4">
         {activeGoals.slice(0, limit).map((goal) => {
           const progress = goal.target_amount > 0 ? (goal.current_amount / goal.target_amount) * 100 : 0;
-          const urgency = getGoalUrgency(goal);
-          const daysRemaining = getDaysRemaining(goal);
-          const deadlineStatus = getDeadlineStatus(goal);
+          const urgency = getGoalUrgency(goal, today);
+          const daysRemaining = getDaysRemaining(goal, today);
+          const deadlineStatus = getDeadlineStatus(goal, today);
 
           return (
             <div key={goal.id} className="space-y-3 p-3 sm:p-4 border border-foreground/5 rounded-2xl bg-card/40 hover:bg-card/60 transition-all duration-300 group relative overflow-hidden">

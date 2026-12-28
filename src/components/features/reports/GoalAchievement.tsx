@@ -6,6 +6,7 @@ import { Target } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils/financial';
 import { convertMoney, safeRatioPct } from '@/lib/utils/money';
 import { getGoalEffectiveStatus } from '@/lib/utils/goals';
+import { useToday } from '@/hooks/useToday';
 import { Database } from '@/types/database';
 
 type Goal = Database['public']['Tables']['goals']['Row'];
@@ -19,6 +20,7 @@ const STATUS_BADGE: Record<Goal['status'], { label: string; variant: 'default' |
 
 /** Goals whose deadline falls in the selected year. */
 export function GoalAchievement({ yearGoals, year, rate }: { yearGoals: Goal[]; year: string; rate: number }) {
+  const today = useToday();
   return (
     <Card className="border-0 shadow-sm">
       <CardHeader>
@@ -34,7 +36,7 @@ export function GoalAchievement({ yearGoals, year, rate }: { yearGoals: Goal[]; 
         <div className="space-y-4">
           {yearGoals.map((goal: Goal) => {
             const progress = safeRatioPct(goal.current_amount, goal.target_amount);
-            const status = getGoalEffectiveStatus(goal);
+            const status = getGoalEffectiveStatus(goal, today);
 
             return (
               <div key={goal.id} className="space-y-2">
