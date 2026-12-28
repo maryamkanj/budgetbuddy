@@ -44,7 +44,7 @@ export default async function RootLayout({
 }) {
   return (
     <html lang="en" className="dark h-full">
-      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans h-full antialiased bg-background text-foreground`}>
+      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans min-h-full antialiased bg-background text-foreground`}>
         <AppProviders>
           {children}
         </AppProviders>

@@ -63,6 +63,14 @@ export default function Sidebar() {
     setMobileMenuOpen(false);
   }, [pathname]);
 
+  // The page scrolls the document on phones: keep it still behind the open drawer
+  React.useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previous; };
+  }, [mobileMenuOpen]);
+
   React.useEffect(() => {
     if (!mobileMenuOpen) return;
     const onKey = (e: KeyboardEvent) => {
