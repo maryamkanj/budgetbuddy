@@ -7,6 +7,7 @@ import { useSupabaseAuth } from '@/providers/SupabaseAuthProvider';
 import type { DashboardStats } from '@/lib/actions/dashboard';
 import { Database } from '@/types/database';
 import { getGoalEffectiveStatus } from '@/lib/utils/goals';
+import { useToday } from '@/hooks/useToday';
 
 type Salary = Database['public']['Tables']['salaries']['Row'];
 type Goal = Database['public']['Tables']['goals']['Row'];
@@ -19,6 +20,7 @@ const EMPTY_STATS: DashboardStats = { monthRows: [], weekRows: [], weekStarts: [
  */
 export function useFinancialSummary(stats: DashboardStats | undefined, salaries: Salary[], goals: Goal[]) {
   const rate = useExchangeRate();
+  const today = useToday();
   const { userProfile } = useSupabaseAuth();
   const salary = useMemo(() => (salaries.length > 0 ? salaries[0] : null), [salaries]);
   const { monthRows, weekRows, weekStarts } = stats ?? EMPTY_STATS;
@@ -46,8 +48,8 @@ export function useFinancialSummary(stats: DashboardStats | undefined, salaries:
   );
 
   const activeGoalsCount = useMemo(() =>
-    goals.filter(g => getGoalEffectiveStatus(g) === 'Active').length,
-    [goals]
+    goals.filter(g => getGoalEffectiveStatus(g, today) === 'Active').length,
+    [goals, today]
   );
 
   // Average size of this month's transactions (spending and saving).

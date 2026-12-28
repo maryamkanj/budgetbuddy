@@ -8,6 +8,7 @@ test('skip link, modal keyboard flow and accessible names', async ({ page }) => 
 
   // skip link is the first tab stop and moves focus to main
   await page.goto('/dashboard');
+  await page.waitForLoadState('networkidle'); // Tab too early lands before the app has rendered
   await page.keyboard.press('Tab');
   const skip = page.getByRole('link', { name: 'Skip to main content' });
   await expect(skip).toBeFocused();

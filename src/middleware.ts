@@ -64,8 +64,12 @@ export async function middleware(request: NextRequest) {
     }
 
     // Redirect to dashboard if an authenticated user attempts to access login/register
+    // A session ended elsewhere (logout on another device) still has a validly
+    // signed token. Pages reject it, so sending it back to the dashboard would
+    // loop: ask Supabase Auth here, which also clears the dead cookies.
     if (user && isAuthRoute) {
-        return NextResponse.redirect(new URL('/dashboard', request.url))
+        const { data } = await supabase.auth.getUser()
+        if (data.user) return NextResponse.redirect(new URL('/dashboard', request.url))
     }
 
     return response

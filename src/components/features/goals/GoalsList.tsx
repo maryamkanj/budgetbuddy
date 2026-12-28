@@ -6,6 +6,7 @@ import { useMemo, useState, useEffect, useRef } from 'react';
 import { useGoals } from '@/providers/GoalProvider';
 import { formatCurrency } from '@/lib/utils/financial';
 import { getGoalEffectiveStatus, getDaysRemaining, getDeadlineStatus, getGoalUrgency } from '@/lib/utils/goals';
+import { useToday } from '@/hooks/useToday';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -17,6 +18,7 @@ import { useGoalsPage } from './GoalsClient';
 export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['public']['Tables']['goals']['Row'][] }) {
   const { goals: ctxGoals, initializeGoals } = useGoals();
   const { openEditModal, openDeleteModal, openAddModal } = useGoalsPage();
+  const today = useToday();
 
   const initializedRef = useRef(false);
 
@@ -33,19 +35,19 @@ export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['publ
   const filteredGoals = useMemo(() => {
     return goals.filter(goal => {
       if (filter === 'all') return true;
-      return getGoalEffectiveStatus(goal).toLowerCase() === filter;
+      return getGoalEffectiveStatus(goal, today).toLowerCase() === filter;
     });
-  }, [goals, filter]);
+  }, [goals, filter, today]);
 
   const stats = useMemo(() => {
     return {
       total: goals.length,
-      active: goals.filter(g => getGoalEffectiveStatus(g) === 'Active').length,
-      completed: goals.filter(g => getGoalEffectiveStatus(g) === 'Completed').length,
-      overdue: goals.filter(g => getGoalEffectiveStatus(g) === 'Overdue').length,
-      failed: goals.filter(g => getGoalEffectiveStatus(g) === 'Failed').length,
+      active: goals.filter(g => getGoalEffectiveStatus(g, today) === 'Active').length,
+      completed: goals.filter(g => getGoalEffectiveStatus(g, today) === 'Completed').length,
+      overdue: goals.filter(g => getGoalEffectiveStatus(g, today) === 'Overdue').length,
+      failed: goals.filter(g => getGoalEffectiveStatus(g, today) === 'Failed').length,
     };
-  }, [goals]);
+  }, [goals, today]);
 
   return (
     <div className="space-y-8">
@@ -122,10 +124,10 @@ export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['publ
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-6">
             {filteredGoals.map((goal) => {
               const progress = goal.target_amount > 0 ? (goal.current_amount / goal.target_amount) * 100 : 0;
-              const effectiveStatus = getGoalEffectiveStatus(goal);
-              const urgency = getGoalUrgency(goal);
-              const daysRemaining = getDaysRemaining(goal);
-              const deadlineStatus = getDeadlineStatus(goal);
+              const effectiveStatus = getGoalEffectiveStatus(goal, today);
+              const urgency = getGoalUrgency(goal, today);
+              const daysRemaining = getDaysRemaining(goal, today);
+              const deadlineStatus = getDeadlineStatus(goal, today);
 
               return (
                 <Card key={goal.id} className="group relative border-border bg-card/70 rounded-2xl shadow-sm hover:shadow-xl hover:translate-y-[-2px] transition-all duration-300 backdrop-blur-md overflow-hidden">

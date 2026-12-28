@@ -87,6 +87,20 @@ test('profile, password change, log out and account deletion', async ({ page }) 
   expect(count).toBe(0);
 });
 
+test('logging out on one device sends the other to login, without a redirect loop', async ({ page, browser }) => {
+  const user = await createUser();
+  const other = await (await browser.newContext()).newPage();
+  await signIn(page, user);
+  await signIn(other, user);
+  await other.locator('#app-sidebar').getByRole('button', { name: 'Logout' }).click();
+  await expect(other).toHaveURL(/\/login/);
+  await other.context().close();
+
+  await page.goto('/dashboard');
+  await expect(page.locator('#email')).toBeVisible();
+  await expect(page).toHaveURL(/\/login/);
+});
+
 test('repeated wrong passwords are locked out', async ({ page }) => {
   const email = newEmail(); // no such account: nothing real gets locked
   await page.goto('/login');
