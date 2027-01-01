@@ -1,6 +1,15 @@
 import { z } from 'zod'
 import { currencySchema } from './common'
 import { isValidTimeZone } from '@/lib/utils/date'
+import { MAX_USER_RATE, MIN_USER_RATE } from '@/lib/utils/exchangeRate'
+
+/** A user's own LBP-per-USD rate: 1,000 to 1,000,000, at most 2 decimals. */
+export const userExchangeRateSchema = z
+  .number({ message: 'Enter a rate' })
+  .finite('Enter a rate')
+  .min(MIN_USER_RATE, `The rate must be at least ${MIN_USER_RATE.toLocaleString('en-US')} LBP`)
+  .max(MAX_USER_RATE, `The rate must be at most ${MAX_USER_RATE.toLocaleString('en-US')} LBP`)
+  .refine((v) => Math.abs(Math.round(v * 100) - v * 100) < 1e-6, 'Use at most 2 decimals')
 
 export const profileUpdateSchema = z
   .object({
@@ -8,6 +17,8 @@ export const profileUpdateSchema = z
     avatar_url: z.string().url().max(2048).nullable(),
     timezone: z.string().min(1).max(64).refine(isValidTimeZone, 'Invalid timezone'),
     currency: currencySchema,
+    /** null: back to the global rate */
+    exchange_rate: userExchangeRateSchema.nullable(),
   })
   .partial()
   .strict()

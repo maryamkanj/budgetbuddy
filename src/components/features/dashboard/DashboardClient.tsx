@@ -28,6 +28,7 @@ import { deleteTransactionAction } from '@/lib/actions/transactions';
 import type { DashboardStats } from '@/lib/actions/dashboard';
 import { WalletsCard } from '@/components/features/dashboard/WalletsCard';
 import { BudgetsCard } from '@/components/features/dashboard/BudgetsCard';
+import { RateInUse } from '@/components/features/dashboard/RateInUse';
 import type { Budget } from '@/lib/utils/budgets';
 import { WalletUsageMeter } from '@/components/features/saas/UsageMeter';
 import { useExchangeRate } from '@/hooks/useExchangeRate';
@@ -116,6 +117,7 @@ export function DashboardClient({
         currency={currency}
         periodLabel={stats?.periodLabel || 'THIS MONTH'}
       />
+      <RateInUse />
 
       <div className="grid grid-cols-1 @4xl:grid-cols-3 gap-8">
         <div className="@4xl:col-span-2 space-y-8">

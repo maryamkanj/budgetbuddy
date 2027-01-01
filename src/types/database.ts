@@ -20,6 +20,10 @@ export interface Database {
           avatar_url: string | null
           timezone: string
           currency: 'USD' | 'LBP'
+          /** Own LBP-per-USD rate (009); null = the global rate */
+          exchange_rate: number | null
+          /** Set by the database when exchange_rate changes */
+          exchange_rate_updated_at: string | null
           created_at: string
           updated_at: string
         }
@@ -46,6 +50,7 @@ export interface Database {
           avatar_url?: string | null
           timezone?: string
           currency?: 'USD' | 'LBP'
+          exchange_rate?: number | null
           updated_at?: string
         }
         Relationships: never[]

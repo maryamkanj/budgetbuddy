@@ -8,7 +8,7 @@ import { SalaryProvider } from '@/providers/SalaryProvider';
 import { GoalProvider } from '@/providers/GoalProvider';
 import { getUsageStatsAction } from '@/lib/actions/usage';
 import { getCurrentUser, getCurrentProfile } from '@/lib/db/auth';
-import { getExchangeRate, EXCHANGE_RATE_KEY } from '@/lib/db/exchangeRate';
+import { getExchangeRate, EXCHANGE_RATE_KEY, EXCHANGE_RATE_UPDATED_KEY } from '@/lib/db/exchangeRate';
 import { getCategories } from '@/lib/actions/categories';
 
 export async function AppProviders({
@@ -37,7 +37,10 @@ export async function AppProviders({
     <SupabaseAuthProvider
       initialUser={user}
       initialProfile={profile}
-      initialSystemConfig={exchangeRate ? { [EXCHANGE_RATE_KEY]: String(exchangeRate) } : {}}
+      initialSystemConfig={exchangeRate ? {
+        [EXCHANGE_RATE_KEY]: String(exchangeRate.rate),
+        ...(exchangeRate.updatedAt ? { [EXCHANGE_RATE_UPDATED_KEY]: exchangeRate.updatedAt } : {}),
+      } : {}}
     >
       <SubscriptionProvider initialUsage={initialUsage}>
         <CategoryProvider initialCategories={categories}>
