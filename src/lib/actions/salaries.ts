@@ -15,6 +15,8 @@ import { isFutureDate, latestPayment, uniqueWalletName, type SalaryPayment, type
 import { fetchWalletsWithBalances } from '@/lib/db/wallets'
 import type { WalletWithBalance } from '@/lib/utils/wallets'
 import { allocationAmount, fitsWithinSalary, remainingPercentage } from '@/lib/utils/allocations'
+import { fetchBudgets } from '@/lib/db/budgets'
+import type { Budget } from '@/lib/utils/budgets'
 
 type ServerClient = Awaited<ReturnType<typeof createServerSupabase>>
 type AllocationRow = Database['public']['Tables']['salary_allocations']['Row']
@@ -344,6 +346,7 @@ export async function createSalaryAllocationAction(input: unknown): Promise<Acti
     .insert({
       salary_id: salary.id,
       category: parsed.data.category,
+      category_id: parsed.data.category_id ?? null,
       percentage: parsed.data.percentage,
       allocated_amount: allocationAmount(salary.base_salary, parsed.data.percentage, salary.currency),
     })
@@ -496,6 +499,8 @@ export interface SalaryDetailsData {
   flowSinceLastPay: WalletFlow | null
   /** Today in the user's timezone */
   today: string
+  /** This pay period's budgets (allocations with a spending category) */
+  budgets: Budget[]
 }
 
 export async function getSalaryByIdAction(id: unknown): Promise<ActionResult<SalaryDetailsData>> {
@@ -525,6 +530,7 @@ export async function getSalaryByIdAction(id: unknown): Promise<ActionResult<Sal
     ])
     const wallet = wallets.find((w) => w.id === salary.wallet_id) ?? null
     const last = latestPayment(payments)
+    const budgets = await fetchBudgets(supabase, user.id, today, salary.id)
 
     let flowSinceLastPay: WalletFlow | null = null
     if (wallet && last) {
@@ -539,7 +545,7 @@ export async function getSalaryByIdAction(id: unknown): Promise<ActionResult<Sal
 
     return {
       success: true,
-      data: { salary, allocations: salary_allocations || [], payments, wallet, flowSinceLastPay, today },
+      data: { salary, allocations: salary_allocations || [], payments, wallet, flowSinceLastPay, today, budgets },
     }
   } catch (err: unknown) {
     return { success: false, error: mapError(err, 'salaries', 'Server error fetching salary') }

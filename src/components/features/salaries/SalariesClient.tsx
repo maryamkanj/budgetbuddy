@@ -203,6 +203,7 @@ export function SalariesClient({
       await createSalaryAllocation({
         salary_id: selectedSalaryId,
         category: category,
+        category_id: allocation.category_id ?? null,
         percentage: percentage,
       });
       toast.success('Allocation added', { id: toastId });

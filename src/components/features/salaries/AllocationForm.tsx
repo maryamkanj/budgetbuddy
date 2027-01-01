@@ -14,7 +14,7 @@ import Link from 'next/link';
 import { Database } from '@/types/database';
 import { roundMoney, toNumber } from '@/lib/utils/money';
 import { allocationCategorySchema, percentageSchema } from '@/lib/validation';
-import { remainingPercentage as freePercentage, totalAllocatedPercentage } from '@/lib/utils/allocations';
+import { budgetCategoryOptions, remainingPercentage as freePercentage, totalAllocatedPercentage } from '@/lib/utils/allocations';
 import { errorMessage } from '@/lib/utils/errorMessage';
 
 type Salary = Database['public']['Tables']['salaries']['Row'];
@@ -50,11 +50,8 @@ export function AllocationForm({
 
   const { categories: allCategories, addCategory } = useCategories();
 
-  // Allocations still store the category name (category_id move deferred to a later cleanup)
-  const categories = useMemo(
-    () => [...new Set(allCategories.filter(cat => cat.kind === 'allocation').map(cat => cat.name))],
-    [allCategories]
-  );
+  // Spending categories (each allocation is a budget for one) plus plan-only lines like Savings
+  const options = useMemo(() => budgetCategoryOptions(allCategories), [allCategories]);
 
   const totalAllocated = totalAllocatedPercentage(allocations);
   const remainingPercentage = Math.min(100, freePercentage(allocations) + toNumber(currentPercentage));
@@ -64,7 +61,8 @@ export function AllocationForm({
     e.preventDefault();
     if (isSubmitting) return;
 
-    const rawCategory = showCustomCategory ? customCategory : allocationForm.category;
+    const chosen = options.find(o => o.value === allocationForm.category);
+    const rawCategory = showCustomCategory ? customCategory : (chosen?.label ?? '');
     const percentageResult = percentageSchema.safeParse(parseFloat(allocationForm.percentage));
     const categoryResult = allocationCategorySchema.safeParse(rawCategory);
     const nextErrors: { category?: string; percentage?: string } = {};
@@ -84,10 +82,12 @@ export function AllocationForm({
       return;
     }
 
-    let finalCategory = showCustomCategory ? customCategory : allocationForm.category;
+    let finalCategory = rawCategory;
+    let finalCategoryId = showCustomCategory ? null : (chosen?.categoryId ?? null);
 
     // Check for duplicate category
-    const existingCategory = allocations.find(alloc => 
+    const existingCategory = allocations.find(alloc =>
+      (finalCategoryId !== null && alloc.category_id === finalCategoryId) ||
       alloc.category.toLowerCase().trim() === finalCategory.toLowerCase().trim()
     );
     
@@ -111,8 +111,9 @@ export function AllocationForm({
       }
 
       try {
-        const result = await addCategory(customCategory.trim(), 'allocation');
+        const result = await addCategory(customCategory.trim(), 'expense');
         finalCategory = result.name;
+        finalCategoryId = result.id;
       } catch (error) {
         console.error('Error saving custom category:', error);
         toast.error(errorMessage(error, 'Failed to save custom category'));
@@ -124,6 +125,7 @@ export function AllocationForm({
     try {
       const allocationData = {
         category: finalCategory,
+        category_id: finalCategoryId,
         percentage,
       };
 
@@ -186,9 +188,10 @@ export function AllocationForm({
                 <SelectValue placeholder="Select a category" />
               </SelectTrigger>
               <SelectContent>
-                {categories.map((category) => (
-                  <SelectItem key={category} value={category}>
-                    {category}
+                {options.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                    {option.categoryId === null && <span className="text-muted-foreground"> (plan only)</span>}
                   </SelectItem>
                 ))}
 

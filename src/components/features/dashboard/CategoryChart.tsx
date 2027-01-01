@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { formatCurrency } from '@/lib/utils/financial';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { CategorySlice } from './CategoryPlot';
+import { CHART_COLORS, OTHER_COLOR } from '@/lib/utils/chartPalette';
 
 // recharts loads on demand; the summary, legend and data table render right away.
 const CategoryPlot = dynamic(() => import('./CategoryPlot'), {
@@ -23,8 +24,7 @@ interface CategoryChartProps {
 }
 
 /** Fixed order, never cycled: at most these many named slices, the rest fold into "Other". */
-const COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)'];
-const OTHER_COLOR = 'var(--chart-other)';
+const COLORS = CHART_COLORS;
 
 type Slice = CategorySlice;
 

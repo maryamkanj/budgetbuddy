@@ -30,6 +30,8 @@ export interface SalaryFormValues {
 
 export interface AllocationFormValues {
   category: string;
+  /** The spending category (null: plan line such as Savings) */
+  category_id?: string | null;
   percentage?: number;
 }
 

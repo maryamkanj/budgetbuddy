@@ -27,6 +27,8 @@ import { toast } from 'sonner';
 import { deleteTransactionAction } from '@/lib/actions/transactions';
 import type { DashboardStats } from '@/lib/actions/dashboard';
 import { WalletsCard } from '@/components/features/dashboard/WalletsCard';
+import { BudgetsCard } from '@/components/features/dashboard/BudgetsCard';
+import type { Budget } from '@/lib/utils/budgets';
 import { WalletUsageMeter } from '@/components/features/saas/UsageMeter';
 import { useExchangeRate } from '@/hooks/useExchangeRate';
 import { countedWallets, type WalletWithBalance } from '@/lib/utils/wallets';
@@ -37,6 +39,7 @@ interface DashboardClientProps {
   initialSalaries?: Database['public']['Tables']['salaries']['Row'][];
   stats?: DashboardStats;
   wallets?: WalletWithBalance[];
+  budgets?: Budget[];
 }
 
 export function DashboardClient({
@@ -45,6 +48,7 @@ export function DashboardClient({
   initialSalaries = [],
   stats,
   wallets = [],
+  budgets = [],
 }: DashboardClientProps) {
   const rate = useExchangeRate();
   const { categoryNames } = useCategories();
@@ -210,6 +214,8 @@ export function DashboardClient({
         </div>
 
         <div className="space-y-8">
+          <BudgetsCard budgets={budgets} />
+
           <GoalsProgress goals={goals} />
 
           <Card className="border-border shadow-sm">

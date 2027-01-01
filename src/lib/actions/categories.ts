@@ -80,7 +80,7 @@ export async function addCategory(
   return { success: true, data: data as Category };
 }
 
-/** Deletes one of the user's own categories. Blocked while any transaction or allocation uses it. */
+/** Deletes one of the user's own categories. Blocked while any transaction or allocation (budget) uses it. */
 export async function deleteCategory(rawId: unknown): Promise<ActionResult<null>> {
   const parsedId = parseOrError(uuidSchema, rawId);
   if (!parsedId.success) return parsedId;
@@ -118,6 +118,24 @@ export async function deleteCategory(rawId: unknown): Promise<ActionResult<null>
       .eq('category_id', id);
     if (error) return { success: false, error: mapError(error, 'categories:delete') };
     inUse = count ?? 0;
+  }
+
+  let budgetsUsing = 0;
+  if (inUse === 0 && category.kind === 'expense') {
+    // Allocations are budgets for a spending category (category_id, 008)
+    const { count, error } = await supabase
+      .from('salary_allocations')
+      .select('id, salaries!inner(user_id)', { count: 'exact', head: true })
+      .eq('salaries.user_id', user.id)
+      .eq('category_id', id);
+    if (error) return { success: false, error: mapError(error, 'categories:delete') };
+    budgetsUsing = count ?? 0;
+  }
+  if (budgetsUsing > 0) {
+    return {
+      success: false,
+      error: `"${category.name}" is used by ${budgetsUsing} salary allocation${budgetsUsing === 1 ? '' : 's'}. Change or delete them first.`,
+    };
   }
 
   if (inUse > 0) {

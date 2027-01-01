@@ -38,6 +38,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           initialSalaries={dashData.salaries}
           stats={dashData.stats}
           wallets={dashData.wallets}
+          budgets={dashData.budgets}
         />
       </PageContainer>
     </div>

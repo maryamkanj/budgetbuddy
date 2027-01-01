@@ -284,7 +284,10 @@ export interface Database {
         Row: {
           id: string
           salary_id: string
+          /** Kept in step with category_id by a DB trigger (008) */
           category: string
+          /** The expense category this budget counts (null: plan line, e.g. Savings) */
+          category_id: string | null
           percentage: number
           allocated_amount: number
           created_at: string
@@ -293,6 +296,7 @@ export interface Database {
           id?: string
           salary_id: string
           category: string
+          category_id?: string | null
           percentage: number
           allocated_amount: number
           created_at?: string
@@ -301,10 +305,18 @@ export interface Database {
           id?: string
           salary_id?: string
           category?: string
+          category_id?: string | null
           percentage?: number
           allocated_amount?: number
         }
         Relationships: [
+          {
+            foreignKeyName: 'salary_allocations_category_id_fkey'
+            columns: ['category_id']
+            isOneToOne: false
+            referencedRelation: 'categories'
+            referencedColumns: ['id']
+          },
           {
             foreignKeyName: 'salary_allocations_salary_id_fkey'
             columns: ['salary_id']

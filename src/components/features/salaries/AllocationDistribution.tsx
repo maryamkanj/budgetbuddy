@@ -1,23 +1,36 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Edit, Trash2 } from 'lucide-react';
 import { Database } from '@/types/database';
 import { formatCurrency } from '@/lib/utils/financial';
 import { roundMoney, sumMoney, toNumber } from '@/lib/utils/money';
-import { allocationAmount } from '@/lib/utils/allocations';
+import { allocationAmount, allocationOptionValue, budgetCategoryOptions } from '@/lib/utils/allocations';
+import { CHART_COLORS, OTHER_COLOR, colorsBySize } from '@/lib/utils/chartPalette';
+import { useCategories } from '@/providers/CategoryProvider';
 
 type Salary = Database['public']['Tables']['salaries']['Row'];
 type SalaryAllocation = Database['public']['Tables']['salary_allocations']['Row'];
+
+export interface AllocationEditForm {
+  category: string;
+  /** The spending category (null: plan line such as Savings) */
+  category_id: string | null;
+  percentage: number;
+}
+
+/** Gradient per palette colour (named series first, then "Other"). */
+const SEGMENT_COLORS: readonly string[] = [...CHART_COLORS, OTHER_COLOR];
 
 interface AllocationDistributionProps {
   selectedSalary: Salary | null;
   allocations: SalaryAllocation[];
   editingAllocationId: string | null;
-  editAllocationForm: { category: string; percentage: number };
-  setEditAllocationForm: React.Dispatch<React.SetStateAction<{ category: string; percentage: number }>>;
+  editAllocationForm: AllocationEditForm;
+  setEditAllocationForm: React.Dispatch<React.SetStateAction<AllocationEditForm>>;
   setEditingAllocationId: (id: string | null) => void;
   handleEditAllocation: (allocation: SalaryAllocation) => void;
   handleUpdateAllocation: (e: React.FormEvent) => void;
@@ -35,27 +48,44 @@ export function AllocationDistribution({
   handleUpdateAllocation,
   handleDeleteAllocation
 }: AllocationDistributionProps) {
+  const { categories } = useCategories();
+  const options = useMemo(() => budgetCategoryOptions(categories), [categories]);
+
   if (!selectedSalary) return null;
+
+  // Validated palette: the 5 largest allocations get a colour each, the rest share "Other"
+  const colorOf = colorsBySize(allocations, a => a.id, a => toNumber(a.percentage));
+  const bySize = [...allocations]
+    .filter(a => toNumber(a.percentage) > 0)
+    .sort((a, b) => toNumber(b.percentage) - toNumber(a.percentage));
+  const named = bySize.slice(0, CHART_COLORS.length);
+  const rest = bySize.slice(CHART_COLORS.length);
+  const segments = [
+    ...named.map(a => ({ key: a.id, label: a.category, percentage: toNumber(a.percentage), color: colorOf.get(a.id) ?? OTHER_COLOR })),
+    ...(rest.length > 0
+      ? [{ key: 'other', label: 'Other', percentage: sumMoney(rest.map(a => toNumber(a.percentage))), color: OTHER_COLOR }]
+      : []),
+  ];
+  const gradientOf = (color: string) => `url(#grad-${SEGMENT_COLORS.indexOf(color)})`;
+
+  const editOptions = (allocation: SalaryAllocation) => {
+    const current = allocationOptionValue(allocation);
+    return options.some(o => o.value === current)
+      ? options
+      : [{ value: current, label: allocation.category, categoryId: allocation.category_id }, ...options];
+  };
 
   const totalAllocatedPercentage = sumMoney(allocations.map(alloc => toNumber(alloc.percentage)));
   const remainingPercentage = Math.max(0, sumMoney([100, -totalAllocatedPercentage]));
   const remainingAmount = roundMoney((selectedSalary.base_salary || 0) * remainingPercentage / 100, selectedSalary.currency);
   
-  const colors = [
-    'var(--chart-1)',
-    'var(--chart-2)',
-    'var(--chart-3)',
-    'var(--chart-4)',
-    'var(--chart-5)'
-  ];
-
   return (
     <div className="flex flex-col h-full gap-8">
       {/* Premium Doughnut Chart Implementation */}
       <div className="relative w-full max-w-64 aspect-square mx-auto flex items-center justify-center group">
         <svg className="w-full h-full transform -rotate-90 select-none" viewBox="0 0 100 100">
           <defs>
-            {colors.map((color, i) => (
+            {SEGMENT_COLORS.map((color, i) => (
               <linearGradient key={`grad-${i}`} id={`grad-${i}`} x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stopColor={color} />
                 <stop offset="100%" stopColor={`color-mix(in srgb, ${color} 80%, transparent)`} />
@@ -90,21 +120,19 @@ export function AllocationDistribution({
               className="opacity-30"
             />
           ) : (
-            allocations.map((allocation, index) => {
-              const percentage = typeof allocation.percentage === 'string' ? parseFloat(allocation.percentage) : Number(allocation.percentage);
-              if (isNaN(percentage) || percentage === 0) return null;
-              
-              const previousPercentages = sumMoney(allocations.slice(0, index).map(a => toNumber(a.percentage)));
+            segments.map((segment, index) => {
+              const percentage = segment.percentage;
+              const previousPercentages = sumMoney(segments.slice(0, index).map(s => s.percentage));
 
               const strokeDasharray = `${(percentage * 264) / 100} 264`;
               const strokeDashoffset = `${-(previousPercentages * 264) / 100}`;
               
               return (
                 <circle
-                  key={allocation.id}
+                  key={segment.key}
                   cx="50" cy="50" r="42"
                   fill="none"
-                  stroke={`url(#grad-${index % colors.length})`}
+                  stroke={gradientOf(segment.color)}
                   strokeWidth="8"
                   strokeDasharray={strokeDasharray}
                   strokeDashoffset={strokeDashoffset}
@@ -112,7 +140,7 @@ export function AllocationDistribution({
                   className="transition-all duration-1000 ease-out hover:stroke-[10px] cursor-pointer"
                   style={{ filter: 'url(#glow)' }}
                 >
-                  <title>{allocation.category}: {percentage}%</title>
+                  <title>{segment.label}: {percentage}%</title>
                 </circle>
               );
             })
@@ -154,7 +182,8 @@ export function AllocationDistribution({
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3">
-            {allocations.map((allocation, index) => {
+            {allocations.map((allocation) => {
+              const color = colorOf.get(allocation.id) ?? OTHER_COLOR;
               const percentage = typeof allocation.percentage === 'string' ? parseFloat(allocation.percentage) : Number(allocation.percentage);
               if (isNaN(percentage)) return null;
               
@@ -163,14 +192,22 @@ export function AllocationDistribution({
                   {editingAllocationId === allocation.id ? (
                     <form onSubmit={handleUpdateAllocation} className="p-4 border border-primary/30 bg-primary/5 rounded-2xl space-y-3 animate-in slide-in-from-bottom-2 duration-300 shadow-lg shadow-black/20">
                       <div className="grid grid-cols-3 gap-2">
-                         <Input 
-                          value={editAllocationForm.category}
-                          onChange={(e) => setEditAllocationForm(prev => ({ ...prev, category: e.target.value }))}
-                          className="h-10 text-xs col-span-2 rounded-xl bg-background/50 border-foreground/10"
-                          aria-label="Allocation category"
-                          placeholder="Category"
-                          autoFocus
-                        />
+                        <Select
+                          value={allocationOptionValue(editAllocationForm)}
+                          onValueChange={(value) => {
+                            const option = editOptions(allocation).find(o => o.value === value);
+                            if (option) setEditAllocationForm(prev => ({ ...prev, category: option.label, category_id: option.categoryId }));
+                          }}
+                        >
+                          <SelectTrigger className="h-10 text-xs col-span-2 rounded-xl bg-background/50 border-foreground/10" aria-label="Allocation category">
+                            <SelectValue placeholder="Category" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {editOptions(allocation).map(option => (
+                              <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                         <Input 
                           type="number"
                           value={editAllocationForm.percentage}
@@ -190,7 +227,7 @@ export function AllocationDistribution({
                     <div className="p-4 bg-foreground/[0.03] rounded-2xl border border-foreground/5 hover:border-primary/20 hover:bg-foreground/[0.06] transition-all duration-300 group shadow-sm">
                       <div className="flex flex-wrap justify-between items-center gap-x-3 gap-y-1 mb-3">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-2.5 h-2.5 rounded-full shadow-lg" style={{ backgroundColor: colors[index % colors.length] }} />
+                          <div className="w-2.5 h-2.5 rounded-full shadow-lg" style={{ backgroundColor: color }} />
                           <span className="text-sm font-black tracking-tight break-words min-w-0">{allocation.category}</span>
                         </div>
                         <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
@@ -208,8 +245,8 @@ export function AllocationDistribution({
                           className="absolute inset-y-0 left-0 rounded-full transition-all duration-1000 ease-out" 
                           style={{ 
                             width: `${percentage}%`, 
-                            backgroundColor: colors[index % colors.length],
-                            boxShadow: `0 0 12px color-mix(in srgb, ${colors[index % colors.length]} 31%, transparent)`
+                            backgroundColor: color,
+                            boxShadow: `0 0 12px color-mix(in srgb, ${color} 31%, transparent)`
                           }} 
                         />
                       </div>

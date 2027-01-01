@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { DollarSign, Trash2, Edit, PieChart, HandCoins, History } from 'lucide-react';
 import Link from 'next/link';
 import { AllocationForm } from './AllocationForm';
-import { AllocationDistribution } from './AllocationDistribution';
+import { AllocationDistribution, type AllocationEditForm } from './AllocationDistribution';
 import { Database } from '@/types/database';
 import { formatCurrency } from '@/lib/utils/financial';
 import { formatDateOnly } from '@/lib/utils/date';
@@ -21,8 +21,8 @@ interface SalaryOverviewProps {
   allocations: SalaryAllocation[];
   onEditSalary: (salary: Salary) => void;
   onDeleteSalary: () => void;
-  onAddAllocation: (allocation: { category: string; percentage: number }) => void;
-  onUpdateAllocation: (id: string, data: { category: string; percentage: number }) => Promise<boolean>;
+  onAddAllocation: (allocation: { category: string; category_id: string | null; percentage: number }) => void;
+  onUpdateAllocation: (id: string, data: { category: string; category_id: string | null; percentage: number }) => Promise<boolean>;
   onDeleteAllocation: (id: string) => void;
   /** The most recent payment of this salary */
   lastPayment?: SalaryPayment | null;
@@ -44,7 +44,7 @@ export function SalaryOverview({
   onRecordPayment
 }: SalaryOverviewProps) {
   const [editingAllocationId, setEditingAllocationId] = useState<string | null>(null);
-  const [editAllocationForm, setEditAllocationForm] = useState({ category: '', percentage: 0 });
+  const [editAllocationForm, setEditAllocationForm] = useState<AllocationEditForm>({ category: '', category_id: null, percentage: 0 });
 
   if (!selectedSalary) return null;
 
@@ -52,6 +52,7 @@ export function SalaryOverview({
     setEditingAllocationId(allocation.id);
     setEditAllocationForm({
       category: allocation.category,
+      category_id: allocation.category_id,
       percentage: allocation.percentage || 0
     });
   };
@@ -61,6 +62,7 @@ export function SalaryOverview({
     if (!editingAllocationId) return;
     const ok = await onUpdateAllocation(editingAllocationId, {
       category: editAllocationForm.category.trim(),
+      category_id: editAllocationForm.category_id,
       percentage: editAllocationForm.percentage
     });
     if (ok) setEditingAllocationId(null);

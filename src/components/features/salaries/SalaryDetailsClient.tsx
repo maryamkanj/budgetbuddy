@@ -19,13 +19,14 @@ import { allocationAmount } from '@/lib/utils/allocations';
 import { latestPayment, nextPayDate, thisPaySummary, type SalaryPayment } from '@/lib/utils/salaryPay';
 import { deleteSalaryPaymentAction, type SalaryDetailsData } from '@/lib/actions/salaries';
 import { RecordPaymentModal } from './RecordPaymentModal';
+import { BudgetRow } from './BudgetRow';
 
 type SalaryAllocation = Database['public']['Tables']['salary_allocations']['Row'];
 
 type SalaryDetailsClientProps = SalaryDetailsData;
 
 // Reads its data from props (not a useState copy) so router.refresh() shows new payments.
-export function SalaryDetailsClient({ salary, allocations, payments, wallet, flowSinceLastPay, today }: SalaryDetailsClientProps) {
+export function SalaryDetailsClient({ salary, allocations, payments, wallet, flowSinceLastPay, today, budgets }: SalaryDetailsClientProps) {
   const { deleteSalary } = useSalaries();
   const router = useRouter();
 
@@ -71,6 +72,8 @@ export function SalaryDetailsClient({ salary, allocations, payments, wallet, flo
   const allocatedPercentage = safeRatioPct(totalAllocated, salary.base_salary);
   const remainingAmount = sumMoney([salary.base_salary, -totalAllocated]);
   const remainingPercentage = 100 - allocatedPercentage;
+  const budgetOf = new Map(budgets.map(b => [b.allocationId, b]));
+  const budgetsFrom = budgets[0]?.from ?? null;
 
   return (
     <>
@@ -315,27 +318,43 @@ export function SalaryDetailsClient({ salary, allocations, payments, wallet, flo
               </div>
             ) : (
               <div className="space-y-3">
-                {allocations.map((allocation) => (
-                  <div
-                    key={allocation.id}
-                    className="flex items-center justify-between p-4 border border-foreground/10 rounded-lg bg-foreground/5 hover:bg-foreground/10 transition-colors duration-300"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <h2 className="font-semibold text-foreground break-words">{allocation.category}</h2>
-                      <p className="text-sm text-muted-foreground mt-1">
-                        {allocation.percentage}% of salary
-                      </p>
+                {budgetsFrom && (
+                  <p className="text-sm text-muted-foreground" data-testid="budgets-period">
+                    Budgets count spending from {wallet?.name ?? 'the salary wallet'} since {formatDateOnly(budgetsFrom)}.
+                  </p>
+                )}
+                {allocations.map((allocation) => {
+                  const budget = budgetOf.get(allocation.id);
+                  return (
+                    <div
+                      key={allocation.id}
+                      className="p-4 border border-foreground/10 rounded-lg bg-foreground/5 hover:bg-foreground/10 transition-colors duration-300 space-y-3"
+                      data-testid="allocation-row"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1 min-w-0">
+                          <h2 className="font-semibold text-foreground break-words">{allocation.category}</h2>
+                          <p className="text-sm text-muted-foreground mt-1">
+                            {allocation.percentage}% of salary
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-mono font-bold text-brand-blue">
+                            {formatCurrency(amountOf(allocation), salary.currency as 'USD' | 'LBP')}
+                          </p>
+                          <p className="text-sm text-muted-foreground mt-0.5">
+                            {safeRatioPct(amountOf(allocation), salary.base_salary).toFixed(1)}% of total
+                          </p>
+                        </div>
+                      </div>
+                      {budget ? (
+                        <BudgetRow budget={budget} />
+                      ) : !allocation.category_id ? (
+                        <p className="text-xs text-muted-foreground">Plan only: not matched to spending.</p>
+                      ) : null}
                     </div>
-                    <div className="text-right">
-                      <p className="font-mono font-bold text-brand-blue">
-                        {formatCurrency(amountOf(allocation), salary.currency as 'USD' | 'LBP')}
-                      </p>
-                      <p className="text-sm text-muted-foreground mt-0.5">
-                        {safeRatioPct(amountOf(allocation), salary.base_salary).toFixed(1)}% of total
-                      </p>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </CardContent>
