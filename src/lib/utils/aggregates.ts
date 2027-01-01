@@ -9,7 +9,8 @@ import { Currency, convertMoney, safeRatioPct, sumMoney, toNumber } from '@/lib/
 
 export interface AggregateRow {
   bucket_start: string
-  type: 'Spending' | 'Saving'
+  /** Income rows are returned too; the totals and charts here read only Spending and Saving. */
+  type: 'Spending' | 'Saving' | 'Income'
   category_label: string
   currency: Currency
   total: number | string
@@ -65,7 +66,7 @@ export function summarizeTotals(rows: AggregateRow[], display: Currency, rate: n
   const byType = convertGrouped(rows, (r) => r.type, display, rate)
   const totalSpending = byType.get('Spending') ?? 0
   const totalSaving = byType.get('Saving') ?? 0
-  const count = rows.reduce((n, r) => n + toNumber(r.tx_count), 0)
+  const count = rows.filter((r) => r.type !== 'Income').reduce((n, r) => n + toNumber(r.tx_count), 0)
   return { totalSpending, totalSaving, netAmount: sumMoney([totalSaving, -totalSpending]), count }
 }
 

@@ -1,0 +1,88 @@
+/**
+ * Wallet balance maths, pure and shared by the UI and tests.
+ *
+ * Balance = opening_balance + income + transfers in - spending - transfers out.
+ * Always computed, never stored. The database computes the same thing in
+ * get_wallet_balances() (supabase/migrations/006_wallets.sql); keep them in step.
+ *
+ * Every amount is already in its wallet's currency: a transaction's currency
+ * equals its wallet's, and a transfer's to_amount is in the target wallet's
+ * currency. So no conversion happens here.
+ */
+import type { Database } from '@/types/database'
+import { sumMoney, toNumber, type Currency } from '@/lib/utils/money'
+
+export type Wallet = Database['public']['Tables']['wallets']['Row']
+export type WalletKind = Wallet['kind']
+export type WalletWithBalance = Wallet & { balance: number }
+
+type Txn = Database['public']['Tables']['transactions']['Row']
+export type WalletTxn = Pick<Txn, 'type' | 'amount' | 'wallet_id' | 'to_wallet_id' | 'to_amount'>
+
+/** How one transaction changes one wallet's balance (0 when it does not touch it). */
+export function walletDelta(walletId: string, t: WalletTxn): number {
+  let delta = 0
+  if (t.wallet_id === walletId) {
+    delta += t.type === 'Income' ? toNumber(t.amount) : -toNumber(t.amount)
+  }
+  if (t.type === 'Saving' && t.to_wallet_id === walletId) {
+    delta += toNumber(t.to_amount ?? t.amount)
+  }
+  return delta
+}
+
+/** Balance of every wallet (archived ones included), keyed by wallet id. */
+export function computeWalletBalances(
+  wallets: ReadonlyArray<Pick<Wallet, 'id' | 'opening_balance'>>,
+  transactions: ReadonlyArray<WalletTxn>
+): Map<string, number> {
+  const parts = new Map<string, number[]>()
+  for (const w of wallets) parts.set(w.id, [toNumber(w.opening_balance)])
+  for (const t of transactions) {
+    for (const id of new Set([t.wallet_id, t.to_wallet_id])) {
+      if (id) parts.get(id)?.push(walletDelta(id, t))
+    }
+  }
+  const out = new Map<string, number>()
+  for (const [id, list] of parts) out.set(id, sumMoney(list))
+  return out
+}
+
+/** Joins the get_wallet_balances() rows onto the wallet rows (missing balance = opening balance). */
+export function withBalances(
+  wallets: ReadonlyArray<Wallet>,
+  balances: ReadonlyArray<{ wallet_id: string; balance: number | string }>
+): WalletWithBalance[] {
+  const byId = new Map(balances.map((b) => [b.wallet_id, toNumber(b.balance)]))
+  return wallets.map((w) => ({ ...w, balance: byId.get(w.id) ?? toNumber(w.opening_balance) }))
+}
+
+/** Wallets that can be picked for a new transaction (not archived). */
+export function activeWallets<T extends Pick<Wallet, 'archived_at'>>(wallets: ReadonlyArray<T>): T[] {
+  return wallets.filter((w) => w.archived_at === null)
+}
+
+/**
+ * The wallet the database would pick when none is given (default_wallet_id):
+ * spend/income -> oldest salary wallet, else oldest cash wallet;
+ * save         -> oldest savings wallet, else oldest investment wallet.
+ * Undefined when there is none (the database would then create one).
+ */
+export function defaultWalletFor<T extends Pick<Wallet, 'id' | 'kind' | 'currency' | 'archived_at' | 'created_at'>>(
+  wallets: ReadonlyArray<T>,
+  currency: Currency,
+  purpose: 'spend' | 'save'
+): T | undefined {
+  const order: WalletKind[] = purpose === 'save' ? ['savings', 'investment'] : ['salary', 'cash']
+  const candidates = activeWallets(wallets).filter((w) => w.currency === currency && order.includes(w.kind))
+  return candidates.sort((a, b) =>
+    order.indexOf(a.kind) - order.indexOf(b.kind) ||
+    a.created_at.localeCompare(b.created_at) ||
+    a.id.localeCompare(b.id)
+  )[0]
+}
+
+/** True when this amount leaving the wallet takes it below zero (allowed, but warned about). */
+export function goesBelowZero(balance: number, outgoing: number): boolean {
+  return sumMoney([balance, -toNumber(outgoing)]) < 0
+}

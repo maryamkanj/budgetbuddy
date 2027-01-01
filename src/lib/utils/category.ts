@@ -18,7 +18,8 @@ export function categoryLabel(t: Labelled, namesById?: ReadonlyMap<string, strin
   return t.category || 'Other'
 }
 
-export function kindForType(type: 'Spending' | 'Saving'): Extract<CategoryKind, 'expense' | 'saving'> {
+export function kindForType(type: 'Spending' | 'Saving' | 'Income'): Extract<CategoryKind, 'expense' | 'saving' | 'income'> {
+  if (type === 'Income') return 'income'
   return type === 'Spending' ? 'expense' : 'saving'
 }
 

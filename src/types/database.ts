@@ -55,7 +55,7 @@ export interface Database {
           id: string
           user_id: string | null
           name: string
-          kind: 'expense' | 'saving' | 'allocation'
+          kind: 'expense' | 'saving' | 'allocation' | 'income'
           icon: string | null
           color: string | null
           created_at: string
@@ -64,7 +64,7 @@ export interface Database {
           id?: string
           user_id: string
           name: string
-          kind: 'expense' | 'saving' | 'allocation'
+          kind: 'expense' | 'saving' | 'allocation' | 'income'
           icon?: string | null
           color?: string | null
           created_at?: string
@@ -99,6 +99,37 @@ export interface Database {
         }
         Relationships: never[]
       }
+      wallets: {
+        Row: {
+          id: string
+          user_id: string
+          name: string
+          kind: 'cash' | 'salary' | 'savings' | 'investment'
+          currency: 'USD' | 'LBP'
+          opening_balance: number
+          /** Made by the migration or as a default; not counted in the plan limit */
+          system_created: boolean
+          archived_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          name: string
+          kind: 'cash' | 'salary' | 'savings' | 'investment'
+          currency: 'USD' | 'LBP'
+          opening_balance?: number
+          archived_at?: string | null
+        }
+        Update: {
+          name?: string
+          kind?: 'cash' | 'salary' | 'savings' | 'investment'
+          opening_balance?: number
+          archived_at?: string | null
+        }
+        Relationships: never[]
+      }
       transactions: {
         Row: {
           id: string
@@ -110,9 +141,19 @@ export interface Database {
           category_id: string
           amount: number
           currency: 'USD' | 'LBP'
-          type: 'Spending' | 'Saving'
+          type: 'Spending' | 'Saving' | 'Income'
           note: string | null
           date: string
+          /** Money leaves (Spending, Saving) or enters (Income) this wallet */
+          wallet_id: string
+          /** Saving only: the wallet the money moves to */
+          to_wallet_id: string | null
+          /** Saving only: amount credited, in the target wallet's currency */
+          to_amount: number | null
+          /** Cross-currency saving only: LBP per 1 USD, derived by the DB */
+          exchange_rate: number | null
+          /** Income only: the salary this payment belongs to */
+          salary_id: string | null
           created_at: string
           updated_at: string
         }
@@ -124,9 +165,14 @@ export interface Database {
           category_id: string
           amount: number
           currency?: 'USD' | 'LBP'
-          type: 'Spending' | 'Saving'
+          type: 'Spending' | 'Saving' | 'Income'
           note?: string | null
           date: string
+          /** Omitted: the DB picks the default wallet for the currency */
+          wallet_id?: string
+          to_wallet_id?: string | null
+          to_amount?: number | null
+          salary_id?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -138,9 +184,13 @@ export interface Database {
           category_id?: string
           amount?: number
           currency?: 'USD' | 'LBP'
-          type?: 'Spending' | 'Saving'
+          type?: 'Spending' | 'Saving' | 'Income'
           note?: string | null
           date?: string
+          wallet_id?: string
+          to_wallet_id?: string | null
+          to_amount?: number | null
+          salary_id?: string | null
           updated_at?: string
         }
         Relationships: never[]
@@ -192,6 +242,10 @@ export interface Database {
           company_name: string | null
           base_salary: number
           currency: 'USD' | 'LBP'
+          /** The wallet this salary is paid into */
+          wallet_id: string | null
+          /** Usual day of the month it is paid (1-31) */
+          pay_day: number | null
           created_at: string
           updated_at: string | null
         }
@@ -203,6 +257,8 @@ export interface Database {
           company_name?: string | null
           base_salary: number
           currency?: 'USD' | 'LBP'
+          wallet_id?: string | null
+          pay_day?: number | null
           created_at?: string
           updated_at?: string | null
         }
@@ -214,6 +270,8 @@ export interface Database {
           company_name?: string | null
           base_salary?: number
           currency?: 'USD' | 'LBP'
+          wallet_id?: string | null
+          pay_day?: number | null
           updated_at?: string | null
         }
         Relationships: never[]
@@ -353,6 +411,26 @@ export interface Database {
       [_ in never]: never
     }
     Functions: {
+      get_wallet_balances: {
+        Args: Record<string, never>
+        Returns: {
+          wallet_id: string
+          balance: number
+        }[]
+      }
+      get_wallet_flow: {
+        Args: {
+          p_wallet: string
+          p_from: string
+          p_to: string
+        }
+        Returns: {
+          income: number
+          spending: number
+          transfers_in: number
+          transfers_out: number
+        }[]
+      }
       get_transaction_aggregates: {
         Args: {
           p_from: string
@@ -361,7 +439,7 @@ export interface Database {
         }
         Returns: {
           bucket_start: string
-          type: 'Spending' | 'Saving'
+          type: 'Spending' | 'Saving' | 'Income'
           category_label: string
           currency: 'USD' | 'LBP'
           total: number

@@ -1,5 +1,6 @@
 export * from './common'
 export * from './transaction'
+export * from './wallet'
 export * from './goal'
 export * from './salary'
 export * from './allocation'
