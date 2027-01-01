@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, formatDateOnly, isoWeekStart, isValidTimeZone, lastWeekStarts, monthRange, shortDateLabel, todayInTimeZone } from './date';
+import { addDays, formatDateOnly, isoWeekStart, isValidTimeZone, lastWeekStarts, monthLabel, monthRange, shortDateLabel, todayInTimeZone } from './date';
 
 describe('todayInTimeZone', () => {
   // 2026-11-30 22:30 UTC: already Dec 1 in Beirut (UTC+2), still Nov 30 in UTC and New York.
@@ -55,5 +55,20 @@ describe('formatDateOnly', () => {
   it('uses the date part of a timestamp and ignores bad input', () => {
     expect(formatDateOnly('2026-12-31T23:30:00+00:00')).toBe('Dec 31, 2026');
     expect(formatDateOnly('not a date')).toBe('');
+  });
+});
+
+describe('monthLabel', () => {
+  it('names the month a date falls in, without shifting by timezone', () => {
+    expect(monthLabel('2027-01-01')).toBe('JANUARY 2027');
+    expect(monthLabel('2026-12-31')).toBe('DECEMBER 2026');
+  });
+});
+
+describe('month boundary in Beirut vs UTC (the bug the profile timezone sync fixes)', () => {
+  it('is already January in Beirut while UTC is still on December 31', () => {
+    const now = new Date('2026-12-31T23:30:00Z'); // 01:30 on Jan 1 in Beirut
+    expect(monthRange(todayInTimeZone('Asia/Beirut', now)).from).toBe('2027-01-01');
+    expect(monthRange(todayInTimeZone('UTC', now)).from).toBe('2026-12-01');
   });
 });

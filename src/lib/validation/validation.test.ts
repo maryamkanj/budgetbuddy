@@ -6,6 +6,7 @@ import {
   isoDateSchema,
   newPasswordSchema,
   parseOrError,
+  profileUpdateSchema,
   signUpSchema,
   transactionCreateSchema,
   transactionUpdateSchema,
@@ -138,5 +139,12 @@ describe('transaction wallet fields', () => {
   it('checks the same shape rules on update', () => {
     expect(transactionUpdateSchema.safeParse({ type: 'Spending', to_wallet_id: OTHER }).success).toBe(false)
     expect(transactionUpdateSchema.safeParse({ wallet_id: UUID }).success).toBe(true)
+  })
+})
+
+describe('profileUpdateSchema timezone', () => {
+  it('accepts real IANA zones only', () => {
+    expect(profileUpdateSchema.safeParse({ timezone: 'Asia/Beirut' }).success).toBe(true)
+    expect(profileUpdateSchema.safeParse({ timezone: 'Mars/Olympus' }).success).toBe(false)
   })
 })

@@ -72,6 +72,11 @@ export function shortDateLabel(date: string): string {
  * `new Date('2026-03-01').toLocaleDateString()` shows Feb 28 west of UTC, and an
  * unspecified locale differs between server and browser; this does neither.
  */
+/** 'JANUARY 2027' for a date-only string: names the month that "this month" totals cover. */
+export function monthLabel(date: string): string {
+  return formatDateOnly(date, { month: 'long', year: 'numeric' }).toUpperCase()
+}
+
 export function formatDateOnly(
   date: string,
   options: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric' }

@@ -1,11 +1,12 @@
 import { z } from 'zod'
 import { currencySchema } from './common'
+import { isValidTimeZone } from '@/lib/utils/date'
 
 export const profileUpdateSchema = z
   .object({
     name: z.string().trim().min(1).max(100),
     avatar_url: z.string().url().max(2048).nullable(),
-    timezone: z.string().min(1).max(64),
+    timezone: z.string().min(1).max(64).refine(isValidTimeZone, 'Invalid timezone'),
     currency: currencySchema,
   })
   .partial()
