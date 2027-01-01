@@ -106,14 +106,17 @@ test('older pages load, search and filter work, Free cannot add categories', asy
   await signIn(page, user);
   await page.goto('/transactions');
 
-  const search = page.getByPlaceholder('Search note, category...');
-  await search.fill('needle');
-  await expect(page.getByText('needle in the past')).toHaveCount(0); // not loaded yet
-  await search.fill('');
+  await expect(page.getByText('needle in the past')).toHaveCount(0); // on the second page
   await page.getByRole('button', { name: 'Load older transactions' }).click();
   await expect(page.getByRole('button', { name: 'Load older transactions' })).toHaveCount(0);
-  await search.fill('needle');
   await expect(page.getByText('needle in the past')).toBeVisible();
+
+  // the search runs on the server: it finds rows that are not loaded yet
+  await page.goto('/transactions');
+  await page.getByLabel('Search notes').fill('needle');
+  await expect(page).toHaveURL(/[?&]q=needle/);
+  await expect(page.getByText('needle in the past')).toBeVisible();
+  await expect(page.getByTestId('filtered-summary')).toContainText('1 transaction matches');
 
   // Free plan: the database has no custom category afterwards
   await page.goto('/settings?tab=data');

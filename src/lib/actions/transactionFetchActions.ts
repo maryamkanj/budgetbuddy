@@ -6,13 +6,35 @@ import { Database } from '@/types/database'
 import { unstable_noStore as noStore } from 'next/cache'
 
 import { ActionResult, mapError } from '@/lib/actions/actionUtils'
+import { sumMoney } from '@/lib/utils/money'
 import { parseOrError, transactionCursorSchema } from '@/lib/validation'
 import { getUserToday } from '@/lib/db/aggregates'
 import { fetchPeriodTotals } from '@/lib/db/periods'
 import { parsePeriod, type Period } from '@/lib/utils/periods'
 import type { AggregateRow } from '@/lib/utils/aggregates'
+import { escapeLike, parseTransactionFilters, type TransactionFilters } from '@/lib/utils/transactionFilters'
 
 type Transaction = Database['public']['Tables']['transactions']['Row']
+type ServerClient = Awaited<ReturnType<typeof createServerSupabase>>
+
+/**
+ * The user's transactions matching the filters. orGroups: extra OR conditions
+ * (PostgREST syntax) that must all hold; combined into one `or` param.
+ * Ids and dates are validated by parseTransactionFilters, so they are safe in
+ * the filter strings.
+ */
+function filteredQuery<Q extends string>(supabase: ServerClient, userId: string, columns: Q, filters: TransactionFilters, orGroups: string[] = [], count?: 'exact') {
+  let query = supabase.from('transactions').select(columns, count ? { count } : undefined).eq('user_id', userId)
+  if (filters.from) query = query.gte('date', filters.from)
+  if (filters.to) query = query.lte('date', filters.to)
+  if (filters.type) query = query.eq('type', filters.type)
+  if (filters.category) query = query.eq('category_id', filters.category)
+  if (filters.q) query = query.ilike('note', `%${escapeLike(filters.q)}%`)
+  const groups = [...(filters.wallet ? [`wallet_id.eq.${filters.wallet},to_wallet_id.eq.${filters.wallet}`] : []), ...orGroups]
+  if (groups.length === 1) query = query.or(groups[0])
+  else if (groups.length > 1) query = query.or(`and(${groups.map(g => `or(${g})`).join(',')})`)
+  return query
+}
 
 /** Fixed on the server so a client cannot request huge pages. */
 const PAGE_SIZE = 50
@@ -29,25 +51,20 @@ export interface TransactionPage {
  * Keyset pagination ordered by (date DESC, id DESC): stable even when many
  * rows share a date, and inserts/deletes never shift later pages.
  */
-export async function getTransactionsPageAction(rawCursor: unknown = null): Promise<ActionResult<TransactionPage>> {
+export async function getTransactionsPageAction(rawCursor: unknown = null, rawFilters: unknown = null): Promise<ActionResult<TransactionPage>> {
   noStore()
   const parsed = parseOrError(transactionCursorSchema, rawCursor)
   if (!parsed.success) return parsed
   const cursor = parsed.data
+  const filters = parseTransactionFilters(rawFilters as Record<string, unknown> | null)
   try {
     const supabase = await createServerSupabase()
     const user = await getCurrentUser()
     if (!user) return { success: false, error: 'Not authenticated' }
 
-    let query = supabase
-      .from('transactions')
-      .select('*')
-      .eq('user_id', user.id)
-
-    if (cursor) {
-      // Values are validated as YYYY-MM-DD and uuid above, so they are safe in the filter string.
-      query = query.or(`date.lt.${cursor.date},and(date.eq.${cursor.date},id.lt.${cursor.id})`)
-    }
+    // Cursor values are validated as YYYY-MM-DD and uuid above, so they are safe in the filter string.
+    const cursorGroup = cursor ? [`date.lt.${cursor.date},and(date.eq.${cursor.date},id.lt.${cursor.id})`] : []
+    const query = filteredQuery(supabase, user.id, '*', filters, cursorGroup)
 
     // Fetch one extra row to know whether another page exists.
     const { data, error } = await query
@@ -62,6 +79,56 @@ export async function getTransactionsPageAction(rawCursor: unknown = null): Prom
     const nextCursor = (data ?? []).length > PAGE_SIZE && last ? { date: last.date, id: last.id } : null
 
     return { success: true, data: { rows, nextCursor } }
+  } catch (err: unknown) {
+    return { success: false, error: mapError(err, 'transactionFetchActions', 'Server error') }
+  }
+}
+
+const SUM_CHUNK = 1000
+const SUM_MAX_ROWS = 50000
+
+export interface FilteredSummary {
+  /** Exact number of matching transactions */
+  count: number
+  /** Sums per type and currency over every matching row (bucket_start and category_label unused). */
+  rows: AggregateRow[]
+}
+
+/** How many transactions match the filters and their totals (all rows, not just loaded pages). */
+export async function getFilteredSummaryAction(rawFilters: unknown): Promise<ActionResult<FilteredSummary>> {
+  noStore()
+  const filters = parseTransactionFilters(rawFilters as Record<string, unknown> | null)
+  try {
+    const supabase = await createServerSupabase()
+    const user = await getCurrentUser()
+    if (!user) return { success: false, error: 'Not authenticated' }
+
+    const sums = new Map<string, { type: AggregateRow['type']; currency: AggregateRow['currency']; amounts: number[] }>()
+    let count = 0
+    for (let start = 0; start < SUM_MAX_ROWS; start += SUM_CHUNK) {
+      const { data, error, count: total } = await filteredQuery(supabase, user.id, 'type, currency, amount', filters, [], start === 0 ? 'exact' : undefined)
+        .order('id')
+        .range(start, start + SUM_CHUNK - 1)
+      if (error) throw error
+      if (start === 0) count = total ?? 0
+      for (const t of data ?? []) {
+        const key = `${t.type}|${t.currency}`
+        const entry = sums.get(key) ?? { type: t.type, currency: t.currency, amounts: [] }
+        entry.amounts.push(Number(t.amount))
+        sums.set(key, entry)
+      }
+      if (!data || data.length < SUM_CHUNK) break
+    }
+
+    const rows: AggregateRow[] = [...sums.values()].map(s => ({
+      bucket_start: '',
+      category_label: '',
+      type: s.type,
+      currency: s.currency,
+      total: sumMoney(s.amounts),
+      tx_count: s.amounts.length,
+    }))
+    return { success: true, data: { count, rows } }
   } catch (err: unknown) {
     return { success: false, error: mapError(err, 'transactionFetchActions', 'Server error') }
   }

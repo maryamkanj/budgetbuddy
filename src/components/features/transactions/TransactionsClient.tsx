@@ -12,7 +12,8 @@ import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { createTransactionAction, updateTransactionAction, deleteTransactionAction } from '@/lib/actions/transactions';
 import { monthStartUTC } from '@/lib/utils/date';
-import { getTransactionsPageAction, type TransactionCursor } from '@/lib/actions/transactionFetchActions';
+import { getTransactionsPageAction, type FilteredSummary, type TransactionCursor } from '@/lib/actions/transactionFetchActions';
+import { matchesFilters, type TransactionFilters } from '@/lib/utils/transactionFilters';
 import { errorMessage } from '@/lib/utils/errorMessage';
 import type { WalletWithBalance } from '@/lib/utils/wallets';
 
@@ -23,6 +24,10 @@ interface TransactionsContextType {
   transactions: Transaction[];
   /** All wallets with balances (server props: refreshed after every change). */
   wallets: WalletWithBalance[];
+  /** Filters from the URL (the server already applied them to the loaded pages) */
+  filters: TransactionFilters;
+  /** Count and totals of every matching row; null without filters */
+  filteredSummary: FilteredSummary | null;
   hasMore: boolean;
   isFetchingMore: boolean;
   fetchMore: () => Promise<void>;
@@ -56,14 +61,27 @@ export function TransactionsClient({
   initialTransactions,
   initialCursor,
   wallets,
+  filters,
+  filterKey,
+  filteredSummary,
 }: {
   children: React.ReactNode;
   initialTransactions: Transaction[];
   initialCursor: TransactionCursor;
   wallets: WalletWithBalance[];
+  filters: TransactionFilters;
+  /** Changes when the filters change: the list restarts from the server's first page */
+  filterKey: string;
+  filteredSummary: FilteredSummary | null;
 }) {
   const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
   const [nextCursor, setNextCursor] = useState<TransactionCursor>(initialCursor);
+  const [loadedFilterKey, setLoadedFilterKey] = useState(filterKey);
+  if (filterKey !== loadedFilterKey) {
+    setLoadedFilterKey(filterKey);
+    setTransactions(initialTransactions);
+    setNextCursor(initialCursor);
+  }
   const [isFetchingMore, setIsFetchingMore] = useState(false);
   const { trackUsage } = useSubscription();
   const { categories, addCategory } = useCategories();
@@ -111,7 +129,7 @@ export function TransactionsClient({
     if (isFetchingMore || !nextCursor) return;
     setIsFetchingMore(true);
     try {
-      const result = await getTransactionsPageAction(nextCursor);
+      const result = await getTransactionsPageAction(nextCursor, filters);
       if (!result.success) throw new Error(result.error);
       setTransactions(prev => appendUnique(prev, result.data.rows));
       setNextCursor(result.data.nextCursor);
@@ -121,12 +139,13 @@ export function TransactionsClient({
     } finally {
       setIsFetchingMore(false);
     }
-  }, [isFetchingMore, nextCursor]);
+  }, [isFetchingMore, nextCursor, filters]);
 
   const createTransaction = async (data: TransactionInput) => {
     const result = await createTransactionAction(data);
     if (!result.success) throw new Error(result.error);
     trackUsage('transactions', 1);
+    if (!matchesFilters(result.data, filters)) return;
     // Keep newest-first order (date DESC, id DESC) like the server
     setTransactions(prev => [result.data, ...prev].sort((a, b) =>
       a.date === b.date ? (a.id < b.id ? 1 : -1) : (a.date < b.date ? 1 : -1)));
@@ -135,7 +154,9 @@ export function TransactionsClient({
   const updateTransaction = async (id: string, data: TransactionInput) => {
     const result = await updateTransactionAction(id, data);
     if (!result.success) throw new Error(result.error);
-    setTransactions(prev => prev.map(t => (t.id === id ? result.data : t)));
+    setTransactions(prev => matchesFilters(result.data, filters)
+      ? prev.map(t => (t.id === id ? result.data : t))
+      : prev.filter(t => t.id !== id));
   };
 
   const deleteTransaction = async (id: string) => {
@@ -200,13 +221,15 @@ export function TransactionsClient({
   const contextValue = useMemo(() => ({
     transactions,
     wallets,
+    filters,
+    filteredSummary,
     hasMore: nextCursor !== null,
     isFetchingMore,
     fetchMore,
     openAddModal,
     openEditModal,
     openDeleteModal
-  }), [transactions, wallets, nextCursor, isFetchingMore, fetchMore, openAddModal, openEditModal, openDeleteModal]);
+  }), [transactions, wallets, filters, filteredSummary, nextCursor, isFetchingMore, fetchMore, openAddModal, openEditModal, openDeleteModal]);
 
   return (
     <TransactionsContext.Provider value={contextValue}>
