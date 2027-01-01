@@ -1,15 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, type Download } from '@playwright/test';
 import { adminClient } from './env';
-import { test, createUser, signIn, insert, count } from './users';
+import { test, createUser, signIn, insert, systemCategoryId, count } from './users';
 
 // Server-side plan limits, data export, report exports, paging/search and headers.
 
 const today = new Date().toISOString().slice(0, 10);
 const year = today.slice(0, 4);
 
+let food: string;
+test.beforeAll(async () => { food = await systemCategoryId('Food'); });
+
 const spending = (userId: string, note: string, date = today, amount = 5) => ({
-  user_id: userId, type: 'Spending', category: 'Food', amount, currency: 'USD', date, note,
+  user_id: userId, type: 'Spending', category_id: food, amount, currency: 'USD', date, note,
 });
 
 async function downloadFrom(page: Page, click: () => Promise<void>): Promise<{ file: Download; text: string }> {
@@ -53,7 +56,7 @@ test('data export is complete on a direct visit; report exports and delete actio
   await insert('goals', { user_id: user.id, title: 'Export Goal', target_amount: 900, target_currency: 'USD', current_amount: 10, deadline: `${year}-12-31` });
   await insert('transactions', [
     { ...spending(user.id, '=1+1', today, 90000), currency: 'LBP' },
-    { ...spending(user.id, 'saved', today, 40), type: 'Saving', category: 'Other' },
+    { ...spending(user.id, 'saved', today, 40), type: 'Saving', category_id: await systemCategoryId('Other', 'saving') },
   ]);
   await signIn(page, user);
 

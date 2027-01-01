@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { test, createUser, signIn, insert } from './users';
+import { test, createUser, signIn, insert, systemCategoryId } from './users';
 import { adminClient } from './env';
 
 // Transfers (step 31): a saving moves money from one wallet to another.
@@ -31,7 +31,7 @@ test('transfers: salary wallet to savings, then USD to LBP with a custom amount 
     { user_id: user.id, name: 'Cash LL', kind: 'cash', currency: 'LBP', opening_balance: 0 },
   ]);
   await insert('transactions', {
-    user_id: user.id, type: 'Spending', category: 'Food', amount: 20, currency: 'USD', date: today(), wallet_id: pay.id, note: 'lunch',
+    user_id: user.id, type: 'Spending', category_id: await systemCategoryId('Food'), amount: 20, currency: 'USD', date: today(), wallet_id: pay.id, note: 'lunch',
   });
   await signIn(page, user);
 

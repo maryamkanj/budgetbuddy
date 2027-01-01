@@ -53,7 +53,7 @@ export function CategoryProvider({
         }
     }, [userProfile, authLoading, isEmpty, refreshCategories])
 
-    const addCategory = useCallback(async (name: string, kind: CategoryKind = 'allocation') => {
+    const addCategory = useCallback(async (name: string, kind: CategoryKind = 'expense') => {
         if (!userProfile) throw new Error('User not authenticated')
 
         const result = await apiAddCategory(name, kind)

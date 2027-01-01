@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { test, createUser, signIn, insert } from './users';
+import { test, createUser, signIn, insert, systemCategoryId } from './users';
 import { adminClient } from './env';
 
 // Allocations as budgets (step 34, 008_allocation_budgets.sql): an allocation
@@ -9,13 +9,6 @@ import { adminClient } from './env';
 test.use({ timezoneId: 'UTC' }); // profile and device agree on "today"
 
 const today = () => new Date().toISOString().slice(0, 10);
-
-async function systemCategoryId(name: string): Promise<string> {
-  const { data, error } = await adminClient()
-    .from('categories').select('id').is('user_id', null).eq('kind', 'expense').eq('name', name).single();
-  if (error) throw error;
-  return data.id;
-}
 
 function budget(page: Page, scope: 'details' | 'dashboard') {
   const root = scope === 'dashboard' ? page.getByTestId('dashboard-budgets') : page.getByTestId('allocation-row');

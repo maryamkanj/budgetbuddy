@@ -13,7 +13,6 @@ import { errorMessage } from '@/lib/utils/errorMessage';
 const KIND_LABEL: Record<Category['kind'], string> = {
   expense: 'Spending',
   saving: 'Saving',
-  allocation: 'Allocation',
   income: 'Income',
 };
 

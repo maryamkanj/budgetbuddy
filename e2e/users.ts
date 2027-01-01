@@ -62,6 +62,22 @@ export async function insert(table: string, rows: object | object[]) {
   return data!;
 }
 
+const systemCategories = new Map<string, Promise<string>>();
+
+/** Id of a system default category, e.g. systemCategoryId('Food') or systemCategoryId('Other', 'saving'). */
+export function systemCategoryId(name: string, kind: 'expense' | 'saving' | 'income' = 'expense'): Promise<string> {
+  const key = `${kind}:${name}`;
+  if (!systemCategories.has(key)) {
+    systemCategories.set(key, (async () => {
+      const { data, error } = await adminClient()
+        .from('categories').select('id').is('user_id', null).eq('kind', kind).eq('name', name).single();
+      if (error) throw new Error(`E2E system category ${key} not found: ${error.message}`);
+      return data.id as string;
+    })());
+  }
+  return systemCategories.get(key)!;
+}
+
 export async function count(table: string, userId: string): Promise<number> {
   const { count: n, error } = await adminClient().from(table).select('id', { count: 'exact', head: true }).eq('user_id', userId);
   if (error) throw error;

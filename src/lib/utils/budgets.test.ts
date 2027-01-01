@@ -88,7 +88,6 @@ describe('budgetCategoryOptions', () => {
   const cats = [
     { id: 'sys-food', name: 'Food', kind: 'expense', user_id: null },
     { id: 'own-food', name: 'food', kind: 'expense', user_id: 'u1' },
-    { id: 'sys-housing', name: 'Housing', kind: 'allocation', user_id: null },
     { id: 'sys-salary', name: 'Salary', kind: 'income', user_id: null },
   ];
   it('lists spending categories (own first) then plan-only lines', () => {

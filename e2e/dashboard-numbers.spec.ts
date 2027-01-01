@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { test, createUser, signIn, insert } from './users';
+import { test, createUser, signIn, insert, systemCategoryId } from './users';
 import { adminClient } from './env';
 
 // Dashboard and report numbers with income (step 32): income, spending,
@@ -32,9 +32,9 @@ test('income, spending, saving, net, savings rate, daily average and wallets add
   const base = { user_id: user.id, currency: 'USD', date: today, wallet_id: pay.id };
   await insert('transactions', [
     { ...base, type: 'Income', category_id: salaryCat!.id, amount: 2000 },
-    { ...base, type: 'Spending', category: 'Food', amount: 500 },
-    { ...base, type: 'Spending', category: 'Bills', amount: 100 },
-    { ...base, type: 'Saving', category: 'Other', amount: 420, to_wallet_id: savings.id },
+    { ...base, type: 'Spending', category_id: await systemCategoryId('Food'), amount: 500 },
+    { ...base, type: 'Spending', category_id: await systemCategoryId('Bills'), amount: 100 },
+    { ...base, type: 'Saving', category_id: await systemCategoryId('Other', 'saving'), amount: 420, to_wallet_id: savings.id },
   ]);
   await insert('salaries', [
     { user_id: user.id, salary_name: 'Day job', base_salary: 2000, currency: 'USD' },

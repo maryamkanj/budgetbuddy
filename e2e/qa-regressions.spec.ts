@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { adminClient } from './env';
-import { test, createUser, signIn, insert, count, type TestUser } from './users';
+import { test, createUser, signIn, insert, systemCategoryId, count, type TestUser } from './users';
 
 // Regressions from the pre-release QA pass: dates west of UTC, money totals in
 // mixed currencies, form input rules, double submit, 404s, and small-screen UI.
@@ -33,11 +33,11 @@ test.beforeAll(async () => {
   blank = await createUser();
   const day = `${thisMonth}-01`;
   await insert('transactions', [
-    { user_id: money.id, type: 'Spending', category: 'Food', amount: 100, currency: 'USD', date: day },
-    { user_id: money.id, type: 'Spending', category: 'Bills', amount: 9_000_000, currency: 'LBP', date: day },
-    { user_id: money.id, type: 'Saving', category: 'Other', amount: 50, currency: 'USD', date: day },
+    { user_id: money.id, type: 'Spending', category_id: await systemCategoryId('Food'), amount: 100, currency: 'USD', date: day },
+    { user_id: money.id, type: 'Spending', category_id: await systemCategoryId('Bills'), amount: 9_000_000, currency: 'LBP', date: day },
+    { user_id: money.id, type: 'Saving', category_id: await systemCategoryId('Other', 'saving'), amount: 50, currency: 'USD', date: day },
     // Far from this month, so it never changes the monthly totals.
-    { user_id: money.id, type: 'Spending', category: 'Food', amount: 5, currency: 'USD', date: `${lastYear}-01-01`, note: 'new year' },
+    { user_id: money.id, type: 'Spending', category_id: await systemCategoryId('Food'), amount: 5, currency: 'USD', date: `${lastYear}-01-01`, note: 'new year' },
   ]);
   await insert('goals', { user_id: money.id, title: 'Dated goal', target_amount: 100, current_amount: 1, target_currency: 'USD', deadline: `${now.getFullYear() + 1}-03-01` });
   await insert('salaries', [
@@ -203,7 +203,7 @@ test('offline save fails with a message and keeps the form; it saves once back o
 });
 
 test('two tabs: deleting a row already deleted in the other tab does not break the page', async ({ page }) => {
-  const [row] = await insert('transactions', { user_id: blank.id, type: 'Spending', category: 'Food', amount: 9, currency: 'USD', date: `${thisMonth}-02`, note: 'two tabs row' });
+  const [row] = await insert('transactions', { user_id: blank.id, type: 'Spending', category_id: await systemCategoryId('Food'), amount: 9, currency: 'USD', date: `${thisMonth}-02`, note: 'two tabs row' });
   await open(page, blank, '/transactions');
   const second = await page.context().newPage();
   await second.goto('/transactions');
@@ -224,7 +224,7 @@ test('two tabs: deleting a row already deleted in the other tab does not break t
 
 test('after signing out, Back does not show the dashboard again', async ({ page }) => {
   const user = await createUser();
-  await insert('transactions', { user_id: user.id, type: 'Spending', category: 'Food', amount: 31, currency: 'USD', date: `${thisMonth}-01`, note: 'private row' });
+  await insert('transactions', { user_id: user.id, type: 'Spending', category_id: await systemCategoryId('Food'), amount: 31, currency: 'USD', date: `${thisMonth}-01`, note: 'private row' });
   await signIn(page, user);
   await expect(page.getByText('private row').first()).toBeVisible();
   await page.locator('#app-sidebar').getByRole('button', { name: 'Logout' }).click();

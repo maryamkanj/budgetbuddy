@@ -173,8 +173,8 @@ test('old clients without wallets still work, and system wallets do not count to
 
   // the app as deployed before step 28: no wallet fields at all
   const legacy = await c.from('transactions').insert([
-    { user_id: C.id, type: 'Spending', category: 'Food', amount: 5, currency: 'USD', date: today },
-    { user_id: C.id, type: 'Saving', category: 'Other', amount: 7, currency: 'USD', date: today },
+    { user_id: C.id, type: 'Spending', category_id: cat.expense, amount: 5, currency: 'USD', date: today },
+    { user_id: C.id, type: 'Saving', category_id: cat.saving, amount: 7, currency: 'USD', date: today },
   ]).select('wallet_id, to_wallet_id, to_amount');
   expect(legacy.error).toBeNull();
   const { data: defaults } = await c.from('wallets').select('id, name, kind, system_created').order('name');

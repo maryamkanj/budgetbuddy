@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { test, createUser, signIn, insert } from './users';
+import { test, createUser, signIn, insert, systemCategoryId } from './users';
 
 // Period switch on the total cards: This month / Last month / This year / All time.
 // Three spendings in three periods; each choice must show exactly its own sum.
@@ -27,8 +27,9 @@ test('totals follow the chosen period on the transactions page and the dashboard
   const monthName = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).toUpperCase();
 
   const user = await createUser();
+  const food = await systemCategoryId('Food');
   const spend = (date: string, amount: number) =>
-    ({ user_id: user.id, type: 'Spending', category: 'Food', amount, currency: 'USD', date, note: `p-${amount}` });
+    ({ user_id: user.id, type: 'Spending', category_id: food, amount, currency: 'USD', date, note: `p-${amount}` });
   await insert('transactions', [spend(today, 11), spend(lastMonth, 22), spend(longAgo, 44)]);
   await signIn(page, user);
 

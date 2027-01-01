@@ -60,7 +60,7 @@ export interface Database {
           id: string
           user_id: string | null
           name: string
-          kind: 'expense' | 'saving' | 'allocation' | 'income'
+          kind: 'expense' | 'saving' | 'income'
           icon: string | null
           color: string | null
           created_at: string
@@ -69,38 +69,13 @@ export interface Database {
           id?: string
           user_id: string
           name: string
-          kind: 'expense' | 'saving' | 'allocation' | 'income'
+          kind: 'expense' | 'saving' | 'income'
           icon?: string | null
           color?: string | null
           created_at?: string
         }
         Update: {
           [_ in never]: never
-        }
-        Relationships: never[]
-      }
-      /** Legacy (frozen since 004_categories.sql); use `categories` */
-      custom_categories: {
-        Row: {
-          id: string
-          user_id: string
-          name: string
-          type: 'expense' | 'saving' | 'allocation'
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          user_id: string
-          name: string
-          type: 'expense' | 'saving' | 'allocation'
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          user_id?: string
-          name?: string
-          type?: 'expense' | 'saving' | 'allocation'
-          created_at?: string
         }
         Relationships: never[]
       }
@@ -139,10 +114,6 @@ export interface Database {
         Row: {
           id: string
           user_id: string
-          /** Legacy label column, kept in sync from category_id by a DB trigger */
-          category: 'Food' | 'Transport' | 'Bills' | 'Entertainment' | 'Other'
-          /** Legacy label column, kept in sync from category_id by a DB trigger */
-          user_category: string | null
           category_id: string
           amount: number
           currency: 'USD' | 'LBP'
@@ -167,8 +138,6 @@ export interface Database {
         Insert: {
           id?: string
           user_id: string
-          category?: 'Food' | 'Transport' | 'Bills' | 'Entertainment' | 'Other'
-          user_category?: string | null
           category_id: string
           amount: number
           currency?: 'USD' | 'LBP'
@@ -187,8 +156,6 @@ export interface Database {
         Update: {
           id?: string
           user_id?: string
-          category?: 'Food' | 'Transport' | 'Bills' | 'Entertainment' | 'Other'
-          user_category?: string | null
           category_id?: string
           amount?: number
           currency?: 'USD' | 'LBP'
@@ -250,7 +217,6 @@ export interface Database {
         Row: {
           id: string
           user_id: string
-          name: string | null
           salary_name: string | null
           company_name: string | null
           base_salary: number
@@ -265,7 +231,6 @@ export interface Database {
         Insert: {
           id?: string
           user_id: string
-          name?: string | null
           salary_name?: string | null
           company_name?: string | null
           base_salary: number
@@ -278,7 +243,6 @@ export interface Database {
         Update: {
           id?: string
           user_id?: string
-          name?: string | null
           salary_name?: string | null
           company_name?: string | null
           base_salary?: number

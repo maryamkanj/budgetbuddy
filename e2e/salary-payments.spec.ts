@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { test, createUser, signIn, insert } from './users';
+import { test, createUser, signIn, insert, systemCategoryId } from './users';
 import { adminClient } from './env';
 
 // Salary payments (step 30): a salary created with "I already received it" on a
@@ -75,8 +75,9 @@ test('salary payments: already received, record a second one, "This pay" and his
   ]);
 
   // --- spend from that wallet after the last payday, and once before it (not "since then")
+  const food = await systemCategoryId('Food');
   const spend = (date: string, amount: number) =>
-    ({ user_id: user.id, type: 'Spending', category: 'Food', amount, currency: 'USD', date, wallet_id: salary!.wallet_id });
+    ({ user_id: user.id, type: 'Spending', category_id: food, amount, currency: 'USD', date, wallet_id: salary!.wallet_id });
   await insert('transactions', [spend(isoDaysAgo(1), 400), spend(isoDaysAgo(5), 50)]);
 
   // --- detail page: "This pay" and the history with the exact dates

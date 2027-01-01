@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { test, createUser, signIn, insert } from './users';
+import { test, createUser, signIn, insert, systemCategoryId } from './users';
 
 // Transaction filters (step 35): kept in the URL, applied on the server, with
 // the count and totals of every matching row.
@@ -20,8 +20,9 @@ test('filter by wallet and by date: only matching rows show, and the filters sur
     { user_id: user.id, name: 'Pay', kind: 'salary', currency: 'USD', opening_balance: 1000 },
     { user_id: user.id, name: 'Cash', kind: 'cash', currency: 'USD', opening_balance: 100 },
   ]);
+  const food = await systemCategoryId('Food');
   const row = (note: string, wallet: string, date: string, amount: number) =>
-    ({ user_id: user.id, type: 'Spending', category: 'Food', currency: 'USD', wallet_id: wallet, note, date, amount });
+    ({ user_id: user.id, type: 'Spending', category_id: food, currency: 'USD', wallet_id: wallet, note, date, amount });
   await insert('transactions', [
     row('pay rent', pay.id, '2026-11-05', 500),
     row('pay lunch', pay.id, '2026-12-10', 20),

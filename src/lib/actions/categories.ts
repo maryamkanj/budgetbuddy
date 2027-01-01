@@ -44,7 +44,7 @@ async function findByName(
 
 export async function addCategory(
   rawName: unknown,
-  rawType: unknown = 'allocation'
+  rawType: unknown = 'expense'
 ): Promise<ActionResult<Category>> {
   const parsed = parseOrError(customCategorySchema, { name: rawName, type: rawType });
   if (!parsed.success) return parsed;
@@ -100,25 +100,13 @@ export async function deleteCategory(rawId: unknown): Promise<ActionResult<null>
   if (fetchError) return { success: false, error: mapError(fetchError, 'categories:delete') };
   if (!category) return { success: false, error: 'Category not found' };
 
-  let inUse = 0;
-  if (category.kind === 'allocation') {
-    // Allocations store the category name as text, not an id
-    const { count, error } = await supabase
-      .from('salary_allocations')
-      .select('id, salaries!inner(user_id)', { count: 'exact', head: true })
-      .eq('salaries.user_id', user.id)
-      .ilike('category', category.name.replace(/[\\%_]/g, '\\$&'));
-    if (error) return { success: false, error: mapError(error, 'categories:delete') };
-    inUse = count ?? 0;
-  } else {
-    const { count, error } = await supabase
-      .from('transactions')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', user.id)
-      .eq('category_id', id);
-    if (error) return { success: false, error: mapError(error, 'categories:delete') };
-    inUse = count ?? 0;
-  }
+  const { count: txCount, error: txError } = await supabase
+    .from('transactions')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', user.id)
+    .eq('category_id', id);
+  if (txError) return { success: false, error: mapError(txError, 'categories:delete') };
+  const inUse = txCount ?? 0;
 
   let budgetsUsing = 0;
   if (inUse === 0 && category.kind === 'expense') {
@@ -139,10 +127,9 @@ export async function deleteCategory(rawId: unknown): Promise<ActionResult<null>
   }
 
   if (inUse > 0) {
-    const what = category.kind === 'allocation' ? 'allocation' : 'transaction';
     return {
       success: false,
-      error: `"${category.name}" is used by ${inUse} ${what}${inUse === 1 ? '' : 's'}. Move or delete them first.`,
+      error: `"${category.name}" is used by ${inUse} transaction${inUse === 1 ? '' : 's'}. Move or delete them first.`,
     };
   }
 
