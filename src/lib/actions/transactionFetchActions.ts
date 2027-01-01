@@ -11,7 +11,7 @@ import { parseOrError, transactionCursorSchema } from '@/lib/validation'
 import { getUserToday } from '@/lib/db/aggregates'
 import { fetchPeriodTotals } from '@/lib/db/periods'
 import { parsePeriod, type Period } from '@/lib/utils/periods'
-import type { AggregateRow } from '@/lib/utils/aggregates'
+import { savingSign, type AggregateRow } from '@/lib/utils/aggregates'
 import { escapeLike, parseTransactionFilters, type TransactionFilters } from '@/lib/utils/transactionFilters'
 
 type Transaction = Database['public']['Tables']['transactions']['Row']
@@ -103,17 +103,23 @@ export async function getFilteredSummaryAction(rawFilters: unknown): Promise<Act
     const user = await getCurrentUser()
     if (!user) return { success: false, error: 'Not authenticated' }
 
-    const sums = new Map<string, { type: AggregateRow['type']; currency: AggregateRow['currency']; amounts: number[] }>()
+    // Wallet kinds decide whether a transfer counts as saved (same rule as the aggregates RPC)
+    const { data: walletRows, error: walletsError } = await supabase.from('wallets').select('id, kind').eq('user_id', user.id)
+    if (walletsError) throw walletsError
+    const kinds = new Map((walletRows ?? []).map(w => [w.id, w.kind]))
+
+    const sums = new Map<string, { type: AggregateRow['type']; currency: AggregateRow['currency']; saving_sign: number | null; amounts: number[] }>()
     let count = 0
     for (let start = 0; start < SUM_MAX_ROWS; start += SUM_CHUNK) {
-      const { data, error, count: total } = await filteredQuery(supabase, user.id, 'type, currency, amount', filters, [], start === 0 ? 'exact' : undefined)
+      const { data, error, count: total } = await filteredQuery(supabase, user.id, 'type, currency, amount, wallet_id, to_wallet_id', filters, [], start === 0 ? 'exact' : undefined)
         .order('id')
         .range(start, start + SUM_CHUNK - 1)
       if (error) throw error
       if (start === 0) count = total ?? 0
       for (const t of data ?? []) {
-        const key = `${t.type}|${t.currency}`
-        const entry = sums.get(key) ?? { type: t.type, currency: t.currency, amounts: [] }
+        const sign = t.type === 'Saving' ? savingSign(kinds.get(t.wallet_id), t.to_wallet_id ? kinds.get(t.to_wallet_id) : null) : null
+        const key = `${t.type}|${t.currency}|${sign}`
+        const entry = sums.get(key) ?? { type: t.type, currency: t.currency, saving_sign: sign, amounts: [] }
         entry.amounts.push(Number(t.amount))
         sums.set(key, entry)
       }
@@ -125,6 +131,7 @@ export async function getFilteredSummaryAction(rawFilters: unknown): Promise<Act
       category_label: '',
       type: s.type,
       currency: s.currency,
+      saving_sign: s.saving_sign,
       total: sumMoney(s.amounts),
       tx_count: s.amounts.length,
     }))

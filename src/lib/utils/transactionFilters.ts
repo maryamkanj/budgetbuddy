@@ -27,8 +27,13 @@ export const FILTER_KEYS = ['from', 'to', 'type', 'category', 'wallet', 'q'] as 
 
 export const MAX_SEARCH_LENGTH = 100
 
-/** URL value -> stored type */
-const TYPE_BY_PARAM: Record<string, TransactionType> = { spending: 'Spending', saving: 'Saving', income: 'Income' }
+/** What users see for each stored type: a Saving row is a transfer between wallets. */
+export const TYPE_LABEL: Record<TransactionType, string> = { Spending: 'Spending', Income: 'Income', Saving: 'Transfer' }
+
+/** URL value -> stored type ('saving' still works for old links) */
+const TYPE_BY_PARAM: Record<string, TransactionType> = { spending: 'Spending', transfer: 'Saving', saving: 'Saving', income: 'Income' }
+/** Stored type -> URL value */
+const PARAM_BY_TYPE: Record<TransactionType, string> = { Spending: 'spending', Saving: 'transfer', Income: 'income' }
 
 type ParamSource = URLSearchParams | Record<string, unknown> | null | undefined
 
@@ -77,7 +82,7 @@ export function filtersToQuery(filters: TransactionFilters, base?: URLSearchPara
   for (const key of FILTER_KEYS) params.delete(key)
   if (filters.from) params.set('from', filters.from)
   if (filters.to) params.set('to', filters.to)
-  if (filters.type) params.set('type', filters.type.toLowerCase())
+  if (filters.type) params.set('type', PARAM_BY_TYPE[filters.type])
   if (filters.category) params.set('category', filters.category)
   if (filters.wallet) params.set('wallet', filters.wallet)
   if (filters.q) params.set('q', filters.q)

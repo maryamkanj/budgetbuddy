@@ -47,7 +47,7 @@ export default function TrendsPlot({ data, currency, spendingColor, savingColor 
           cursor={{ fill: 'var(--secondary)', opacity: 0.2 }}
         />
         <Bar dataKey="spending" name="Spending" fill={spendingColor} radius={[4, 4, 0, 0]} isAnimationActive={false} />
-        <Bar dataKey="saving" name="Saving" fill={savingColor} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+        <Bar dataKey="saving" name="Saved" fill={savingColor} radius={[4, 4, 0, 0]} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
   );

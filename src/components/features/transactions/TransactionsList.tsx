@@ -3,7 +3,8 @@
 import { useMemo } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { TransactionFilterBar } from '@/components/features/transactions/TransactionFilterBar';
-import { filtersToQuery, hasFilters } from '@/lib/utils/transactionFilters';
+import { TYPE_TONE } from '@/components/features/transactions/typeTone';
+import { TYPE_LABEL, filtersToQuery, hasFilters } from '@/lib/utils/transactionFilters';
 import { formatDateOnly } from '@/lib/utils/date';
 import { PeriodSwitch } from '@/components/common/PeriodSwitch';
 import { convertToUSD, formatCurrency } from '@/lib/utils/financial';
@@ -19,7 +20,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { FinancialNumber } from '@/components/common/FinancialNumber';
 import { StatCard } from '@/components/common/StatCard';
-import { TrendingDown, TrendingUp, DollarSign, Database as DatabaseIcon, Calendar, Edit, Trash2, Plus, Wallet } from 'lucide-react';
+import { ArrowLeftRight, TrendingDown, TrendingUp, DollarSign, Database as DatabaseIcon, Calendar, Edit, Trash2, Plus, Wallet } from 'lucide-react';
 import { useTransactionsPage } from '@/components/features/transactions/TransactionsClient';
 import { Database } from '@/types/database';
 
@@ -95,7 +96,7 @@ export function TransactionsList({
         />
 
         <StatCard
-          title="Total Savings"
+          title="Saved"
           value={<FinancialNumber amount={stats.saving} currency={currency} />}
           icon={TrendingUp}
           iconColor="text-primary-text"
@@ -136,7 +137,7 @@ export function TransactionsList({
           </span>
           {' · '}Spent <span className="font-mono font-semibold text-foreground">{formatCurrency(filteredTotals.spending, currency)}</span>
           {' · '}Income <span className="font-mono font-semibold text-foreground">{formatCurrency(filteredTotals.income, currency)}</span>
-          {' · '}Moved <span className="font-mono font-semibold text-foreground">{formatCurrency(filteredTotals.saving, currency)}</span>
+          {' · '}Saved <span className="font-mono font-semibold text-foreground">{formatCurrency(filteredTotals.saving, currency)}</span>
         </p>
       )}
 
@@ -198,20 +199,20 @@ export function TransactionsList({
                     className="group flex flex-row flex-wrap items-center justify-between p-4 sm:p-6 border-border shadow-sm hover:shadow-md transition-all duration-300 gap-4 md:gap-6"
                   >
                     <div className="flex items-center gap-4 sm:gap-6 flex-1 min-w-0 basis-64">
-                      <div className={`h-12 w-12 sm:h-14 sm:w-14 rounded-xl flex items-center justify-center flex-shrink-0 transition-all duration-300 group-hover:scale-110 shadow-sm ${transaction.type === 'Spending'
-                        ? 'bg-destructive/10 text-destructive'
-                        : 'bg-brand-success/10 text-brand-success'
-                        }`}>
-                        {transaction.type === 'Spending' ? <TrendingDown className="h-6 w-6 sm:h-7 sm:w-7" /> : <TrendingUp className="h-6 w-6 sm:h-7 sm:w-7" />}
+                      <div className={`h-12 w-12 sm:h-14 sm:w-14 rounded-xl flex items-center justify-center flex-shrink-0 transition-all duration-300 group-hover:scale-110 shadow-sm ${TYPE_TONE[transaction.type].icon}`}>
+                        {transaction.type === 'Spending'
+                          ? <TrendingDown className="h-6 w-6 sm:h-7 sm:w-7" />
+                          : transaction.type === 'Saving'
+                            ? <ArrowLeftRight className="h-6 w-6 sm:h-7 sm:w-7" />
+                            : <TrendingUp className="h-6 w-6 sm:h-7 sm:w-7" />}
                       </div>
                       <div className="min-w-0 flex-1 space-y-1">
                         <p className="font-bold text-lg sm:text-xl text-foreground truncate tracking-tight">
                           {categoryLabel(transaction, categoryNames)}
                         </p>
                         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground font-medium">
-                          <Badge variant="outline" className={`h-5 text-2xs uppercase tracking-widest px-2 font-bold whitespace-nowrap ${transaction.type === 'Spending' ? 'bg-destructive/10 text-destructive border-none' : 'bg-brand-success/10 text-brand-success border-none'
-                            }`}>
-                            {transaction.type}
+                          <Badge variant="outline" className={`h-5 text-2xs uppercase tracking-widest px-2 font-bold whitespace-nowrap border-none ${TYPE_TONE[transaction.type].badge}`}>
+                            {TYPE_LABEL[transaction.type]}
                           </Badge>
                           <span className="inline-flex min-w-0 items-center gap-1 truncate" data-testid="transaction-wallet">
                             <Wallet className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -229,9 +230,8 @@ export function TransactionsList({
 
                     <div className="ml-auto flex flex-row flex-wrap items-center justify-end gap-x-4 gap-y-2">
                       <div className="text-right min-w-0">
-                        <p className={`font-mono font-bold text-lg sm:text-2xl tracking-tighter ${transaction.type === 'Spending' ? 'text-foreground' : 'text-brand-success'
-                          }`}>
-                          {transaction.type === 'Spending' ? '-' : '+'}{formatCurrency(transaction.amount, transaction.currency as 'USD' | 'LBP')}
+                        <p className={`font-mono font-bold text-lg sm:text-2xl tracking-tighter ${TYPE_TONE[transaction.type].amount}`}>
+                          {TYPE_TONE[transaction.type].sign}{formatCurrency(transaction.amount, transaction.currency as 'USD' | 'LBP')}
                         </p>
                         {transaction.type === 'Saving' && transaction.exchange_rate != null && transaction.to_amount != null && (
                           <p className="text-xs text-muted-foreground font-mono mt-0.5" data-testid="transfer-received">

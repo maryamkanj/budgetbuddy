@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AggregateRow, avgDailySpending, bucketSeries, elapsedDays, rowsInBucket, savingsRate, spendingByCategory, summarizeTotals } from './aggregates';
+import { AggregateRow, avgDailySpending, bucketSeries, elapsedDays, rowsInBucket, savingSign, savingsRate, spendingByCategory, summarizeTotals } from './aggregates';
 
 const row = (over: Partial<AggregateRow>): AggregateRow => ({
   bucket_start: '2026-11-01', type: 'Spending', category_label: 'Food', currency: 'USD', total: 0, tx_count: 1,
@@ -140,5 +140,72 @@ describe('rowsInBucket', () => {
   it('filters by bucket start', () => {
     const rows = [row({ bucket_start: '2026-10-01' }), row({ bucket_start: '2026-11-01' })];
     expect(rowsInBucket(rows, '2026-11-01')).toHaveLength(1);
+  });
+});
+
+describe('savingSign', () => {
+  it('counts money into savings or investment as saved', () => {
+    expect(savingSign('salary', 'savings')).toBe(1);
+    expect(savingSign('cash', 'investment')).toBe(1);
+  });
+
+  it('counts money taken out of savings or investment as negative', () => {
+    expect(savingSign('savings', 'salary')).toBe(-1);
+    expect(savingSign('investment', 'cash')).toBe(-1);
+  });
+
+  it('ignores moves between everyday wallets and between savings wallets', () => {
+    expect(savingSign('salary', 'cash')).toBe(0);
+    expect(savingSign('cash', 'cash')).toBe(0);
+    expect(savingSign('savings', 'investment')).toBe(0);
+    expect(savingSign('investment', 'savings')).toBe(0);
+  });
+
+  it('treats an unknown wallet as everyday', () => {
+    expect(savingSign(null, 'savings')).toBe(1);
+    expect(savingSign('savings', undefined)).toBe(-1);
+    expect(savingSign(undefined, null)).toBe(0);
+  });
+});
+
+describe('saved = net transfers into savings', () => {
+  const transfer = (total: number, saving_sign: number | null | undefined, over: Partial<AggregateRow> = {}) =>
+    row({ type: 'Saving', category_label: 'Other', total, saving_sign, ...over });
+
+  it('adds money in, subtracts money out, and ignores everyday moves', () => {
+    const rows = [
+      row({ type: 'Income', category_label: 'Salary', total: 2000 }),
+      transfer(500, 1),  // Bank -> Savings
+      transfer(100, -1), // Savings -> Bank
+      transfer(300, 0),  // Bank -> Cash (ATM)
+    ];
+    expect(summarizeTotals(rows, 'USD', RATE)).toMatchObject({ totalSaving: 400, savingsRate: 20, totalSpending: 0, netAmount: 2000 });
+  });
+
+  it('can be negative when more left savings than went in, and the rate follows', () => {
+    const rows = [row({ type: 'Income', category_label: 'Salary', total: 1000 }), transfer(150, -1)];
+    expect(summarizeTotals(rows, 'USD', RATE)).toMatchObject({ totalSaving: -150, savingsRate: -15 });
+  });
+
+  it('gives no rate without income, even with money saved', () => {
+    expect(summarizeTotals([transfer(50, 1)], 'USD', RATE)).toMatchObject({ totalSaving: 50, savingsRate: null });
+  });
+
+  it('converts each currency once, with the sign applied', () => {
+    const rows = [transfer(100, 1), transfer(900_000, -1, { currency: 'LBP' })]; // +$100, -$10
+    expect(summarizeTotals(rows, 'USD', RATE).totalSaving).toBe(90);
+  });
+
+  it('counts a row without a sign (before migration 012) as saved, like before', () => {
+    expect(summarizeTotals([transfer(70, undefined), transfer(30, null)], 'USD', RATE).totalSaving).toBe(100);
+  });
+
+  it('still counts every transfer row in the count', () => {
+    expect(summarizeTotals([transfer(10, 0, { tx_count: 2 }), transfer(5, 1)], 'USD', RATE)).toMatchObject({ totalSaving: 5, count: 3 });
+  });
+
+  it('applies the sign per bucket', () => {
+    const rows = [transfer(40, 1, { bucket_start: '2026-11-02' }), transfer(60, -1, { bucket_start: '2026-11-09' }), transfer(80, 0, { bucket_start: '2026-11-09' })];
+    expect(bucketSeries(rows, ['2026-11-02', '2026-11-09'], 'USD', RATE).map(b => b.saving)).toEqual([40, -60]);
   });
 });

@@ -482,6 +482,8 @@ export interface Database {
           type: 'Spending' | 'Saving' | 'Income'
           category_label: string
           currency: 'USD' | 'LBP'
+          /** Saving rows: 1 into savings/investment, -1 out of them, 0 neither (012); null otherwise */
+          saving_sign: number | null
           total: number
           tx_count: number
         }[]

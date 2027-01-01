@@ -143,7 +143,7 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, walletRows, in
           />
 
           <StatCard
-            title="Total Saved"
+            title="Saved"
             value={formatCurrency(summary.saved, 'USD')}
             icon={PiggyBank}
             iconColor="text-income"
