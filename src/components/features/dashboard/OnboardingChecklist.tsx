@@ -10,15 +10,18 @@ interface OnboardingChecklistProps {
   hasSalary: boolean;
   hasTransaction: boolean;
   hasGoal: boolean;
+  /** Any wallet has a starting balance, or income was recorded */
+  hasStartingBalances: boolean;
 }
 
-export function OnboardingChecklist({ hasSalary, hasTransaction, hasGoal }: OnboardingChecklistProps) {
+export function OnboardingChecklist({ hasSalary, hasTransaction, hasGoal, hasStartingBalances }: OnboardingChecklistProps) {
   // Dismissal is intentionally not persisted: the checklist is derived from data
   // and disappears for good once every step is done.
   const [dismissed, setDismissed] = useState(false);
 
   const steps = [
     { done: hasSalary, label: 'Add your salary', hint: 'Sets your monthly budget', href: '/salaries' },
+    { done: hasStartingBalances, label: 'Set your starting balances', hint: 'What is in each wallet today', href: '/wallets' },
     { done: hasTransaction, label: 'Add a transaction', hint: 'Log your first spending or saving', href: '/transactions' },
     { done: hasGoal, label: 'Set a savings goal', hint: 'Give your money a purpose', href: '/goals' },
   ];
@@ -46,7 +49,7 @@ export function OnboardingChecklist({ hasSalary, hasTransaction, hasGoal }: Onbo
         </Button>
       </CardHeader>
       <CardContent>
-        <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 @2xl:grid-cols-2 @5xl:grid-cols-4">
           {steps.map(step => (
             <li key={step.label}>
               <Link

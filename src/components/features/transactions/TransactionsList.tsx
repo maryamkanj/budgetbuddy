@@ -17,7 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { FinancialNumber } from '@/components/common/FinancialNumber';
 import { StatCard } from '@/components/common/StatCard';
-import { Search, Filter, TrendingDown, TrendingUp, DollarSign, Database as DatabaseIcon, Calendar, Edit, Trash2, Plus } from 'lucide-react';
+import { Search, Filter, TrendingDown, TrendingUp, DollarSign, Database as DatabaseIcon, Calendar, Edit, Trash2, Plus, Wallet } from 'lucide-react';
 import { useTransactionsPage } from '@/components/features/transactions/TransactionsClient';
 import { Database } from '@/types/database';
 
@@ -31,6 +31,7 @@ export function TransactionsList({
 }) {
   const {
     transactions,
+    wallets,
     fetchMore: fetchMoreTransactions,
     hasMore: hasMoreTransactions,
     isFetchingMore,
@@ -43,7 +44,12 @@ export function TransactionsList({
   const { categoryNames } = useCategories();
   const currency: Currency = userProfile?.currency || 'USD';
 
-  const [filter, setFilter] = useState<'all' | 'Spending' | 'Saving'>('all');
+  const [filter, setFilter] = useState<'all' | Transaction['type']>('all');
+  const walletNames = useMemo(() => new Map(wallets.map(w => [w.id, w.name])), [wallets]);
+  const walletLabel = (t: Transaction) => {
+    const from = walletNames.get(t.wallet_id) ?? 'Wallet';
+    return t.type === 'Saving' && t.to_wallet_id ? `${from} → ${walletNames.get(t.to_wallet_id) ?? 'Wallet'}` : from;
+  };
   const [searchTerm, setSearchTerm] = useState('');
 
   const filteredTransactions = useMemo(() => {
@@ -128,7 +134,7 @@ export function TransactionsList({
         </div>
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="w-full sm:w-64">
-            <Select value={filter} onValueChange={(value: 'all' | 'Spending' | 'Saving') => setFilter(value)}>
+            <Select value={filter} onValueChange={(value: 'all' | Transaction['type']) => setFilter(value)}>
               <SelectTrigger className="bg-foreground/5 border-border rounded-xl focus:ring-1 focus:ring-primary/20 backdrop-blur-md transition-all hover:bg-foreground/10 px-6 font-semibold">
                 <div className="flex items-center gap-3">
                   <Filter className="h-4 w-4 text-primary-text" />
@@ -138,6 +144,7 @@ export function TransactionsList({
               <SelectContent className="bg-brand-dark border-border text-foreground rounded-xl shadow-2xl p-2">
                 <SelectItem value="all" className="rounded-lg py-3 cursor-pointer">All History</SelectItem>
                 <SelectItem value="Spending" className="rounded-lg py-3 cursor-pointer">Spending Only</SelectItem>
+                <SelectItem value="Income" className="rounded-lg py-3 cursor-pointer">Income Only</SelectItem>
                 <SelectItem value="Saving" className="rounded-lg py-3 cursor-pointer">Savings Only</SelectItem>
               </SelectContent>
             </Select>
@@ -213,11 +220,16 @@ export function TransactionsList({
                         <p className="font-bold text-lg sm:text-xl text-foreground truncate tracking-tight">
                           {categoryLabel(transaction, categoryNames)}
                         </p>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
+                        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground font-medium">
                           <Badge variant="outline" className={`h-5 text-2xs uppercase tracking-widest px-2 font-bold whitespace-nowrap ${transaction.type === 'Spending' ? 'bg-destructive/10 text-destructive border-none' : 'bg-brand-success/10 text-brand-success border-none'
                             }`}>
                             {transaction.type}
                           </Badge>
+                          <span className="inline-flex min-w-0 items-center gap-1 truncate" data-testid="transaction-wallet">
+                            <Wallet className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            <span className="sr-only">Wallet: </span>
+                            <span className="truncate">{walletLabel(transaction)}</span>
+                          </span>
                           {transaction.note && (
                             <span className="truncate opacity-70 italic">
                               &quot;{transaction.note}&quot;

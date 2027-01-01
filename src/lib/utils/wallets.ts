@@ -7,10 +7,10 @@
  *
  * Every amount is already in its wallet's currency: a transaction's currency
  * equals its wallet's, and a transfer's to_amount is in the target wallet's
- * currency. So no conversion happens here.
+ * currency. So balances need no conversion; only totalInCurrency converts.
  */
 import type { Database } from '@/types/database'
-import { sumMoney, toNumber, type Currency } from '@/lib/utils/money'
+import { convertMoney, sumMoney, toNumber, type Currency } from '@/lib/utils/money'
 
 export type Wallet = Database['public']['Tables']['wallets']['Row']
 export type WalletKind = Wallet['kind']
@@ -85,4 +85,25 @@ export function defaultWalletFor<T extends Pick<Wallet, 'id' | 'kind' | 'currenc
 /** True when this amount leaving the wallet takes it below zero (allowed, but warned about). */
 export function goesBelowZero(balance: number, outgoing: number): boolean {
   return sumMoney([balance, -toNumber(outgoing)]) < 0
+}
+
+/** Sum of the wallets' balances in one currency (each converted once, then added exactly). */
+export function totalInCurrency(
+  wallets: ReadonlyArray<Pick<WalletWithBalance, 'balance' | 'currency'>>,
+  display: Currency,
+  rate: number
+): number {
+  return sumMoney(wallets.map((w) => convertMoney(w.balance, w.currency, display, rate)))
+}
+
+/** Wallets that count toward the plan limit: in use and made by the user. */
+export function countedWallets<T extends Pick<Wallet, 'archived_at' | 'system_created'>>(wallets: ReadonlyArray<T>): number {
+  return wallets.filter((w) => w.archived_at === null && !w.system_created).length
+}
+
+export const WALLET_KIND_LABEL: Record<WalletKind, string> = {
+  salary: 'Salary',
+  cash: 'Cash',
+  savings: 'Savings',
+  investment: 'Investment',
 }

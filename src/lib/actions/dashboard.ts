@@ -8,6 +8,8 @@ import type { Database } from '@/types/database'
 import { fetchAggregates, getUserToday } from '@/lib/db/aggregates'
 import { addDays, lastWeekStarts, monthRange } from '@/lib/utils/date'
 import type { AggregateRow } from '@/lib/utils/aggregates'
+import { fetchWalletsWithBalances } from '@/lib/db/wallets'
+import type { WalletWithBalance } from '@/lib/utils/wallets'
 
 /** Number of weekly buckets shown in the dashboard trends chart. */
 const TREND_WEEKS = 4
@@ -28,6 +30,8 @@ export interface DashboardData {
   transactions: Tables['transactions']['Row'][]
   goals: Tables['goals']['Row'][]
   salaries: Tables['salaries']['Row'][]
+  /** All wallets (archived included) with computed balances */
+  wallets: WalletWithBalance[]
   stats: DashboardStats
 }
 
@@ -42,7 +46,7 @@ export async function getDashboardDataAction(): Promise<ActionResult<DashboardDa
     const weekStarts = lastWeekStarts(today, TREND_WEEKS)
     const weeksTo = addDays(weekStarts[weekStarts.length - 1], 6)
 
-    const [tRes, gRes, sRes, monthRows, weekRows] = await Promise.all([
+    const [tRes, gRes, sRes, monthRows, weekRows, wallets] = await Promise.all([
       // Recent list only: totals come from the aggregates below.
       supabase.from('transactions')
         .select('*')
@@ -63,6 +67,7 @@ export async function getDashboardDataAction(): Promise<ActionResult<DashboardDa
 
       fetchAggregates(supabase, month.from, month.to, 'month'),
       fetchAggregates(supabase, weekStarts[0], weeksTo, 'week'),
+      fetchWalletsWithBalances(supabase, user.id),
     ])
 
     if (tRes.error) throw tRes.error
@@ -77,6 +82,7 @@ export async function getDashboardDataAction(): Promise<ActionResult<DashboardDa
         transactions: tRes.data,
         goals: gRes.data,
         salaries: sRes.data,
+        wallets,
         stats
       }
     }

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { login } from './helpers';
 
-const ROUTES = ['/dashboard', '/transactions', '/goals', '/salaries', '/reports', '/settings'];
+const ROUTES = ['/dashboard', '/transactions', '/wallets', '/goals', '/salaries', '/reports', '/settings'];
 const WIDTHS = [320, 768, 1024, 1920];
 
 async function noHorizontalScroll(page: Page) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeWalletBalances, defaultWalletFor, goesBelowZero, walletDelta, withBalances, type Wallet, type WalletTxn } from './wallets'
+import { computeWalletBalances, countedWallets, defaultWalletFor, goesBelowZero, totalInCurrency, walletDelta, withBalances, type Wallet, type WalletTxn } from './wallets'
 
 const wallet = (id: string, over: Partial<Wallet> = {}): Wallet => ({
   id,
@@ -110,5 +110,23 @@ describe('goesBelowZero', () => {
   it('is true only when the result is negative', () => {
     expect(goesBelowZero(10, 10)).toBe(false)
     expect(goesBelowZero(10, 10.01)).toBe(true)
+  })
+})
+
+describe('totalInCurrency', () => {
+  it('converts each wallet once and adds them up', () => {
+    const rows = [{ balance: 100.1, currency: 'USD' as const }, { balance: 895_000, currency: 'LBP' as const }, { balance: -20, currency: 'USD' as const }]
+    expect(totalInCurrency(rows, 'USD', 89_500)).toBe(90.1)
+    expect(totalInCurrency([], 'USD', 89_500)).toBe(0)
+  })
+})
+
+describe('countedWallets', () => {
+  it('skips archived and system-made wallets', () => {
+    expect(countedWallets([
+      wallet('a'),
+      wallet('b', { system_created: true }),
+      wallet('c', { archived_at: '2027-01-02T00:00:00Z' }),
+    ])).toBe(1)
   })
 })

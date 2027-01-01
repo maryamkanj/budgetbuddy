@@ -14,12 +14,15 @@ import { createTransactionAction, updateTransactionAction, deleteTransactionActi
 import { monthStartUTC } from '@/lib/utils/date';
 import { getTransactionsPageAction, type TransactionCursor } from '@/lib/actions/transactionFetchActions';
 import { errorMessage } from '@/lib/utils/errorMessage';
+import type { WalletWithBalance } from '@/lib/utils/wallets';
 
 type Transaction = Database['public']['Tables']['transactions']['Row'];
 
 interface TransactionsContextType {
   /** Loaded pages, newest first. */
   transactions: Transaction[];
+  /** All wallets with balances (server props: refreshed after every change). */
+  wallets: WalletWithBalance[];
   hasMore: boolean;
   isFetchingMore: boolean;
   fetchMore: () => Promise<void>;
@@ -52,10 +55,12 @@ export function TransactionsClient({
   children,
   initialTransactions,
   initialCursor,
+  wallets,
 }: {
   children: React.ReactNode;
   initialTransactions: Transaction[];
   initialCursor: TransactionCursor;
+  wallets: WalletWithBalance[];
 }) {
   const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
   const [nextCursor, setNextCursor] = useState<TransactionCursor>(initialCursor);
@@ -180,15 +185,26 @@ export function TransactionsClient({
     }
   };
 
+  // Preselect the wallet of the most recently entered spending or income
+  const lastUsedWalletId = useMemo(() => {
+    let latest: Transaction | null = null;
+    for (const t of transactions) {
+      if (t.type === 'Saving') continue;
+      if (!latest || t.created_at > latest.created_at) latest = t;
+    }
+    return latest?.wallet_id ?? null;
+  }, [transactions]);
+
   const contextValue = useMemo(() => ({
     transactions,
+    wallets,
     hasMore: nextCursor !== null,
     isFetchingMore,
     fetchMore,
     openAddModal,
     openEditModal,
     openDeleteModal
-  }), [transactions, nextCursor, isFetchingMore, fetchMore, openAddModal, openEditModal, openDeleteModal]);
+  }), [transactions, wallets, nextCursor, isFetchingMore, fetchMore, openAddModal, openEditModal, openDeleteModal]);
 
   return (
     <TransactionsContext.Provider value={contextValue}>
@@ -201,6 +217,8 @@ export function TransactionsClient({
         editingTransaction={editingTransaction}
         categories={categories}
         addCategory={addCategory}
+        wallets={wallets}
+        lastUsedWalletId={lastUsedWalletId}
       />
 
       <DeleteConfirmModal

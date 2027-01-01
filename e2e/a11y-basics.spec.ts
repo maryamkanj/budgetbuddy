@@ -16,7 +16,7 @@ test('skip link, modal keyboard flow and accessible names', async ({ page }) => 
   await expect(page.locator('#main-content')).toBeFocused();
 
   // every button/link on the main pages has an accessible name
-  for (const path of ['/dashboard', '/transactions', '/goals', '/salaries', '/reports', '/settings']) {
+  for (const path of ['/dashboard', '/transactions', '/wallets', '/goals', '/salaries', '/reports', '/settings']) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     const unnamed = await page.evaluate(() =>

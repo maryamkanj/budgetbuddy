@@ -13,7 +13,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { TrendingUp, PiggyBank, CreditCard, Edit, Trash2, PieChart, Receipt, Plus } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils/financial';
-import { sumMoney } from '@/lib/utils/money';
 import Link from 'next/link';
 import { TierBadge } from '@/components/features/saas/BadgeTier';
 import { TransactionUsageMeter, GoalUsageMeter, SalaryUsageMeter } from '@/components/features/saas/UsageMeter';
@@ -24,23 +23,29 @@ import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
 import { EmptyState } from '@/components/common/EmptyState';
 import { OnboardingChecklist } from '@/components/features/dashboard/OnboardingChecklist';
 import { toast } from 'sonner';
-import { cn } from '@/lib/utils';
 import { deleteTransactionAction } from '@/lib/actions/transactions';
 import type { DashboardStats } from '@/lib/actions/dashboard';
+import { WalletsCard } from '@/components/features/dashboard/WalletsCard';
+import { WalletUsageMeter } from '@/components/features/saas/UsageMeter';
+import { useExchangeRate } from '@/hooks/useExchangeRate';
+import { countedWallets, type WalletWithBalance } from '@/lib/utils/wallets';
 
 interface DashboardClientProps {
   initialTransactions?: Database['public']['Tables']['transactions']['Row'][];
   initialGoals?: Database['public']['Tables']['goals']['Row'][];
   initialSalaries?: Database['public']['Tables']['salaries']['Row'][];
   stats?: DashboardStats;
+  wallets?: WalletWithBalance[];
 }
 
 export function DashboardClient({
   initialTransactions = [],
   initialGoals = [],
   initialSalaries = [],
-  stats
+  stats,
+  wallets = [],
 }: DashboardClientProps) {
+  const rate = useExchangeRate();
   const { categoryNames } = useCategories();
 
   const { tier, trackUsage } = useSubscription();
@@ -59,9 +64,11 @@ export function DashboardClient({
   const [transactionToDelete, setTransactionToDelete] = useState<string | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
-  const { summary, salary, salaryInDisplayCurrency, currency, activeGoalsCount, avgTransactionAmount } = useFinancialSummary(stats, salaries, goals);
+  const { summary, salary, currency, activeGoalsCount, avgTransactionAmount } = useFinancialSummary(stats, salaries, goals);
 
-  const spentRatio = salaryInDisplayCurrency > 0 ? summary.totalSpending / salaryInDisplayCurrency : 0;
+  // Starting balances are "set" once any wallet has one, or money has come in
+  const hasIncome = (stats?.monthRows ?? []).some(r => r.type === 'Income') || transactions.some(t => t.type === 'Income');
+  const hasStartingBalances = wallets.some(w => Number(w.opening_balance) !== 0) || hasIncome;
 
   const handleDeleteClick = (id: string) => {
     setTransactionToDelete(id);
@@ -91,6 +98,7 @@ export function DashboardClient({
         hasSalary={salaries.length > 0}
         hasTransaction={transactions.length > 0}
         hasGoal={goals.length > 0}
+        hasStartingBalances={hasStartingBalances}
       />
 
       <SummaryCards
@@ -132,7 +140,7 @@ export function DashboardClient({
                     className="group flex items-center justify-between p-3 rounded-2xl hover:bg-foreground/5 transition-all duration-300 border border-transparent hover:border-foreground/5 hover:translate-x-1"
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-4">
-                      <div className={`p-2 rounded-full transition-colors ${transaction.type === 'Saving' ? 'bg-brand-success/10 text-brand-success' : 'bg-muted text-muted-foreground group-hover:bg-destructive/10 group-hover:text-destructive'}`} />
+                      <div className={`p-2 rounded-full transition-colors ${transaction.type !== 'Spending' ? 'bg-brand-success/10 text-brand-success' : 'bg-muted text-muted-foreground group-hover:bg-destructive/10 group-hover:text-destructive'}`} />
                       <div className="min-w-0 flex-1">
                         <p className="font-medium text-sm truncate">
                           {categoryLabel(transaction, categoryNames)}
@@ -144,8 +152,8 @@ export function DashboardClient({
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1 pl-2 sm:flex-row sm:items-center sm:gap-3">
                       <div className="text-right">
-                        <p className={`font-mono font-bold text-sm ${transaction.type === 'Saving' ? 'text-brand-success' : 'text-foreground'}`}>
-                          {transaction.type === 'Saving' ? '+' : '-'}
+                        <p className={`font-mono font-bold text-sm ${transaction.type !== 'Spending' ? 'text-brand-success' : 'text-foreground'}`}>
+                          {transaction.type !== 'Spending' ? '+' : '-'}
                           {formatCurrency(transaction.amount, transaction.currency)}
                         </p>
                       </div>
@@ -227,56 +235,7 @@ export function DashboardClient({
             </CardContent>
           </Card>
 
-          <Card className="border-border shadow-sm">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <PiggyBank className="h-5 w-5 text-primary-text" />
-                Budget Overview
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div>
-                  <div className="flex flex-wrap justify-between items-center gap-x-3 mb-2">
-                    <span className="text-sm text-muted-foreground">Monthly Budget</span>
-                    <span className="font-mono font-bold text-foreground">
-                      {salary ? formatCurrency(salaryInDisplayCurrency, currency) : 'Not Set'}
-                    </span>
-                  </div>
-                  {salary && (
-                    <p className="-mt-1 mb-2 text-right text-xs text-muted-foreground break-words">
-                      From {salary.salary_name || 'Salary'}{salary.company_name ? ` • ${salary.company_name}` : ''}
-                    </p>
-                  )}
-                  <div className="flex flex-wrap justify-between items-center gap-x-3 mb-2">
-                    <span className="text-sm text-muted-foreground">Spent this month</span>
-                    <span className="font-mono font-bold text-foreground">
-                      {formatCurrency(summary.totalSpending, currency)}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap justify-between items-center gap-x-3">
-                    <span className="text-sm text-muted-foreground">Remaining</span>
-                    <span className="font-mono font-bold text-primary-text">
-                      {salary ? formatCurrency(sumMoney([salaryInDisplayCurrency, -summary.totalSpending]), currency) : 'N/A'}
-                    </span>
-                  </div>
-                </div>
-                {salary && (
-                  <div className="w-full bg-muted rounded-full h-2 relative overflow-hidden">
-                    <div
-                      className={cn(
-                        "h-full rounded-full transition-all duration-700 ease-in-out",
-                        spentRatio > 0.9 ? "bg-destructive shadow-glow-danger" :
-                        spentRatio > 0.7 ? "bg-warning shadow-glow-warning" :
-                        "bg-primary shadow-glow-primary"
-                      )}
-                      style={{ width: `${Math.min(spentRatio * 100, 100)}%` }}
-                    />
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+          <WalletsCard wallets={wallets} currency={currency} rate={rate} />
 
           <Card className="border-border shadow-sm">
             <CardHeader>
@@ -329,6 +288,7 @@ export function DashboardClient({
               <TransactionUsageMeter current={usageLimits.transactions.current} />
               <GoalUsageMeter current={usageLimits.goals.current} />
               <SalaryUsageMeter current={usageLimits.salaries.current} />
+              <WalletUsageMeter current={countedWallets(wallets)} />
             </CardContent>
           </Card>
         </div>

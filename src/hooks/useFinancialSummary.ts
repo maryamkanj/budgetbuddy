@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { convertMoney, roundMoney, Currency } from '@/lib/utils/money';
+import { roundMoney, Currency } from '@/lib/utils/money';
 import { bucketSeries, spendingByCategory, summarizeTotals } from '@/lib/utils/aggregates';
 import { shortDateLabel } from '@/lib/utils/date';
 import { useExchangeRate } from '@/hooks/useExchangeRate';
@@ -41,12 +41,6 @@ export function useFinancialSummary(stats: DashboardStats | undefined, salaries:
     };
   }, [monthRows, weekRows, weekStarts, currency, rate]);
 
-  // Salary expressed in the display currency, for budget comparisons.
-  const salaryInDisplayCurrency = useMemo(
-    () => (salary ? convertMoney(salary.base_salary, salary.currency, currency, rate) : 0),
-    [salary, currency, rate]
-  );
-
   const activeGoalsCount = useMemo(() =>
     goals.filter(g => getGoalEffectiveStatus(g, today) === 'Active').length,
     [goals, today]
@@ -62,11 +56,10 @@ export function useFinancialSummary(stats: DashboardStats | undefined, salaries:
     () => ({
       summary,
       salary,
-      salaryInDisplayCurrency,
       currency,
       activeGoalsCount,
       avgTransactionAmount,
     }),
-    [summary, salary, salaryInDisplayCurrency, currency, activeGoalsCount, avgTransactionAmount]
+    [summary, salary, currency, activeGoalsCount, avgTransactionAmount]
   );
 }

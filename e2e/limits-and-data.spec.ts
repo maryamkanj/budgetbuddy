@@ -130,7 +130,7 @@ test('every page renders under the enforced security policy', async ({ page }) =
   const user = await createUser();
   await insert('transactions', spending(user.id, 'chart me'));
   await signIn(page, user);
-  for (const path of ['/dashboard', '/transactions', '/goals', '/salaries', '/reports', '/settings', '/subscription', '/privacy-policy']) {
+  for (const path of ['/dashboard', '/transactions', '/wallets', '/goals', '/salaries', '/reports', '/settings', '/subscription', '/privacy-policy']) {
     await page.goto(path);
     await expect(page.getByRole('heading').first()).toBeVisible();
   }

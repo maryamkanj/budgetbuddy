@@ -5,7 +5,8 @@ import { getCurrentUser } from '@/lib/db/auth'
 import { createServerSupabase } from '@/lib/db/server'
 import { ActionResult, enforcePlanLimit, getAuthenticatedUser, mapError } from '@/lib/actions/actionUtils'
 import { parseOrError, uuidSchema, walletCreateSchema, walletUpdateSchema } from '@/lib/validation'
-import { withBalances, type Wallet, type WalletWithBalance } from '@/lib/utils/wallets'
+import { fetchWalletsWithBalances } from '@/lib/db/wallets'
+import type { Wallet, WalletWithBalance } from '@/lib/utils/wallets'
 
 // Ownership, the plan limit, name uniqueness and "currency fixed once in use"
 // are also enforced in the database (006_wallets.sql); the checks here give
@@ -28,13 +29,11 @@ export async function listWalletsAction(): Promise<ActionResult<WalletWithBalanc
   const user = await getCurrentUser()
   if (!user) return { success: false, error: 'Not authenticated' }
 
-  const [walletsRes, balancesRes] = await Promise.all([
-    supabase.from('wallets').select('*').eq('user_id', user.id).order('created_at').order('id'),
-    supabase.rpc('get_wallet_balances'),
-  ])
-  if (walletsRes.error) return { success: false, error: mapError(walletsRes.error, 'wallets') }
-  if (balancesRes.error) return { success: false, error: mapError(balancesRes.error, 'wallets') }
-  return { success: true, data: withBalances(walletsRes.data ?? [], balancesRes.data ?? []) }
+  try {
+    return { success: true, data: await fetchWalletsWithBalances(supabase, user.id) }
+  } catch (err) {
+    return { success: false, error: mapError(err, 'wallets') }
+  }
 }
 
 export async function createWalletAction(input: unknown): Promise<ActionResult<Wallet>> {

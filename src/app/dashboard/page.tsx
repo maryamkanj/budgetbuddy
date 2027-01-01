@@ -32,6 +32,7 @@ export default async function DashboardPage() {
           initialGoals={dashData.goals}
           initialSalaries={dashData.salaries}
           stats={dashData.stats}
+          wallets={dashData.wallets}
         />
       </PageContainer>
     </div>

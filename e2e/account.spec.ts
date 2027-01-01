@@ -5,7 +5,7 @@ import { expect } from '@playwright/test';
 // Sign-up, sign-in, profile, password, log out and account deletion.
 
 test('signed-out visitors are sent to login, and returned afterwards', async ({ page }) => {
-  for (const path of ['/dashboard', '/transactions', '/goals', '/salaries', '/reports', '/settings', '/subscription']) {
+  for (const path of ['/dashboard', '/transactions', '/wallets', '/goals', '/salaries', '/reports', '/settings', '/subscription']) {
     await page.goto(path);
     await expect(page).toHaveURL(new RegExp(`/login\\?redirectTo=${encodeURIComponent(path)}`));
   }
