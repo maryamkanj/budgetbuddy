@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Database } from '@/types/database';
 import { amountStringSchema, companyNameSchema, currencySchema, salaryNameSchema } from '@/lib/validation';
 import { activeWallets, type WalletWithBalance } from '@/lib/utils/wallets';
-import { isFutureDate } from '@/lib/utils/salaryPay';
+import { isFutureDate, matchingSalaryWallet, uniqueWalletName } from '@/lib/utils/salaryPay';
 import { useToday } from '@/hooks/useToday';
 import type { SalaryFormValues } from '@/types/salaries';
 
@@ -84,8 +84,12 @@ export function SalaryFormModal({
     },
   });
 
+  // Set once the user picks "Paid into" themselves; until then it follows the salary name
+  const pickedWallet = useRef(false);
+
   useEffect(() => {
     if (!isOpen) return;
+    pickedWallet.current = false;
 
     if (editingSalary) {
       reset({
@@ -126,6 +130,18 @@ export function SalaryFormModal({
     () => activeWallets(wallets).filter((w) => w.currency === watchCurrency),
     [wallets, watchCurrency]
   );
+  // A new salary named like an existing wallet of its currency is paid into that wallet (no "fixed 2")
+  const sameNameWallet = editingSalary ? null : matchingSalaryWallet(salaryName, watchCurrency, wallets);
+  useEffect(() => {
+    if (editingSalary || pickedWallet.current) return;
+    const wanted = sameNameWallet?.id ?? NEW_WALLET;
+    if (paidInto !== wanted) setValue('paid_into', wanted);
+  }, [editingSalary, sameNameWallet, paidInto, setValue]);
+  // The name the new wallet really gets (the server picks the same one)
+  const newWalletName = salaryName.trim()
+    ? uniqueWalletName(salaryName, activeWallets(wallets).map((w) => w.name))
+    : 'named after the salary';
+
   const keepValue = editingSalary ? '' : NEW_WALLET;
   useEffect(() => {
     if (paidInto && paidInto !== NEW_WALLET && !walletOptions.some((w) => w.id === paidInto)) {
@@ -222,13 +238,13 @@ export function SalaryFormModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="paid_into_trigger" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Paid Into</Label>
-                <Select value={paidInto || undefined} onValueChange={(value) => setValue('paid_into', value)}>
+                <Select value={paidInto || undefined} onValueChange={(value) => { pickedWallet.current = true; setValue('paid_into', value); }}>
                   <SelectTrigger id="paid_into_trigger" className="w-full">
                     <SelectValue placeholder={editingSalary ? 'No wallet yet' : 'Choose a wallet'} />
                   </SelectTrigger>
                   <SelectContent>
                     {!editingSalary && (
-                      <SelectItem value={NEW_WALLET}>New wallet: {salaryName.trim() || 'named after the salary'}</SelectItem>
+                      <SelectItem value={NEW_WALLET}>New wallet: {newWalletName}</SelectItem>
                     )}
                     {walletOptions.map((w) => (
                       <SelectItem key={w.id} value={w.id}>{w.name}</SelectItem>

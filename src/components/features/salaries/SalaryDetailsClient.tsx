@@ -16,7 +16,7 @@ import { toast } from 'sonner';
 import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
 import { safeRatioPct, sumMoney } from '@/lib/utils/money';
 import { allocationAmount } from '@/lib/utils/allocations';
-import { latestPayment, nextPayDate, thisPaySummary, type SalaryPayment } from '@/lib/utils/salaryPay';
+import { SALARY_DELETE_DESCRIPTION, latestPayment, nextPayDate, salaryDeletedMessage, thisPaySummary, type SalaryPayment } from '@/lib/utils/salaryPay';
 import { deleteSalaryPaymentAction, type SalaryDetailsData } from '@/lib/actions/salaries';
 import { RecordPaymentModal } from './RecordPaymentModal';
 import { BudgetRow } from './BudgetRow';
@@ -80,8 +80,8 @@ export function SalaryDetailsClient({ salary, allocations, payments, wallet, flo
 
   const confirmDelete = async () => {
     try {
-      await deleteSalary(salary.id);
-      toast.success('Salary deleted successfully');
+      const result = await deleteSalary(salary.id);
+      toast.success(salaryDeletedMessage(result));
       setShowDeleteModal(false);
       router.push('/salaries');
     } catch (error) {
@@ -409,7 +409,7 @@ export function SalaryDetailsClient({ salary, allocations, payments, wallet, flo
         onClose={() => setShowDeleteModal(false)}
         onConfirm={confirmDelete}
         title="Delete Salary"
-        description="Are you sure you want to delete this salary and all its allocations? This action cannot be undone."
+        description={SALARY_DELETE_DESCRIPTION}
         itemName={salary.salary_name || undefined}
       />
 

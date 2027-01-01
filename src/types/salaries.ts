@@ -2,7 +2,7 @@ import { Database } from './database';
 import type { AllocationCreateInput, AllocationUpdateInput } from '@/lib/validation/allocation';
 import type { SalaryCreateInput, SalaryUpdateInput } from '@/lib/validation/salary';
 import type { CreatedSalary } from '@/lib/actions/salaries';
-import type { SalaryPayment } from '@/lib/utils/salaryPay';
+import type { SalaryDeleteResult, SalaryPayment } from '@/lib/utils/salaryPay';
 import type { WalletWithBalance } from '@/lib/utils/wallets';
 
 // Salary types
@@ -49,7 +49,7 @@ export interface SalariesContextType {
   payments: SalaryPayment[];
   wallets: WalletWithBalance[];
   handleRecordPayment: (salary: Salary) => void;
-  deleteSalary: (id: string) => Promise<void>;
+  deleteSalary: (id: string) => Promise<SalaryDeleteResult>;
   createSalaryAllocation: (data: SalaryAllocationInsert) => Promise<SalaryAllocation>;
   deleteSalaryAllocation: (id: string) => Promise<void>;
   handleUpdateAllocation: (id: string, data: SalaryAllocationUpdate) => Promise<boolean>;

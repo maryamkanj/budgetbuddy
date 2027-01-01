@@ -5,6 +5,7 @@ import { useSupabaseAuth } from './SupabaseAuthProvider'
 import { Database } from '@/types/database'
 import type { AllocationCreateInput, AllocationUpdateInput } from '@/lib/validation/allocation'
 import type { SalaryCreateInput, SalaryUpdateInput } from '@/lib/validation/salary'
+import type { SalaryDeleteResult } from '@/lib/utils/salaryPay'
 import {
     createSalaryAction,
     type CreatedSalary,
@@ -23,7 +24,7 @@ interface SalaryContextType {
     salaryAllocations: SalaryAllocation[]
     createSalary: (data: SalaryCreateInput) => Promise<CreatedSalary>
     updateSalary: (id: string, data: SalaryUpdateInput) => Promise<Salary>
-    deleteSalary: (id: string) => Promise<void>
+    deleteSalary: (id: string) => Promise<SalaryDeleteResult>
     createSalaryAllocation: (data: AllocationCreateInput) => Promise<SalaryAllocation>
     updateSalaryAllocation: (id: string, data: AllocationUpdateInput) => Promise<SalaryAllocation>
     deleteSalaryAllocation: (id: string) => Promise<void>
@@ -56,6 +57,7 @@ export function SalaryProvider({ children }: { children: ReactNode }) {
         if (!result.success) throw new Error(result.error);
         setSalaries(prev => prev.filter(s => s.id !== id));
         setSalaryAllocations(prev => prev.filter(a => a.salary_id !== id));
+        return result.data;
     }, []);
 
     const createSalaryAllocation = useCallback(async (data: AllocationCreateInput) => {

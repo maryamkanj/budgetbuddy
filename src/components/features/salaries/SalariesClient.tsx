@@ -6,7 +6,7 @@ import { useSalaries } from '@/providers/SalaryProvider';
 import { useSubscription } from '@/providers/SubscriptionProvider';
 import { SalaryFormModal, NEW_WALLET } from '@/components/features/salaries/SalaryFormModal';
 import { RecordPaymentModal } from '@/components/features/salaries/RecordPaymentModal';
-import type { SalaryPayment } from '@/lib/utils/salaryPay';
+import { SALARY_DELETE_DESCRIPTION, salaryDeletedMessage, type SalaryPayment } from '@/lib/utils/salaryPay';
 import type { WalletWithBalance } from '@/lib/utils/wallets';
 import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
 import { Plus } from 'lucide-react';
@@ -174,7 +174,8 @@ export function SalariesClient({
     if (!selectedSalaryId) return;
     const toastId = toast.loading('Deleting...');
     try {
-      await deleteSalary(selectedSalaryId);
+      const result = await deleteSalary(selectedSalaryId);
+      router.refresh(); // the wallet list changes when its empty wallet went too
       
       // Auto-select the next available salary
       const remainingSalaries = salaries.filter(s => s.id !== selectedSalaryId);
@@ -187,11 +188,11 @@ export function SalariesClient({
       }
       
       setShowDeleteSalaryModal(false);
-      toast.success('Deleted', { id: toastId });
+      toast.success(salaryDeletedMessage(result), { id: toastId });
     } catch (err: unknown) {
       toast.error(errorMessage(err, 'Deletion failed'), { id: toastId });
     }
-  }, [selectedSalaryId, deleteSalary, salaries]);
+  }, [selectedSalaryId, deleteSalary, salaries, router]);
 
   const handleAddAllocation = useCallback(async (allocation: AllocationFormValues) => {
     if (!selectedSalaryId || !selectedSalary) return;
@@ -317,7 +318,7 @@ export function SalariesClient({
         onClose={() => setShowDeleteSalaryModal(false)}
         onConfirm={confirmDeleteSalary}
         title="Delete Salary"
-        description="Are you sure you want to delete this salary and all its allocations?"
+        description={SALARY_DELETE_DESCRIPTION}
         itemName={selectedSalary?.salary_name || undefined}
       />
 
