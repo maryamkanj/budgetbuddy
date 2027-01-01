@@ -18,6 +18,8 @@ const CategoryPlot = dynamic(() => import('./CategoryPlot'), {
 interface CategoryChartProps {
   data: { category: string; amount: number; percentage: number }[];
   currency: string;
+  /** e.g. 'this month', 'all time' */
+  periodName?: string;
 }
 
 /** Fixed order, never cycled: at most these many named slices, the rest fold into "Other". */
@@ -47,14 +49,14 @@ function toSlices(data: CategoryChartProps['data']): Slice[] {
   ];
 }
 
-export function CategoryChart({ data, currency }: CategoryChartProps) {
+export function CategoryChart({ data, currency, periodName = 'this month' }: CategoryChartProps) {
   if (data.length === 0) {
     return (
       <EmptyState
         className="min-h-[280px] justify-center py-8"
         icon={PieIcon}
         title="No data yet"
-        description="Your spending by category will appear here once you add a transaction this month."
+        description={`Your spending by category will appear here once you have spending in ${periodName === 'all time' ? 'any period' : periodName}.`}
         action={
           <Link href="/transactions" className="inline-flex items-center min-h-11 md:min-h-0 text-sm font-semibold text-primary-text hover:underline">
             Add a transaction
@@ -69,7 +71,7 @@ export function CategoryChart({ data, currency }: CategoryChartProps) {
 
   return (
     <ChartFigure
-      label="Spending by category this month"
+      label={`Spending by category ${periodName}`}
       summary={summary}
       columns={['Category', 'Amount', 'Share']}
       rows={slices.map(s => [s.name, formatCurrency(s.value, currency), `${s.percentage.toFixed(1)}%`])}

@@ -85,7 +85,9 @@ export function TransactionsClient({
       if (transaction) {
         setEditingTransaction(transaction);
         setShowModal(true);
-        router.replace(pathname);
+        const rest = new URLSearchParams(searchParams.toString());
+        rest.delete('edit');
+        router.replace(rest.size > 0 ? `${pathname}?${rest}` : pathname);
       }
     }
   }, [searchParams, transactions, router, pathname]);

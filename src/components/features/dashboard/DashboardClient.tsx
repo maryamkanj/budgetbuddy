@@ -2,6 +2,7 @@
 
 import { Database } from '@/types/database';
 import { formatDateOnly } from '@/lib/utils/date';
+import { PERIOD_NAME } from '@/lib/utils/periods';
 
 import { useState, useOptimistic, useTransition } from 'react';
 import { useFinancialSummary } from '@/hooks/useFinancialSummary';
@@ -67,7 +68,7 @@ export function DashboardClient({
   const { summary, salary, currency, activeGoalsCount, avgTransactionAmount } = useFinancialSummary(stats, salaries, goals);
 
   // Starting balances are "set" once any wallet has one, or money has come in
-  const hasIncome = (stats?.monthRows ?? []).some(r => r.type === 'Income') || transactions.some(t => t.type === 'Income');
+  const hasIncome = (stats?.periodRows ?? []).some(r => r.type === 'Income') || transactions.some(t => t.type === 'Income');
   const hasStartingBalances = wallets.some(w => Number(w.opening_balance) !== 0) || hasIncome;
 
   const handleDeleteClick = (id: string) => {
@@ -107,6 +108,7 @@ export function DashboardClient({
         netAmount={summary.netAmount}
         currency={currency}
         activeGoals={activeGoalsCount}
+        periodLabel={stats?.periodLabel || 'THIS MONTH'}
       />
 
       <div className="grid grid-cols-1 @4xl:grid-cols-3 gap-8">
@@ -114,7 +116,7 @@ export function DashboardClient({
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-6">
             <div className="space-y-4">
               <h2 className="text-sm font-medium text-muted-foreground">Spending by Category</h2>
-              <CategoryChart data={summary.spendingByCategory} currency={currency} />
+              <CategoryChart data={summary.spendingByCategory} currency={currency} periodName={PERIOD_NAME[stats?.period ?? 'month'].toLowerCase()} />
             </div>
             <div className="space-y-4">
               <h2 className="text-sm font-medium text-muted-foreground">Financial Trends</h2>
@@ -218,7 +220,7 @@ export function DashboardClient({
             <CardContent>
               <div className="space-y-4">
                 <div className="flex flex-wrap justify-between items-center gap-x-3">
-                  <span className="text-sm text-muted-foreground">Transactions this month</span>
+                  <span className="text-sm text-muted-foreground">Transactions ({PERIOD_NAME[stats?.period ?? 'month'].toLowerCase()})</span>
                   <span className="font-bold">{summary.count}</span>
                 </div>
                 <div className="flex flex-wrap justify-between items-center gap-x-3">
@@ -226,7 +228,7 @@ export function DashboardClient({
                   <span className="font-bold">{activeGoalsCount}</span>
                 </div>
                 <div className="flex flex-wrap justify-between items-center gap-x-3">
-                  <span className="text-sm text-muted-foreground">Avg. Transaction (month)</span>
+                  <span className="text-sm text-muted-foreground">Avg. Transaction ({PERIOD_NAME[stats?.period ?? 'month'].toLowerCase()})</span>
                   <span className="font-mono font-bold">
                     {formatCurrency(avgTransactionAmount, currency)}
                   </span>

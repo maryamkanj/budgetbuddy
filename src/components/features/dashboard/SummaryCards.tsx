@@ -10,6 +10,8 @@ interface SummaryCardsProps {
   netAmount: number;
   currency: string;
   activeGoals: number;
+  /** e.g. 'JANUARY 2027': the month the totals cover */
+  periodLabel: string;
 }
 
 export function SummaryCards({
@@ -17,7 +19,8 @@ export function SummaryCards({
   totalSaving,
   netAmount,
   currency,
-  activeGoals
+  activeGoals,
+  periodLabel
 }: SummaryCardsProps) {
   return (
     <div className="grid grid-cols-1 @lg:grid-cols-2 @4xl:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
@@ -27,7 +30,7 @@ export function SummaryCards({
         icon={TrendingDown}
         iconColor="text-destructive"
         iconBgColor="bg-destructive/10"
-        description="THIS MONTH"
+        description={periodLabel}
       />
 
       <StatCard
@@ -36,7 +39,7 @@ export function SummaryCards({
         icon={TrendingUp}
         iconColor="text-brand-success"
         iconBgColor="bg-brand-success/10"
-        description="THIS MONTH"
+        description={periodLabel}
       />
 
       <StatCard

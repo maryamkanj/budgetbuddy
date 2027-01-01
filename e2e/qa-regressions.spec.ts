@@ -62,7 +62,7 @@ test('mixed USD and LBP totals match a hand calculation', async ({ page }) => {
   await expect(card(page, 'Net Amount')).toContainText(fmt(Math.round((spending - 50) * 100) / 100));
 
   await page.goto('/transactions');
-  await expect(card(page, 'Monthly Spending')).toContainText(fmt(spending));
+  await expect(card(page, 'Total Spending')).toContainText(fmt(spending));
 });
 
 test('reports: a category new this month is labelled New', async ({ page }) => {

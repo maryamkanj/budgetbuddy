@@ -6,11 +6,13 @@ import { TransactionsList } from '@/components/features/transactions/Transaction
 import { getTransactionsPageAction, getTransactionsOverviewAction } from '@/lib/actions/transactionFetchActions';
 import { listWalletsAction } from '@/lib/actions/wallets';
 import { unwrapPageResult } from '@/lib/utils/pageData';
+import { parsePeriod } from '@/lib/utils/periods';
 
-export default async function TransactionsPage() {
+export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
+  const period = parsePeriod((await searchParams).period);
   const [pageResult, overviewResult, walletsResult] = await Promise.all([
     getTransactionsPageAction(null),
-    getTransactionsOverviewAction(),
+    getTransactionsOverviewAction(period),
     listWalletsAction(),
   ]);
   const wallets = unwrapPageResult(walletsResult);

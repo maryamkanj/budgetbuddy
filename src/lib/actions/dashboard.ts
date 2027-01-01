@@ -6,7 +6,9 @@ import { unstable_noStore as noStore } from 'next/cache'
 import { ActionResult, mapError } from '@/lib/actions/actionUtils'
 import type { Database } from '@/types/database'
 import { fetchAggregates, getUserToday } from '@/lib/db/aggregates'
-import { addDays, lastWeekStarts, monthRange } from '@/lib/utils/date'
+import { addDays, lastWeekStarts } from '@/lib/utils/date'
+import { fetchPeriodTotals } from '@/lib/db/periods'
+import { parsePeriod, type Period } from '@/lib/utils/periods'
 import type { AggregateRow } from '@/lib/utils/aggregates'
 import { fetchWalletsWithBalances } from '@/lib/db/wallets'
 import type { WalletWithBalance } from '@/lib/utils/wallets'
@@ -15,8 +17,11 @@ import type { WalletWithBalance } from '@/lib/utils/wallets'
 const TREND_WEEKS = 4
 
 export interface DashboardStats {
-  /** This month's sums (month bucket), in native currencies. */
-  monthRows: AggregateRow[]
+  /** The chosen period's sums (month buckets), in native currencies. */
+  periodRows: AggregateRow[]
+  period: Period
+  /** e.g. 'JANUARY 2027', '2027', 'ALL TIME' */
+  periodLabel: string
   /** Weekly sums covering weekStarts, in native currencies. */
   weekRows: AggregateRow[]
   /** Starts of the weeks shown in the trends chart, oldest first. */
@@ -35,18 +40,18 @@ export interface DashboardData {
   stats: DashboardStats
 }
 
-export async function getDashboardDataAction(): Promise<ActionResult<DashboardData>> {
+export async function getDashboardDataAction(rawPeriod: unknown = 'month'): Promise<ActionResult<DashboardData>> {
   noStore()
   try {
     const supabase = await createServerSupabase()
     const user = await getCurrentUser()
     if (!user) return { success: false, error: 'Not authenticated' }
     const today = await getUserToday()
-    const month = monthRange(today)
+    const period = parsePeriod(rawPeriod)
     const weekStarts = lastWeekStarts(today, TREND_WEEKS)
     const weeksTo = addDays(weekStarts[weekStarts.length - 1], 6)
 
-    const [tRes, gRes, sRes, monthRows, weekRows, wallets] = await Promise.all([
+    const [tRes, gRes, sRes, totals, weekRows, wallets] = await Promise.all([
       // Recent list only: totals come from the aggregates below.
       supabase.from('transactions')
         .select('*')
@@ -65,7 +70,7 @@ export async function getDashboardDataAction(): Promise<ActionResult<DashboardDa
         .eq('user_id', user.id)
         .order('created_at', { ascending: false }),
 
-      fetchAggregates(supabase, month.from, month.to, 'month'),
+      fetchPeriodTotals(supabase, user.id, period, today),
       fetchAggregates(supabase, weekStarts[0], weeksTo, 'week'),
       fetchWalletsWithBalances(supabase, user.id),
     ])
@@ -74,7 +79,7 @@ export async function getDashboardDataAction(): Promise<ActionResult<DashboardDa
     if (gRes.error) throw gRes.error
     if (sRes.error) throw sRes.error
 
-    const stats: DashboardStats = { monthRows, weekRows, weekStarts }
+    const stats: DashboardStats = { periodRows: totals.rows, period, periodLabel: totals.label, weekRows, weekStarts }
 
     return {
       success: true,

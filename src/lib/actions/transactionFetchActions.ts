@@ -7,8 +7,9 @@ import { unstable_noStore as noStore } from 'next/cache'
 
 import { ActionResult, mapError } from '@/lib/actions/actionUtils'
 import { parseOrError, transactionCursorSchema } from '@/lib/validation'
-import { fetchAggregates, getUserToday } from '@/lib/db/aggregates'
-import { monthRange } from '@/lib/utils/date'
+import { getUserToday } from '@/lib/db/aggregates'
+import { fetchPeriodTotals } from '@/lib/db/periods'
+import { parsePeriod, type Period } from '@/lib/utils/periods'
 import type { AggregateRow } from '@/lib/utils/aggregates'
 
 type Transaction = Database['public']['Tables']['transactions']['Row']
@@ -67,28 +68,32 @@ export async function getTransactionsPageAction(rawCursor: unknown = null): Prom
 }
 
 export interface TransactionsOverview {
-  /** This month's sums (month bucket), in native currencies. */
-  monthRows: AggregateRow[]
+  /** The chosen period's sums (month buckets), in native currencies. */
+  periodRows: AggregateRow[]
+  period: Period
+  /** e.g. 'JANUARY 2027', '2027', 'ALL TIME' */
+  periodLabel: string
   /** Exact number of transactions the user has (all time). */
   totalCount: number
 }
 
 /** Stat cards for the transactions page, computed on the server over all rows. */
-export async function getTransactionsOverviewAction(): Promise<ActionResult<TransactionsOverview>> {
+export async function getTransactionsOverviewAction(rawPeriod: unknown = 'month'): Promise<ActionResult<TransactionsOverview>> {
   noStore()
   try {
     const supabase = await createServerSupabase()
     const user = await getCurrentUser()
     if (!user) return { success: false, error: 'Not authenticated' }
 
-    const month = monthRange(await getUserToday())
-    const [monthRows, countRes] = await Promise.all([
-      fetchAggregates(supabase, month.from, month.to, 'month'),
+    const period = parsePeriod(rawPeriod)
+    const today = await getUserToday()
+    const [totals, countRes] = await Promise.all([
+      fetchPeriodTotals(supabase, user.id, period, today),
       supabase.from('transactions').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
     ])
     if (countRes.error) throw countRes.error
 
-    return { success: true, data: { monthRows, totalCount: countRes.count ?? 0 } }
+    return { success: true, data: { periodRows: totals.rows, period, periodLabel: totals.label, totalCount: countRes.count ?? 0 } }
   } catch (err: unknown) {
     return { success: false, error: mapError(err, 'transactionFetchActions', 'Server error') }
   }

@@ -12,7 +12,7 @@ import { useToday } from '@/hooks/useToday';
 type Salary = Database['public']['Tables']['salaries']['Row'];
 type Goal = Database['public']['Tables']['goals']['Row'];
 
-const EMPTY_STATS: DashboardStats = { monthRows: [], weekRows: [], weekStarts: [] };
+const EMPTY_STATS: DashboardStats = { periodRows: [], period: 'month', periodLabel: '', weekRows: [], weekStarts: [] };
 
 /**
  * Dashboard numbers from server-side aggregates (all of this month's rows,
@@ -23,23 +23,23 @@ export function useFinancialSummary(stats: DashboardStats | undefined, salaries:
   const today = useToday();
   const { userProfile } = useSupabaseAuth();
   const salary = useMemo(() => (salaries.length > 0 ? salaries[0] : null), [salaries]);
-  const { monthRows, weekRows, weekStarts } = stats ?? EMPTY_STATS;
+  const { periodRows, weekRows, weekStarts } = stats ?? EMPTY_STATS;
 
   // Totals are shown in the profile currency (fallback: salary currency, then USD).
   const currency: Currency = userProfile?.currency || salary?.currency || 'USD';
 
   const summary = useMemo(() => {
-    const totals = summarizeTotals(monthRows, currency, rate);
+    const totals = summarizeTotals(periodRows, currency, rate);
     return {
       ...totals,
-      spendingByCategory: spendingByCategory(monthRows, currency, rate),
+      spendingByCategory: spendingByCategory(periodRows, currency, rate),
       weeklyTrends: bucketSeries(weekRows, weekStarts, currency, rate).map(b => ({
         week: shortDateLabel(b.bucket),
         spending: b.spending,
         saving: b.saving,
       })),
     };
-  }, [monthRows, weekRows, weekStarts, currency, rate]);
+  }, [periodRows, weekRows, weekStarts, currency, rate]);
 
   const activeGoalsCount = useMemo(() =>
     goals.filter(g => getGoalEffectiveStatus(g, today) === 'Active').length,

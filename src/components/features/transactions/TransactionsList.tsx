@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { formatDateOnly } from '@/lib/utils/date';
+import { PeriodSwitch } from '@/components/common/PeriodSwitch';
 import { convertToUSD, formatCurrency } from '@/lib/utils/financial';
 import { Currency } from '@/lib/utils/money';
 import { summarizeTotals } from '@/lib/utils/aggregates';
@@ -45,6 +46,7 @@ export function TransactionsList({
   const currency: Currency = userProfile?.currency || 'USD';
 
   const [filter, setFilter] = useState<'all' | Transaction['type']>('all');
+  const periodLabel = overview?.periodLabel || 'THIS MONTH';
   const walletNames = useMemo(() => new Map(wallets.map(w => [w.id, w.name])), [wallets]);
   const walletLabel = (t: Transaction) => {
     const from = walletNames.get(t.wallet_id) ?? 'Wallet';
@@ -73,29 +75,30 @@ export function TransactionsList({
 
   // This month's totals over ALL rows (server aggregates), not just loaded pages.
   const stats = useMemo(() => {
-    const t = summarizeTotals(overview?.monthRows ?? [], currency, rate);
+    const t = summarizeTotals(overview?.periodRows ?? [], currency, rate);
     return { spending: t.totalSpending, saving: t.totalSaving, net: t.netAmount };
   }, [overview, currency, rate]);
 
   return (
     <div className="space-y-8">
+      <PeriodSwitch value={overview?.period ?? 'month'} />
       <div className="grid grid-cols-1 @lg:grid-cols-2 @4xl:grid-cols-4 gap-4 sm:gap-6">
         <StatCard
-          title="Monthly Spending"
+          title="Total Spending"
           value={<FinancialNumber amount={-Math.abs(stats.spending)} currency={currency} showSign={false} />}
           icon={TrendingDown}
           iconColor="text-destructive"
           iconBgColor="bg-destructive/10"
-          description="THIS MONTH"
+          description={periodLabel}
         />
 
         <StatCard
-          title="Monthly Savings"
+          title="Total Savings"
           value={<FinancialNumber amount={stats.saving} currency={currency} />}
           icon={TrendingUp}
           iconColor="text-primary-text"
           iconBgColor="bg-primary/10"
-          description="THIS MONTH"
+          description={periodLabel}
         />
 
         <StatCard
