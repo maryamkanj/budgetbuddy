@@ -6,9 +6,14 @@ import { Database } from '@/types/database'
 import { revalidatePath, unstable_noStore as noStore } from 'next/cache'
 import { getAuthenticatedUser, enforcePlanLimit, ActionResult, mapError } from '@/lib/actions/actionUtils'
 import {
-  parseOrError, uuidSchema, salaryCreateSchema, salaryUpdateSchema,
+  parseOrError, uuidSchema, salaryCreateSchema, salaryUpdateSchema, salaryPaymentSchema,
   allocationCreateSchema, allocationUpdateSchema
 } from '@/lib/validation'
+import type { SubscriptionTier } from '@/lib/config/plans'
+import { getUserToday } from '@/lib/db/aggregates'
+import { isFutureDate, latestPayment, uniqueWalletName, type SalaryPayment, type WalletFlow } from '@/lib/utils/salaryPay'
+import { fetchWalletsWithBalances } from '@/lib/db/wallets'
+import type { WalletWithBalance } from '@/lib/utils/wallets'
 import { allocationAmount, fitsWithinSalary, remainingPercentage } from '@/lib/utils/allocations'
 
 type ServerClient = Awaited<ReturnType<typeof createServerSupabase>>
@@ -32,31 +37,139 @@ async function recomputeAllocationAmounts(supabase: ServerClient, salary: { id: 
 const overAllocatedError = (allocations: Pick<AllocationRow, 'id' | 'percentage'>[], excludeId?: string) =>
   ({ success: false as const, error: `Total allocation cannot exceed 100% (${remainingPercentage(allocations, excludeId)}% left)` })
 
-export async function createSalaryAction(input: unknown): Promise<ActionResult<Database['public']['Tables']['salaries']['Row']>> {
-  const parsed = parseOrError(salaryCreateSchema, input)
-  if (!parsed.success) return parsed
-  const supabase = await createServerSupabase()
-  const { user, tier } = await getAuthenticatedUser()
+type SalaryRow = Database['public']['Tables']['salaries']['Row']
+type TransactionRow = Database['public']['Tables']['transactions']['Row']
 
-  if (!user || !tier) return { success: false, error: 'Not authenticated' }
-
-  const limitError = await enforcePlanLimit(supabase, user.id, tier, 'salaries')
-  if (limitError) return limitError
-  const { data: created, error } = await (supabase
-    .from('salaries')
-    .insert({ ...parsed.data, user_id: user.id })
-    .select()
-    .single())
-
-  if (error) return { success: false, error: mapError(error, 'salaries') }
-  if (!created) return { success: false, error: 'Failed to create salary' }
+function revalidateSalaryPages(salaryId?: string) {
   revalidatePath('/')
   revalidatePath('/dashboard')
   revalidatePath('/salaries')
-  return { success: true, data: created }
+  revalidatePath('/wallets')
+  revalidatePath('/transactions')
+  if (salaryId) revalidatePath(`/salaries/${salaryId}`)
 }
 
-export async function updateSalaryAction(id: unknown, input: unknown): Promise<ActionResult<Database['public']['Tables']['salaries']['Row']>> {
+/** The system "Salary" income category (seeded by 006_wallets.sql). */
+async function salaryCategoryId(supabase: ServerClient): Promise<string> {
+  const { data, error } = await supabase
+    .from('categories')
+    .select('id')
+    .is('user_id', null)
+    .eq('kind', 'income')
+    .eq('name', 'Salary')
+    .single()
+  if (error || !data) throw error ?? new Error('Salary category missing')
+  return data.id
+}
+
+/** Creates a salary wallet named after the salary (checks the plan's wallet limit first). */
+async function createSalaryWallet(
+  supabase: ServerClient,
+  userId: string,
+  tier: SubscriptionTier,
+  salaryName: string,
+  currency: 'USD' | 'LBP'
+): Promise<{ success: true; id: string } | { success: false; error: string }> {
+  const limitError = await enforcePlanLimit(supabase, userId, tier, 'wallets')
+  if (limitError) {
+    return { success: false, error: `${limitError.error} Or choose an existing wallet under "Paid into".` }
+  }
+  const { data: active, error: listError } = await supabase
+    .from('wallets').select('name').eq('user_id', userId).is('archived_at', null)
+  if (listError) return { success: false, error: mapError(listError, 'salaries') }
+  const { data, error } = await supabase
+    .from('wallets')
+    .insert({ user_id: userId, name: uniqueWalletName(salaryName, (active ?? []).map((w) => w.name)), kind: 'salary', currency })
+    .select('id')
+    .single()
+  if (error || !data) return { success: false, error: mapError(error, 'salaries') }
+  return { success: true, id: data.id }
+}
+
+/** Inserts one Income row for a salary (the DB trigger re-checks wallet and salary ownership). */
+async function insertSalaryPayment(
+  supabase: ServerClient,
+  userId: string,
+  salary: Pick<SalaryRow, 'id' | 'currency' | 'wallet_id'>,
+  payment: { date: string; amount: number; note?: string | null }
+) {
+  return supabase
+    .from('transactions')
+    .insert({
+      user_id: userId,
+      type: 'Income',
+      category_id: await salaryCategoryId(supabase),
+      wallet_id: salary.wallet_id ?? undefined,
+      salary_id: salary.id,
+      currency: salary.currency,
+      amount: payment.amount,
+      date: payment.date,
+      note: payment.note ?? null,
+    })
+    .select()
+    .single()
+}
+
+export interface CreatedSalary {
+  salary: SalaryRow
+  /** Set when the salary was saved but the first payment could not be recorded */
+  paymentWarning: string | null
+}
+
+export async function createSalaryAction(input: unknown): Promise<ActionResult<CreatedSalary>> {
+  const parsed = parseOrError(salaryCreateSchema, input)
+  if (!parsed.success) return parsed
+  const { wallet_id, first_payment, ...fields } = parsed.data
+  const supabase = await createServerSupabase()
+  const { user, tier } = await getAuthenticatedUser()
+  if (!user || !tier) return { success: false, error: 'Not authenticated' }
+
+  if (first_payment && isFutureDate(first_payment.date, await getUserToday())) {
+    return { success: false, error: 'The payment date cannot be in the future' }
+  }
+  const limitError = await enforcePlanLimit(supabase, user.id, tier, 'salaries')
+  if (limitError) return limitError
+  if (first_payment) {
+    const txLimit = await enforcePlanLimit(supabase, user.id, tier, 'transactions')
+    if (txLimit) return txLimit
+  }
+
+  let walletId = wallet_id
+  let createdWallet = false
+  if (!walletId) {
+    const wallet = await createSalaryWallet(supabase, user.id, tier, fields.salary_name, fields.currency)
+    if (!wallet.success) return wallet
+    walletId = wallet.id
+    createdWallet = true
+  }
+
+  const { data: created, error } = await supabase
+    .from('salaries')
+    .insert({ ...fields, wallet_id: walletId, user_id: user.id })
+    .select()
+    .single()
+
+  if (error || !created) {
+    // Do not leave an unused wallet behind
+    if (createdWallet) await supabase.from('wallets').delete().eq('id', walletId).eq('user_id', user.id)
+    return { success: false, error: mapError(error, 'salaries') }
+  }
+
+  let paymentWarning: string | null = null
+  if (first_payment) {
+    try {
+      const { error: payError } = await insertSalaryPayment(supabase, user.id, created, first_payment)
+      if (payError) paymentWarning = mapError(payError, 'salaries')
+    } catch (err) {
+      paymentWarning = mapError(err, 'salaries')
+    }
+  }
+
+  revalidateSalaryPages(created.id)
+  return { success: true, data: { salary: created, paymentWarning } }
+}
+
+export async function updateSalaryAction(id: unknown, input: unknown): Promise<ActionResult<SalaryRow>> {
   const parsedId = parseOrError(uuidSchema, id)
   if (!parsedId.success) return parsedId
   const parsed = parseOrError(salaryUpdateSchema, input)
@@ -64,6 +177,7 @@ export async function updateSalaryAction(id: unknown, input: unknown): Promise<A
   const supabase = await createServerSupabase()
   const user = await getCurrentUser()
   if (!user) return { success: false, error: 'Not authenticated' }
+  // Past payments are their own Income rows: changing the usual amount never touches them.
   const { data: updated, error } = await (supabase
     .from('salaries')
     .update(parsed.data)
@@ -81,10 +195,104 @@ export async function updateSalaryAction(id: unknown, input: unknown): Promise<A
       return { success: false, error: mapError(err, 'salaries', 'Salary updated, but allocations could not be recalculated') }
     }
   }
-  revalidatePath('/')
-  revalidatePath('/dashboard')
-  revalidatePath('/salaries')
+  revalidateSalaryPages(updated.id)
   return { success: true, data: updated }
+}
+
+/**
+ * Records one payday: an Income transaction in the salary's wallet with the
+ * date received and the real amount. A salary without a wallet (e.g. after its
+ * currency changed) gets a new salary wallet first.
+ */
+export async function recordSalaryPaymentAction(salaryId: unknown, input: unknown): Promise<ActionResult<TransactionRow>> {
+  const parsedId = parseOrError(uuidSchema, salaryId)
+  if (!parsedId.success) return parsedId
+  const parsed = parseOrError(salaryPaymentSchema, input)
+  if (!parsed.success) return parsed
+  const supabase = await createServerSupabase()
+  const { user, tier } = await getAuthenticatedUser()
+  if (!user || !tier) return { success: false, error: 'Not authenticated' }
+  if (isFutureDate(parsed.data.date, await getUserToday())) {
+    return { success: false, error: 'The payment date cannot be in the future' }
+  }
+
+  const { data: salary } = await supabase
+    .from('salaries')
+    .select('id, currency, wallet_id, salary_name')
+    .eq('id', parsedId.data)
+    .eq('user_id', user.id)
+    .maybeSingle()
+  if (!salary) return { success: false, error: 'Salary not found' }
+
+  const limitError = await enforcePlanLimit(supabase, user.id, tier, 'transactions')
+  if (limitError) return limitError
+
+  if (!salary.wallet_id) {
+    const wallet = await createSalaryWallet(supabase, user.id, tier, salary.salary_name ?? 'Salary', salary.currency)
+    if (!wallet.success) return wallet
+    const { error: linkError } = await supabase.from('salaries').update({ wallet_id: wallet.id }).eq('id', salary.id)
+    if (linkError) return { success: false, error: mapError(linkError, 'salaries') }
+    salary.wallet_id = wallet.id
+  }
+
+  try {
+    const { data, error } = await insertSalaryPayment(supabase, user.id, salary, parsed.data)
+    if (error || !data) return { success: false, error: mapError(error, 'salaries') }
+    revalidateSalaryPages(salary.id)
+    return { success: true, data }
+  } catch (err) {
+    return { success: false, error: mapError(err, 'salaries') }
+  }
+}
+
+/** Corrects the date or amount of a recorded payment (same rules as recording one). */
+export async function updateSalaryPaymentAction(transactionId: unknown, input: unknown): Promise<ActionResult<TransactionRow>> {
+  const parsedId = parseOrError(uuidSchema, transactionId)
+  if (!parsedId.success) return parsedId
+  const parsed = parseOrError(salaryPaymentSchema, input)
+  if (!parsed.success) return parsed
+  const supabase = await createServerSupabase()
+  const user = await getCurrentUser()
+  if (!user) return { success: false, error: 'Not authenticated' }
+  if (isFutureDate(parsed.data.date, await getUserToday())) {
+    return { success: false, error: 'The payment date cannot be in the future' }
+  }
+
+  const { data, error } = await supabase
+    .from('transactions')
+    .update({ date: parsed.data.date, amount: parsed.data.amount, ...(parsed.data.note !== undefined ? { note: parsed.data.note } : {}) })
+    .eq('id', parsedId.data)
+    .eq('user_id', user.id)
+    .eq('type', 'Income')
+    .not('salary_id', 'is', null)
+    .select()
+    .maybeSingle()
+  if (error) return { success: false, error: mapError(error, 'salaries') }
+  if (!data) return { success: false, error: 'Payment not found' }
+  revalidateSalaryPages(data.salary_id ?? undefined)
+  return { success: true, data }
+}
+
+/** Removes a recorded payment (the wallet balance drops by its amount). */
+export async function deleteSalaryPaymentAction(transactionId: unknown): Promise<ActionResult<null>> {
+  const parsedId = parseOrError(uuidSchema, transactionId)
+  if (!parsedId.success) return parsedId
+  const supabase = await createServerSupabase()
+  const user = await getCurrentUser()
+  if (!user) return { success: false, error: 'Not authenticated' }
+  const { data, error } = await supabase
+    .from('transactions')
+    .delete()
+    .eq('id', parsedId.data)
+    .eq('user_id', user.id)
+    .eq('type', 'Income')
+    .not('salary_id', 'is', null)
+    .select('salary_id')
+    .maybeSingle()
+  if (error) return { success: false, error: mapError(error, 'salaries') }
+  if (!data) return { success: false, error: 'Payment not found' }
+  revalidateSalaryPages(data.salary_id ?? undefined)
+  return { success: true, data: null }
 }
 
 export async function deleteSalaryAction(id: unknown): Promise<ActionResult<null>> {
@@ -221,23 +429,48 @@ export async function deleteSalaryAllocationAction(id: unknown): Promise<ActionR
   return { success: true, data: null }
 }
 
-export async function refreshSalariesAction(): Promise<ActionResult<{ salaries: Database['public']['Tables']['salaries']['Row'][]; salaryAllocations: Database['public']['Tables']['salary_allocations']['Row'][] }>> {
+const PAYMENT_COLUMNS = 'id, salary_id, wallet_id, date, amount, note, created_at'
+
+/** Every recorded salary payment of the user, newest first. */
+async function fetchSalaryPayments(supabase: ServerClient, userId: string, salaryId?: string): Promise<SalaryPayment[]> {
+  let query = supabase
+    .from('transactions')
+    .select(PAYMENT_COLUMNS)
+    .eq('user_id', userId)
+    .eq('type', 'Income')
+    .not('salary_id', 'is', null)
+  if (salaryId) query = query.eq('salary_id', salaryId)
+  const { data, error } = await query.order('date', { ascending: false }).order('created_at', { ascending: false })
+  if (error) throw error
+  return (data ?? []) as SalaryPayment[]
+}
+
+export interface SalariesPageData {
+  salaries: SalaryRow[]
+  salaryAllocations: AllocationRow[]
+  payments: SalaryPayment[]
+  wallets: WalletWithBalance[]
+}
+
+export async function refreshSalariesAction(): Promise<ActionResult<SalariesPageData>> {
   noStore()
   try {
     const supabase = await createServerSupabase()
     const user = await getCurrentUser()
     if (!user) return { success: false, error: 'Not authenticated' }
 
-    const { data: queryData, error: queryError } = await (supabase
-      .from('salaries')
-      .select('*, salary_allocations(*)')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false }))
+    const [salariesRes, payments, wallets] = await Promise.all([
+      supabase
+        .from('salaries')
+        .select('*, salary_allocations(*)')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false }),
+      fetchSalaryPayments(supabase, user.id),
+      fetchWalletsWithBalances(supabase, user.id),
+    ])
+    if (salariesRes.error) throw salariesRes.error
 
-    if (queryError) throw queryError
-
-    const joinedData = queryData || []
-
+    const joinedData = salariesRes.data || []
     const salaries = joinedData.map((s) => {
       const rest: Omit<typeof s, 'salary_allocations'> & Partial<Pick<typeof s, 'salary_allocations'>> = { ...s }
       delete rest.salary_allocations
@@ -245,19 +478,26 @@ export async function refreshSalariesAction(): Promise<ActionResult<{ salaries: 
     })
     const salaryAllocations = joinedData.flatMap((s) => s.salary_allocations || [])
 
-    return {
-      success: true,
-      data: {
-        salaries,
-        salaryAllocations
-      }
-    }
+    return { success: true, data: { salaries, salaryAllocations, payments, wallets } }
   } catch (err: unknown) {
     return { success: false, error: mapError(err, 'salaries', 'Server error refreshing salaries') }
   }
 }
 
-export async function getSalaryByIdAction(id: unknown): Promise<ActionResult<{ salary: Database['public']['Tables']['salaries']['Row']; allocations: Database['public']['Tables']['salary_allocations']['Row'][] }>> {
+export interface SalaryDetailsData {
+  salary: SalaryRow
+  allocations: AllocationRow[]
+  /** Newest first */
+  payments: SalaryPayment[]
+  /** The wallet the salary is paid into (null if unlinked) */
+  wallet: WalletWithBalance | null
+  /** Money in and out of that wallet from the last payment date to today */
+  flowSinceLastPay: WalletFlow | null
+  /** Today in the user's timezone */
+  today: string
+}
+
+export async function getSalaryByIdAction(id: unknown): Promise<ActionResult<SalaryDetailsData>> {
   noStore()
   const parsedId = parseOrError(uuidSchema, id)
   if (!parsedId.success) return parsedId
@@ -265,7 +505,6 @@ export async function getSalaryByIdAction(id: unknown): Promise<ActionResult<{ s
     const supabase = await createServerSupabase()
     const user = await getCurrentUser()
     if (!user) return { success: false, error: 'Not authenticated' }
-
 
     const { data: queryData, error: queryError } = await (supabase
       .from('salaries')
@@ -275,21 +514,33 @@ export async function getSalaryByIdAction(id: unknown): Promise<ActionResult<{ s
       .maybeSingle())
 
     if (queryError) throw queryError
+    if (!queryData) return { success: false, error: 'Salary not found' }
+    const { salary_allocations, ...salary } = queryData
 
-    const salaryWithAllocations = queryData
-    if (!salaryWithAllocations) return { success: false, error: 'Salary not found' }
-    
-    const { salary_allocations, ...salary } = salaryWithAllocations
+    const [payments, wallets, today] = await Promise.all([
+      fetchSalaryPayments(supabase, user.id, salary.id),
+      fetchWalletsWithBalances(supabase, user.id),
+      getUserToday(),
+    ])
+    const wallet = wallets.find((w) => w.id === salary.wallet_id) ?? null
+    const last = latestPayment(payments)
+
+    let flowSinceLastPay: WalletFlow | null = null
+    if (wallet && last) {
+      const { data: flow, error: flowError } = await supabase.rpc('get_wallet_flow', {
+        p_wallet: wallet.id,
+        p_from: last.date,
+        p_to: today,
+      })
+      if (flowError) throw flowError
+      flowSinceLastPay = (Array.isArray(flow) ? flow[0] : flow) ?? null
+    }
 
     return {
       success: true,
-      data: {
-        salary,
-        allocations: salary_allocations || []
-      }
+      data: { salary, allocations: salary_allocations || [], payments, wallet, flowSinceLastPay, today },
     }
   } catch (err: unknown) {
     return { success: false, error: mapError(err, 'salaries', 'Server error fetching salary') }
   }
 }
-

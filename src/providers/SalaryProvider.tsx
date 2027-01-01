@@ -4,8 +4,10 @@ import { createContext, useContext, useState, useCallback, ReactNode, useEffect,
 import { useSupabaseAuth } from './SupabaseAuthProvider'
 import { Database } from '@/types/database'
 import type { AllocationCreateInput, AllocationUpdateInput } from '@/lib/validation/allocation'
+import type { SalaryCreateInput, SalaryUpdateInput } from '@/lib/validation/salary'
 import {
-    createSalaryAction, 
+    createSalaryAction,
+    type CreatedSalary,
     updateSalaryAction, 
     deleteSalaryAction,
     createSalaryAllocationAction,
@@ -19,8 +21,8 @@ type SalaryAllocation = Database['public']['Tables']['salary_allocations']['Row'
 interface SalaryContextType {
     salaries: Salary[]
     salaryAllocations: SalaryAllocation[]
-    createSalary: (data: Omit<Database['public']['Tables']['salaries']['Insert'], 'user_id'>) => Promise<Salary>
-    updateSalary: (id: string, data: Database['public']['Tables']['salaries']['Update']) => Promise<Salary>
+    createSalary: (data: SalaryCreateInput) => Promise<CreatedSalary>
+    updateSalary: (id: string, data: SalaryUpdateInput) => Promise<Salary>
     deleteSalary: (id: string) => Promise<void>
     createSalaryAllocation: (data: AllocationCreateInput) => Promise<SalaryAllocation>
     updateSalaryAllocation: (id: string, data: AllocationUpdateInput) => Promise<SalaryAllocation>
@@ -35,14 +37,14 @@ export function SalaryProvider({ children }: { children: ReactNode }) {
     const { userProfile, loading: authLoading } = useSupabaseAuth()
     const [salaries, setSalaries] = useState<Salary[]>([])
     const [salaryAllocations, setSalaryAllocations] = useState<SalaryAllocation[]>([])
-    const createSalary = useCallback(async (salaryData: Omit<Database['public']['Tables']['salaries']['Insert'], 'user_id'>) => {
+    const createSalary = useCallback(async (salaryData: SalaryCreateInput) => {
         const result = await createSalaryAction(salaryData);
         if (!result.success) throw new Error(result.error);
-        setSalaries(prev => [result.data, ...prev]);
+        setSalaries(prev => [result.data.salary, ...prev]);
         return result.data;
     }, []);
 
-    const updateSalary = useCallback(async (id: string, salaryData: Database['public']['Tables']['salaries']['Update']) => {
+    const updateSalary = useCallback(async (id: string, salaryData: SalaryUpdateInput) => {
         const result = await updateSalaryAction(id, salaryData);
         if (!result.success) throw new Error(result.error);
         setSalaries(prev => prev.map(s => s.id === id ? result.data : s));

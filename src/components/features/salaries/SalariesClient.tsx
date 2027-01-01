@@ -1,10 +1,13 @@
 'use client';
 
 import { createContext, useContext, useState, useMemo, useEffect, useCallback } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useSalaries } from '@/providers/SalaryProvider';
 import { useSubscription } from '@/providers/SubscriptionProvider';
-import { SalaryFormModal } from '@/components/features/salaries/SalaryFormModal';
+import { SalaryFormModal, NEW_WALLET } from '@/components/features/salaries/SalaryFormModal';
+import { RecordPaymentModal } from '@/components/features/salaries/RecordPaymentModal';
+import type { SalaryPayment } from '@/lib/utils/salaryPay';
+import type { WalletWithBalance } from '@/lib/utils/wallets';
 import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -43,12 +46,17 @@ export function AddSalaryButton() {
 export function SalariesClient({
   children,
   initialSalaries = [],
-  initialAllocations = []
+  initialAllocations = [],
+  payments = [],
+  wallets = []
 }: {
   children: React.ReactNode;
   initialSalaries?: Salary[];
   initialAllocations?: SalaryAllocation[];
+  payments?: SalaryPayment[];
+  wallets?: WalletWithBalance[];
 }) {
+  const router = useRouter();
   const {
     salaries,
     salaryAllocations,
@@ -74,6 +82,7 @@ export function SalariesClient({
 
   const [showDeleteSalaryModal, setShowDeleteSalaryModal] = useState(false);
   const [allocationToDelete, setAllocationToDelete] = useState<string | null>(null);
+  const [payingSalary, setPayingSalary] = useState<Salary | null>(null);
 
   // Initialize global provider with server data
   useEffect(() => {
@@ -97,31 +106,55 @@ export function SalariesClient({
   const handleSalarySubmit = useCallback(async (data: SalaryFormValues) => {
     const toastId = toast.loading(editingSalary ? 'Updating salary...' : 'Creating salary...');
     try {
+      const baseSalary = parseFloat(data.base_salary);
       const salaryData = {
-        base_salary: parseFloat(data.base_salary),
+        base_salary: baseSalary,
         currency: data.currency,
         salary_name: data.salary_name,
         company_name: data.company_name || null,
+        pay_day: data.pay_day ? Number(data.pay_day) : null,
       };
 
       if (editingSalary) {
-        await updateSalary(editingSalary.id, salaryData);
+        const walletChanged = data.paid_into !== '' && data.paid_into !== editingSalary.wallet_id;
+        await updateSalary(editingSalary.id, walletChanged ? { ...salaryData, wallet_id: data.paid_into } : salaryData);
         toast.success('Salary updated!', { id: toastId });
       } else {
         if (salaries.length >= plan.limits.salaries) {
           toast.error('Plan limit reached', { id: toastId });
           return;
         }
-        const res = await createSalary(salaryData);
-        setSelectedSalaryId(res.id);
-        toast.success('Salary created!', { id: toastId });
+        const res = await createSalary({
+          ...salaryData,
+          ...(data.paid_into && data.paid_into !== NEW_WALLET ? { wallet_id: data.paid_into } : {}),
+          ...(data.already_received
+            ? {
+                first_payment: {
+                  date: data.first_payment_date,
+                  amount: data.first_payment_amount ? parseFloat(data.first_payment_amount) : baseSalary,
+                },
+              }
+            : {}),
+        });
+        setSelectedSalaryId(res.salary.id);
+        if (res.paymentWarning) {
+          toast.warning(`Salary created, but the payment was not recorded: ${res.paymentWarning}`, { id: toastId });
+        } else {
+          toast.success('Salary created!', { id: toastId });
+        }
       }
       setShowSalaryForm(false);
       setEditingSalary(null);
+      // Wallets, balances and payments come from the server
+      router.refresh();
     } catch (err: unknown) {
       toast.error(errorMessage(err, 'Operation failed'), { id: toastId });
     }
-  }, [editingSalary, plan.limits.salaries, salaries.length, createSalary, updateSalary]);
+  }, [editingSalary, plan.limits.salaries, salaries.length, createSalary, updateSalary, router]);
+
+  const handleRecordPayment = useCallback((s: Salary) => {
+    setPayingSalary(s);
+  }, []);
 
   const handleAddNewSalary = useCallback(() => {
     setEditingSalary(null);
@@ -230,6 +263,9 @@ export function SalariesClient({
     handleAddAllocation,
     handleUpdateAllocation,
     handleDeleteAllocationClick,
+    payments,
+    wallets,
+    handleRecordPayment,
     mobileMenuOpen,
     setMobileMenuOpen
   }), [
@@ -250,6 +286,9 @@ export function SalariesClient({
     handleAddAllocation,
     handleUpdateAllocation,
     handleDeleteAllocationClick,
+    payments,
+    wallets,
+    handleRecordPayment,
     mobileMenuOpen,
     setMobileMenuOpen
   ]);
@@ -263,6 +302,13 @@ export function SalariesClient({
         onClose={() => setShowSalaryForm(false)}
         onSubmit={handleSalarySubmit}
         editingSalary={editingSalary}
+        wallets={wallets}
+      />
+
+      <RecordPaymentModal
+        isOpen={payingSalary !== null}
+        onClose={() => setPayingSalary(null)}
+        salary={payingSalary}
       />
 
       <DeleteConfirmModal

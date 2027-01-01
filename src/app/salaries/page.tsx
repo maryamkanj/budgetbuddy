@@ -6,7 +6,7 @@ import { refreshSalariesAction } from '@/lib/actions/salaries';
 import { unwrapPageResult } from '@/lib/utils/pageData';
 
 export default async function SalariesPage() {
-  const { salaries: initialSalaries, salaryAllocations: initialAllocations } =
+  const { salaries: initialSalaries, salaryAllocations: initialAllocations, payments, wallets } =
     unwrapPageResult(await refreshSalariesAction());
 
   return (
@@ -15,6 +15,8 @@ export default async function SalariesPage() {
         <SalariesClient 
           initialSalaries={initialSalaries} 
           initialAllocations={initialAllocations}
+          payments={payments}
+          wallets={wallets}
         >
           <PageHeader
             title="Salaries"
