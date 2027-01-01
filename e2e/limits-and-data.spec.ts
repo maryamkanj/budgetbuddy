@@ -1,15 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, type Download } from '@playwright/test';
 import { adminClient } from './env';
-import { test, createUser, signIn, insert, count } from './users';
+import { test, createUser, signIn, insert, systemCategoryId, count } from './users';
 
 // Server-side plan limits, data export, report exports, paging/search and headers.
 
 const today = new Date().toISOString().slice(0, 10);
 const year = today.slice(0, 4);
 
+let food: string;
+test.beforeAll(async () => { food = await systemCategoryId('Food'); });
+
 const spending = (userId: string, note: string, date = today, amount = 5) => ({
-  user_id: userId, type: 'Spending', category: 'Food', amount, currency: 'USD', date, note,
+  user_id: userId, type: 'Spending', category_id: food, amount, currency: 'USD', date, note,
 });
 
 async function downloadFrom(page: Page, click: () => Promise<void>): Promise<{ file: Download; text: string }> {
@@ -53,7 +56,7 @@ test('data export is complete on a direct visit; report exports and delete actio
   await insert('goals', { user_id: user.id, title: 'Export Goal', target_amount: 900, target_currency: 'USD', current_amount: 10, deadline: `${year}-12-31` });
   await insert('transactions', [
     { ...spending(user.id, '=1+1', today, 90000), currency: 'LBP' },
-    { ...spending(user.id, 'saved', today, 40), type: 'Saving', category: 'Other' },
+    { ...spending(user.id, 'saved', today, 40), type: 'Saving', category_id: await systemCategoryId('Other', 'saving') },
   ]);
   await signIn(page, user);
 
@@ -63,12 +66,13 @@ test('data export is complete on a direct visit; report exports and delete actio
   expect(data.text).toContain('"Export Goal",900,10,"USD","Active"');
   expect(data.text).toContain('"Export Salary","",2000,"USD"');
   expect(data.text).toContain('"Export Salary","Housing",25,500,"USD"');
-  expect(data.text).toContain(`90000,"LBP","'=1+1"`);
+  expect(data.text).toContain(`90000,"LBP","Main (LBP)","","","","","'=1+1"`);
+  expect(data.text).toContain('40,"USD","Main (USD)","Savings (USD)",40,"USD","","saved"');
 
   await page.goto('/reports?year=abc');
   await expect(page.getByText(`analytics for ${year}`)).toBeVisible();
   await expect(page.getByText('Total Saved')).toBeVisible();
-  await expect(page.getByText(/Income/)).toHaveCount(0);
+  await expect(page.getByText('Total Income', { exact: true })).toBeVisible(); // income is reported since step 32
   await expect(page.getByText('Export Goal')).toBeVisible();
 
   // Progress bars show their value: the goal is 10 of 900, so its bar is almost empty.
@@ -76,7 +80,7 @@ test('data export is complete on a direct visit; report exports and delete actio
   await expect(bar).toHaveAttribute('style', /translateX\(-98\.\d+%\)/);
 
   const monthly = await downloadFrom(page, () => page.getByRole('button', { name: 'Monthly Report (CSV)' }).click());
-  expect(monthly.text.split('\n')[0]).toBe('Month,Saved (USD),Spent (USD),Net (USD),Net / Saved (%)');
+  expect(monthly.text.split('\n')[0]).toBe('Month,Income (USD),Spent (USD),Saved (USD),Net (USD),Savings Rate (%)');
   expect(monthly.text).toMatch(/,40,/);
   const byCategory = await downloadFrom(page, () => page.getByRole('button', { name: 'Category Analysis (CSV)' }).click());
   expect(byCategory.text).toContain('"Food"');
@@ -105,14 +109,17 @@ test('older pages load, search and filter work, Free cannot add categories', asy
   await signIn(page, user);
   await page.goto('/transactions');
 
-  const search = page.getByPlaceholder('Search note, category...');
-  await search.fill('needle');
-  await expect(page.getByText('needle in the past')).toHaveCount(0); // not loaded yet
-  await search.fill('');
+  await expect(page.getByText('needle in the past')).toHaveCount(0); // on the second page
   await page.getByRole('button', { name: 'Load older transactions' }).click();
   await expect(page.getByRole('button', { name: 'Load older transactions' })).toHaveCount(0);
-  await search.fill('needle');
   await expect(page.getByText('needle in the past')).toBeVisible();
+
+  // the search runs on the server: it finds rows that are not loaded yet
+  await page.goto('/transactions');
+  await page.getByLabel('Search notes').fill('needle');
+  await expect(page).toHaveURL(/[?&]q=needle/);
+  await expect(page.getByText('needle in the past')).toBeVisible();
+  await expect(page.getByTestId('filtered-summary')).toContainText('1 transaction matches');
 
   // Free plan: the database has no custom category afterwards
   await page.goto('/settings?tab=data');
@@ -130,7 +137,7 @@ test('every page renders under the enforced security policy', async ({ page }) =
   const user = await createUser();
   await insert('transactions', spending(user.id, 'chart me'));
   await signIn(page, user);
-  for (const path of ['/dashboard', '/transactions', '/goals', '/salaries', '/reports', '/settings', '/subscription', '/privacy-policy']) {
+  for (const path of ['/dashboard', '/transactions', '/wallets', '/goals', '/salaries', '/reports', '/settings', '/subscription', '/privacy-policy']) {
     await page.goto(path);
     await expect(page.getByRole('heading').first()).toBeVisible();
   }

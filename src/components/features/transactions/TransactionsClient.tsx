@@ -11,15 +11,24 @@ import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { createTransactionAction, updateTransactionAction, deleteTransactionAction } from '@/lib/actions/transactions';
+import { createRepeatingTransactionAction } from '@/lib/actions/recurring';
 import { monthStartUTC } from '@/lib/utils/date';
-import { getTransactionsPageAction, type TransactionCursor } from '@/lib/actions/transactionFetchActions';
+import { getTransactionsPageAction, type FilteredSummary, type TransactionCursor } from '@/lib/actions/transactionFetchActions';
+import { matchesFilters, type TransactionFilters } from '@/lib/utils/transactionFilters';
 import { errorMessage } from '@/lib/utils/errorMessage';
+import type { WalletWithBalance } from '@/lib/utils/wallets';
 
 type Transaction = Database['public']['Tables']['transactions']['Row'];
 
 interface TransactionsContextType {
   /** Loaded pages, newest first. */
   transactions: Transaction[];
+  /** All wallets with balances (server props: refreshed after every change). */
+  wallets: WalletWithBalance[];
+  /** Filters from the URL (the server already applied them to the loaded pages) */
+  filters: TransactionFilters;
+  /** Count and totals of every matching row; null without filters */
+  filteredSummary: FilteredSummary | null;
   hasMore: boolean;
   isFetchingMore: boolean;
   fetchMore: () => Promise<void>;
@@ -52,13 +61,28 @@ export function TransactionsClient({
   children,
   initialTransactions,
   initialCursor,
+  wallets,
+  filters,
+  filterKey,
+  filteredSummary,
 }: {
   children: React.ReactNode;
   initialTransactions: Transaction[];
   initialCursor: TransactionCursor;
+  wallets: WalletWithBalance[];
+  filters: TransactionFilters;
+  /** Changes when the filters change: the list restarts from the server's first page */
+  filterKey: string;
+  filteredSummary: FilteredSummary | null;
 }) {
   const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
   const [nextCursor, setNextCursor] = useState<TransactionCursor>(initialCursor);
+  const [loadedFilterKey, setLoadedFilterKey] = useState(filterKey);
+  if (filterKey !== loadedFilterKey) {
+    setLoadedFilterKey(filterKey);
+    setTransactions(initialTransactions);
+    setNextCursor(initialCursor);
+  }
   const [isFetchingMore, setIsFetchingMore] = useState(false);
   const { trackUsage } = useSubscription();
   const { categories, addCategory } = useCategories();
@@ -80,7 +104,9 @@ export function TransactionsClient({
       if (transaction) {
         setEditingTransaction(transaction);
         setShowModal(true);
-        router.replace(pathname);
+        const rest = new URLSearchParams(searchParams.toString());
+        rest.delete('edit');
+        router.replace(rest.size > 0 ? `${pathname}?${rest}` : pathname);
       }
     }
   }, [searchParams, transactions, router, pathname]);
@@ -104,7 +130,7 @@ export function TransactionsClient({
     if (isFetchingMore || !nextCursor) return;
     setIsFetchingMore(true);
     try {
-      const result = await getTransactionsPageAction(nextCursor);
+      const result = await getTransactionsPageAction(nextCursor, filters);
       if (!result.success) throw new Error(result.error);
       setTransactions(prev => appendUnique(prev, result.data.rows));
       setNextCursor(result.data.nextCursor);
@@ -114,12 +140,13 @@ export function TransactionsClient({
     } finally {
       setIsFetchingMore(false);
     }
-  }, [isFetchingMore, nextCursor]);
+  }, [isFetchingMore, nextCursor, filters]);
 
-  const createTransaction = async (data: TransactionInput) => {
-    const result = await createTransactionAction(data);
+  const createTransaction = async ({ repeat, ...data }: TransactionInput) => {
+    const result = repeat ? await createRepeatingTransactionAction(data, repeat.until) : await createTransactionAction(data);
     if (!result.success) throw new Error(result.error);
     trackUsage('transactions', 1);
+    if (!matchesFilters(result.data, filters)) return;
     // Keep newest-first order (date DESC, id DESC) like the server
     setTransactions(prev => [result.data, ...prev].sort((a, b) =>
       a.date === b.date ? (a.id < b.id ? 1 : -1) : (a.date < b.date ? 1 : -1)));
@@ -128,7 +155,9 @@ export function TransactionsClient({
   const updateTransaction = async (id: string, data: TransactionInput) => {
     const result = await updateTransactionAction(id, data);
     if (!result.success) throw new Error(result.error);
-    setTransactions(prev => prev.map(t => (t.id === id ? result.data : t)));
+    setTransactions(prev => matchesFilters(result.data, filters)
+      ? prev.map(t => (t.id === id ? result.data : t))
+      : prev.filter(t => t.id !== id));
   };
 
   const deleteTransaction = async (id: string) => {
@@ -180,15 +209,28 @@ export function TransactionsClient({
     }
   };
 
+  // Preselect the wallet of the most recently entered spending or income
+  const lastUsedWalletId = useMemo(() => {
+    let latest: Transaction | null = null;
+    for (const t of transactions) {
+      if (t.type === 'Saving') continue;
+      if (!latest || t.created_at > latest.created_at) latest = t;
+    }
+    return latest?.wallet_id ?? null;
+  }, [transactions]);
+
   const contextValue = useMemo(() => ({
     transactions,
+    wallets,
+    filters,
+    filteredSummary,
     hasMore: nextCursor !== null,
     isFetchingMore,
     fetchMore,
     openAddModal,
     openEditModal,
     openDeleteModal
-  }), [transactions, nextCursor, isFetchingMore, fetchMore, openAddModal, openEditModal, openDeleteModal]);
+  }), [transactions, wallets, filters, filteredSummary, nextCursor, isFetchingMore, fetchMore, openAddModal, openEditModal, openDeleteModal]);
 
   return (
     <TransactionsContext.Provider value={contextValue}>
@@ -201,6 +243,8 @@ export function TransactionsClient({
         editingTransaction={editingTransaction}
         categories={categories}
         addCategory={addCategory}
+        wallets={wallets}
+        lastUsedWalletId={lastUsedWalletId}
       />
 
       <DeleteConfirmModal

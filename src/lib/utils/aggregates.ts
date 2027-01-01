@@ -5,11 +5,12 @@
  * Rule: sum natively per currency first, then convert each currency group
  * once with convertMoney. This keeps rounding to one step per group.
  */
-import { Currency, convertMoney, safeRatioPct, sumMoney, toNumber } from '@/lib/utils/money'
+import { Currency, convertMoney, roundMoney, safeRatioPct, sumMoney, toNumber } from '@/lib/utils/money'
 
 export interface AggregateRow {
   bucket_start: string
-  type: 'Spending' | 'Saving'
+  /** Saving = money moved between wallets: never counted as spending. */
+  type: 'Spending' | 'Saving' | 'Income'
   category_label: string
   currency: Currency
   total: number | string
@@ -17,9 +18,14 @@ export interface AggregateRow {
 }
 
 export interface AggregateTotals {
+  totalIncome: number
   totalSpending: number
   totalSaving: number
+  /** income - spending: what is left (negative = overspent) */
   netAmount: number
+  /** saved / income as a percentage; null when there is no income */
+  savingsRate: number | null
+  /** Spending and saving rows (income is not counted) */
   count: number
 }
 
@@ -31,6 +37,7 @@ export interface CategoryAmount {
 
 export interface BucketAmount {
   bucket: string
+  income: number
   spending: number
   saving: number
 }
@@ -63,10 +70,36 @@ function convertGrouped(
 
 export function summarizeTotals(rows: AggregateRow[], display: Currency, rate: number): AggregateTotals {
   const byType = convertGrouped(rows, (r) => r.type, display, rate)
+  const totalIncome = byType.get('Income') ?? 0
   const totalSpending = byType.get('Spending') ?? 0
   const totalSaving = byType.get('Saving') ?? 0
-  const count = rows.reduce((n, r) => n + toNumber(r.tx_count), 0)
-  return { totalSpending, totalSaving, netAmount: sumMoney([totalSaving, -totalSpending]), count }
+  const count = rows.filter((r) => r.type !== 'Income').reduce((n, r) => n + toNumber(r.tx_count), 0)
+  return {
+    totalIncome,
+    totalSpending,
+    totalSaving,
+    netAmount: sumMoney([totalIncome, -totalSpending]),
+    savingsRate: savingsRate(totalSaving, totalIncome),
+    count,
+  }
+}
+
+/** saved / income as a percentage (1 decimal); null when there is no income to compare with. */
+export function savingsRate(saved: number, income: number): number | null {
+  if (toNumber(income) <= 0) return null
+  return Math.round(safeRatioPct(saved, income) * 10) / 10
+}
+
+/** Whole days from `from` to the earlier of `to` and `today`, both ends included (at least 1). */
+export function elapsedDays(from: string, to: string, today: string): number {
+  const end = to < today ? to : today
+  const days = Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1
+  return Number.isFinite(days) && days > 0 ? days : 1
+}
+
+/** Average spending per day over the days of the period that have passed. */
+export function avgDailySpending(totalSpending: number, days: number, display: Currency): number {
+  return days > 0 ? roundMoney(toNumber(totalSpending) / days, display) : 0
 }
 
 /** Spending per category label, largest first, with share of total spending. */
@@ -90,6 +123,7 @@ export function bucketSeries(
   const sums = convertGrouped(rows, (r) => `${r.bucket_start}|${r.type}`, display, rate)
   return bucketStarts.map((bucket) => ({
     bucket,
+    income: sums.get(`${bucket}|Income`) ?? 0,
     spending: sums.get(`${bucket}|Spending`) ?? 0,
     saving: sums.get(`${bucket}|Saving`) ?? 0,
   }))

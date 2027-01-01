@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { adminClient } from './env';
-import { test, createUser, signIn, insert, count, type TestUser } from './users';
+import { test, createUser, signIn, insert, systemCategoryId, count, type TestUser } from './users';
 
 // Regressions from the pre-release QA pass: dates west of UTC, money totals in
 // mixed currencies, form input rules, double submit, 404s, and small-screen UI.
@@ -33,11 +33,11 @@ test.beforeAll(async () => {
   blank = await createUser();
   const day = `${thisMonth}-01`;
   await insert('transactions', [
-    { user_id: money.id, type: 'Spending', category: 'Food', amount: 100, currency: 'USD', date: day },
-    { user_id: money.id, type: 'Spending', category: 'Bills', amount: 9_000_000, currency: 'LBP', date: day },
-    { user_id: money.id, type: 'Saving', category: 'Other', amount: 50, currency: 'USD', date: day },
+    { user_id: money.id, type: 'Spending', category_id: await systemCategoryId('Food'), amount: 100, currency: 'USD', date: day },
+    { user_id: money.id, type: 'Spending', category_id: await systemCategoryId('Bills'), amount: 9_000_000, currency: 'LBP', date: day },
+    { user_id: money.id, type: 'Saving', category_id: await systemCategoryId('Other', 'saving'), amount: 50, currency: 'USD', date: day },
     // Far from this month, so it never changes the monthly totals.
-    { user_id: money.id, type: 'Spending', category: 'Food', amount: 5, currency: 'USD', date: `${lastYear}-01-01`, note: 'new year' },
+    { user_id: money.id, type: 'Spending', category_id: await systemCategoryId('Food'), amount: 5, currency: 'USD', date: `${lastYear}-01-01`, note: 'new year' },
   ]);
   await insert('goals', { user_id: money.id, title: 'Dated goal', target_amount: 100, current_amount: 1, target_currency: 'USD', deadline: `${now.getFullYear() + 1}-03-01` });
   await insert('salaries', [
@@ -59,10 +59,13 @@ test('mixed USD and LBP totals match a hand calculation', async ({ page }) => {
   const fmt = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
   await expect(card(page, 'Total Spending')).toContainText(fmt(spending));
   await expect(card(page, 'Total Saving')).toContainText('$50');
-  await expect(card(page, 'Net Amount')).toContainText(fmt(Math.round((spending - 50) * 100) / 100));
+  // net = income - spending: no income here, so all of the spending is overspent (the saving is a transfer)
+  await expect(card(page, 'Net Amount')).toContainText(fmt(spending));
+  await expect(card(page, 'Net Amount')).toContainText('OVERSPENT');
+  await expect(card(page, 'Total Saving')).toContainText('NO INCOME YET');
 
   await page.goto('/transactions');
-  await expect(card(page, 'Monthly Spending')).toContainText(fmt(spending));
+  await expect(card(page, 'Total Spending')).toContainText(fmt(spending));
 });
 
 test('reports: a category new this month is labelled New', async ({ page }) => {
@@ -75,7 +78,7 @@ test('report CSVs and PDF carry the same numbers as the screen', async ({ page }
   const rate = Number(cfg?.value) > 0 ? Number(cfg!.value) : 89699.58;
   const bills = Math.round((9_000_000 / rate) * 100) / 100;
   const spent = Math.round((100 + bills) * 100) / 100;
-  const net = Math.round((50 - spent) * 100) / 100;
+  const net = -spent; // income - spending, with no income
   const month = now.toLocaleDateString('en-US', { month: 'short' });
   const read = async (button: string) => {
     const download = page.waitForEvent('download');
@@ -85,8 +88,8 @@ test('report CSVs and PDF carry the same numbers as the screen', async ({ page }
 
   await open(page, money, '/reports');
   const monthly = await read('Monthly Report (CSV)');
-  expect(monthly.split('\n')[0]).toBe('Month,Saved (USD),Spent (USD),Net (USD),Net / Saved (%)');
-  expect(monthly).toContain(`"${month}",50,${spent},${net},`);
+  expect(monthly.split('\n')[0]).toBe('Month,Income (USD),Spent (USD),Saved (USD),Net (USD),Savings Rate (%)');
+  expect(monthly.split('\n')).toContain(`"${month}",0,${spent},50,${net},`); // no income: no savings rate
 
   const categories = await read('Category Analysis (CSV)');
   expect(categories).toContain('"Food",100,0,100,');
@@ -200,7 +203,7 @@ test('offline save fails with a message and keeps the form; it saves once back o
 });
 
 test('two tabs: deleting a row already deleted in the other tab does not break the page', async ({ page }) => {
-  const [row] = await insert('transactions', { user_id: blank.id, type: 'Spending', category: 'Food', amount: 9, currency: 'USD', date: `${thisMonth}-02`, note: 'two tabs row' });
+  const [row] = await insert('transactions', { user_id: blank.id, type: 'Spending', category_id: await systemCategoryId('Food'), amount: 9, currency: 'USD', date: `${thisMonth}-02`, note: 'two tabs row' });
   await open(page, blank, '/transactions');
   const second = await page.context().newPage();
   await second.goto('/transactions');
@@ -221,7 +224,7 @@ test('two tabs: deleting a row already deleted in the other tab does not break t
 
 test('after signing out, Back does not show the dashboard again', async ({ page }) => {
   const user = await createUser();
-  await insert('transactions', { user_id: user.id, type: 'Spending', category: 'Food', amount: 31, currency: 'USD', date: `${thisMonth}-01`, note: 'private row' });
+  await insert('transactions', { user_id: user.id, type: 'Spending', category_id: await systemCategoryId('Food'), amount: 31, currency: 'USD', date: `${thisMonth}-01`, note: 'private row' });
   await signIn(page, user);
   await expect(page.getByText('private row').first()).toBeVisible();
   await page.locator('#app-sidebar').getByRole('button', { name: 'Logout' }).click();

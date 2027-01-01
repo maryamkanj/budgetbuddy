@@ -6,6 +6,7 @@ import { useLoadingThreshold } from '@/hooks/useLoadingThreshold';
 import { useSupabaseAuth } from '@/providers/SupabaseAuthProvider';
 import { Button } from '@/components/ui/button';
 import { ProfileTab } from '@/components/features/settings/ProfileTab';
+import { ExchangeRateCard } from '@/components/features/settings/ExchangeRateCard';
 import { SubscriptionTab } from '@/components/features/settings/SubscriptionTab';
 import { DataTab } from '@/components/features/settings/DataTab';
 import { AccountTab } from '@/components/features/settings/AccountTab';
@@ -62,7 +63,12 @@ export default function SettingsPage() {
 
         <div className="flex flex-col gap-6 lg:gap-8 min-h-[60vh]">
           <div className="flex-1 w-full">
-            {activeTab === 'profile' && <ProfileTab userProfile={userProfile} />}
+            {activeTab === 'profile' && (
+              <div className="space-y-6 lg:space-y-8">
+                <ProfileTab userProfile={userProfile} />
+                <ExchangeRateCard />
+              </div>
+            )}
             {activeTab === 'subscription' && <SubscriptionTab />}
             {activeTab === 'data' && <DataTab />}
             {activeTab === 'account' && <AccountTab />}

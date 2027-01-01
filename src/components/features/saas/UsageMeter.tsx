@@ -132,6 +132,23 @@ export function UsageMeter({
   );
 }
 
+export function WalletUsageMeter({ current, showUpgradeButton = true }: {
+  current: number;
+  showUpgradeButton?: boolean;
+}) {
+  const { plan } = useSubscription();
+  return (
+    <UsageMeter
+      title="Wallets"
+      current={current}
+      limit={plan.limits.wallets}
+      unit="wallets"
+      showUpgradeButton={showUpgradeButton}
+      size="sm"
+    />
+  );
+}
+
 export function TransactionUsageMeter({ current, showUpgradeButton = true }: {
   current: number;
   showUpgradeButton?: boolean;

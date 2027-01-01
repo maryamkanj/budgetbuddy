@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import Sidebar from '@/components/layout/Sidebar';
 import { ReactNode } from 'react';
 import { DisclaimerFooter } from '@/components/layout/DisclaimerFooter';
+import { TimezoneSync } from '@/components/layout/TimezoneSync';
 
 export function ShellLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -30,6 +31,7 @@ export function ShellLayout({ children }: { children: ReactNode }) {
         Skip to main content
       </a>
       <Sidebar />
+      <TimezoneSync />
       <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 overflow-x-clip md:overflow-y-auto md:overflow-x-hidden focus:outline-none">
         {children}
         <DisclaimerFooter />

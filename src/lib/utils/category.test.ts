@@ -5,20 +5,14 @@ import { transactionCreateSchema } from '@/lib/validation'
 const cat = (id: string, name: string, user_id: string | null = null) => ({ id, name, user_id })
 
 describe('categoryLabel', () => {
-  it('prefers the category row name when a lookup is given', () => {
+  it('uses the category row name', () => {
     const names = categoryNameMap([cat('c1', 'Gym')])
-    expect(categoryLabel({ category: 'Other', user_category: 'old', category_id: 'c1' }, names)).toBe('Gym')
+    expect(categoryLabel({ category_id: 'c1' }, names)).toBe('Gym')
   })
 
-  it('falls back to legacy columns (enum value, or Other + user_category)', () => {
-    expect(categoryLabel({ category: 'Food', user_category: null })).toBe('Food')
-    expect(categoryLabel({ category: 'Other', user_category: '  Gym ' })).toBe('Gym')
-    expect(categoryLabel({ category: 'Other', user_category: '   ' })).toBe('Other')
-    expect(categoryLabel({ category: 'Bills', user_category: 'ignored' })).toBe('Bills')
-  })
-
-  it('handles optimistic rows with no legacy columns yet', () => {
+  it('shows Other when the category is unknown or missing', () => {
     expect(categoryLabel({ category_id: 'missing' }, new Map())).toBe('Other')
+    expect(categoryLabel({ category_id: null }, new Map())).toBe('Other')
   })
 })
 

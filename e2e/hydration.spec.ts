@@ -8,7 +8,7 @@ test('signed-in pages load without page errors', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(`${page.url()} ${e.message.slice(0, 300)}`));
 
-  for (const path of ['/dashboard', '/transactions', '/goals', '/salaries', '/reports', '/subscription', '/settings']) {
+  for (const path of ['/dashboard', '/transactions', '/wallets', '/goals', '/salaries', '/reports', '/subscription', '/settings']) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
   }

@@ -1,7 +1,11 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { TransactionFilterBar } from '@/components/features/transactions/TransactionFilterBar';
+import { filtersToQuery, hasFilters } from '@/lib/utils/transactionFilters';
 import { formatDateOnly } from '@/lib/utils/date';
+import { PeriodSwitch } from '@/components/common/PeriodSwitch';
 import { convertToUSD, formatCurrency } from '@/lib/utils/financial';
 import { Currency } from '@/lib/utils/money';
 import { summarizeTotals } from '@/lib/utils/aggregates';
@@ -11,13 +15,11 @@ import { useCategories } from '@/providers/CategoryProvider';
 import { categoryLabel } from '@/lib/utils/category';
 import type { TransactionsOverview } from '@/lib/actions/transactionFetchActions';
 import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { FinancialNumber } from '@/components/common/FinancialNumber';
 import { StatCard } from '@/components/common/StatCard';
-import { Search, Filter, TrendingDown, TrendingUp, DollarSign, Database as DatabaseIcon, Calendar, Edit, Trash2, Plus } from 'lucide-react';
+import { TrendingDown, TrendingUp, DollarSign, Database as DatabaseIcon, Calendar, Edit, Trash2, Plus, Wallet } from 'lucide-react';
 import { useTransactionsPage } from '@/components/features/transactions/TransactionsClient';
 import { Database } from '@/types/database';
 
@@ -31,6 +33,9 @@ export function TransactionsList({
 }) {
   const {
     transactions,
+    wallets,
+    filters,
+    filteredSummary,
     fetchMore: fetchMoreTransactions,
     hasMore: hasMoreTransactions,
     isFetchingMore,
@@ -42,54 +47,60 @@ export function TransactionsList({
   const { userProfile } = useSupabaseAuth();
   const { categoryNames } = useCategories();
   const currency: Currency = userProfile?.currency || 'USD';
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
 
-  const [filter, setFilter] = useState<'all' | 'Spending' | 'Saving'>('all');
-  const [searchTerm, setSearchTerm] = useState('');
+  const periodLabel = overview?.periodLabel || 'THIS MONTH';
+  const walletNames = useMemo(() => new Map(wallets.map(w => [w.id, w.name])), [wallets]);
+  const walletLabel = (t: Transaction) => {
+    const from = walletNames.get(t.wallet_id) ?? 'Wallet';
+    return t.type === 'Saving' && t.to_wallet_id ? `${from} → ${walletNames.get(t.to_wallet_id) ?? 'Wallet'}` : from;
+  };
+  const filtered = hasFilters(filters);
+  const clearFilters = () => router.push(`${pathname}${filtersToQuery({}, searchParams.toString())}`, { scroll: false });
 
-  const filteredTransactions = useMemo(() => {
-    return transactions.filter(transaction => {
-      const matchesFilter = filter === 'all' || transaction.type === filter;
-      const matchesSearch = searchTerm === '' ||
-        transaction.note?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        categoryLabel(transaction, categoryNames).toLowerCase().includes(searchTerm.toLowerCase());
-      return matchesFilter && matchesSearch;
-    });
-  }, [transactions, filter, searchTerm, categoryNames]);
+  // Count and totals of every matching row (server), in the profile currency
+  const filteredTotals = useMemo(() => {
+    const t = summarizeTotals(filteredSummary?.rows ?? [], currency, rate);
+    return { spending: t.totalSpending, income: t.totalIncome, saving: t.totalSaving };
+  }, [filteredSummary, currency, rate]);
 
   const groupedTransactions = useMemo(() => {
     const groups: { [key: string]: Transaction[] } = {};
-    filteredTransactions.forEach(t => {
+    transactions.forEach(t => {
       if (!groups[t.date]) groups[t.date] = [];
       groups[t.date].push(t);
     });
     return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
-  }, [filteredTransactions]);
+  }, [transactions]);
 
-  // This month's totals over ALL rows (server aggregates), not just loaded pages.
+  // The period's totals over ALL rows (server aggregates), not just loaded pages. Net = income - spending.
   const stats = useMemo(() => {
-    const t = summarizeTotals(overview?.monthRows ?? [], currency, rate);
+    const t = summarizeTotals(overview?.periodRows ?? [], currency, rate);
     return { spending: t.totalSpending, saving: t.totalSaving, net: t.netAmount };
   }, [overview, currency, rate]);
 
   return (
     <div className="space-y-8">
+      <PeriodSwitch value={overview?.period ?? 'month'} />
       <div className="grid grid-cols-1 @lg:grid-cols-2 @4xl:grid-cols-4 gap-4 sm:gap-6">
         <StatCard
-          title="Monthly Spending"
+          title="Total Spending"
           value={<FinancialNumber amount={-Math.abs(stats.spending)} currency={currency} showSign={false} />}
           icon={TrendingDown}
           iconColor="text-destructive"
           iconBgColor="bg-destructive/10"
-          description="THIS MONTH"
+          description={periodLabel}
         />
 
         <StatCard
-          title="Monthly Savings"
+          title="Total Savings"
           value={<FinancialNumber amount={stats.saving} currency={currency} />}
           icon={TrendingUp}
           iconColor="text-primary-text"
           iconBgColor="bg-primary/10"
-          description="THIS MONTH"
+          description={periodLabel}
         />
 
         <StatCard
@@ -99,9 +110,9 @@ export function TransactionsList({
           iconColor="text-accent"
           iconBgColor="bg-accent/10"
           trend={{
-            value: stats.net >= 0 ? 'SAVED' : 'OVERSPENT',
+            value: stats.net >= 0 ? 'LEFT' : 'OVERSPENT',
             isPositive: stats.net >= 0,
-            label: 'DIFFERENCE'
+            label: 'INCOME − SPENDING'
           }}
         />
 
@@ -116,37 +127,21 @@ export function TransactionsList({
       </div>
 
 
-      <div className="flex flex-col md:flex-row gap-4 bg-card/40 p-3 sm:p-4 rounded-xl border border-border backdrop-blur-xl shadow-sm">
-        <div className="relative flex-1 group">
-          <Search className="absolute left-6 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary-text transition-colors" />
-          <Input
-            placeholder="Search note, category..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-14 sm:pl-16 bg-transparent border-none text-base sm:text-lg h-12 sm:h-14 focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-muted-foreground font-medium"
-          />
-        </div>
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="w-full sm:w-64">
-            <Select value={filter} onValueChange={(value: 'all' | 'Spending' | 'Saving') => setFilter(value)}>
-              <SelectTrigger className="bg-foreground/5 border-border rounded-xl focus:ring-1 focus:ring-primary/20 backdrop-blur-md transition-all hover:bg-foreground/10 px-6 font-semibold">
-                <div className="flex items-center gap-3">
-                  <Filter className="h-4 w-4 text-primary-text" />
-                  <SelectValue placeholder="All types" />
-                </div>
-              </SelectTrigger>
-              <SelectContent className="bg-brand-dark border-border text-foreground rounded-xl shadow-2xl p-2">
-                <SelectItem value="all" className="rounded-lg py-3 cursor-pointer">All History</SelectItem>
-                <SelectItem value="Spending" className="rounded-lg py-3 cursor-pointer">Spending Only</SelectItem>
-                <SelectItem value="Saving" className="rounded-lg py-3 cursor-pointer">Savings Only</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-      </div>
+      <TransactionFilterBar filters={filters} wallets={wallets} />
+
+      {filteredSummary && (
+        <p className="text-sm text-muted-foreground" data-testid="filtered-summary" aria-live="polite">
+          <span className="font-semibold text-foreground">
+            {filteredSummary.count} {filteredSummary.count === 1 ? 'transaction matches' : 'transactions match'}
+          </span>
+          {' · '}Spent <span className="font-mono font-semibold text-foreground">{formatCurrency(filteredTotals.spending, currency)}</span>
+          {' · '}Income <span className="font-mono font-semibold text-foreground">{formatCurrency(filteredTotals.income, currency)}</span>
+          {' · '}Moved <span className="font-mono font-semibold text-foreground">{formatCurrency(filteredTotals.saving, currency)}</span>
+        </p>
+      )}
 
       <div className="space-y-8 pb-20">
-        {transactions.length === 0 ? (
+        {transactions.length === 0 && !filtered ? (
           <Card className="bg-card/20 border-2 border-dashed border-border p-12 sm:p-24 text-center rounded-xl backdrop-blur-sm">
             <div className="flex flex-col items-center gap-6">
               <div className="p-8 bg-foreground/5 rounded-2xl ring-1 ring-border shadow-xl">
@@ -179,9 +174,9 @@ export function TransactionsList({
               <Button
                 variant="ghost"
                 className="text-primary-text hover:bg-primary/10 font-bold px-8 py-6 rounded-xl text-lg transition-all"
-                onClick={() => { setFilter('all'); setSearchTerm(''); }}
+                onClick={clearFilters}
               >
-                Reset all filters
+                Clear filters
               </Button>
             </div>
           </Card>
@@ -213,11 +208,16 @@ export function TransactionsList({
                         <p className="font-bold text-lg sm:text-xl text-foreground truncate tracking-tight">
                           {categoryLabel(transaction, categoryNames)}
                         </p>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
+                        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground font-medium">
                           <Badge variant="outline" className={`h-5 text-2xs uppercase tracking-widest px-2 font-bold whitespace-nowrap ${transaction.type === 'Spending' ? 'bg-destructive/10 text-destructive border-none' : 'bg-brand-success/10 text-brand-success border-none'
                             }`}>
                             {transaction.type}
                           </Badge>
+                          <span className="inline-flex min-w-0 items-center gap-1 truncate" data-testid="transaction-wallet">
+                            <Wallet className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            <span className="sr-only">Wallet: </span>
+                            <span className="truncate">{walletLabel(transaction)}</span>
+                          </span>
                           {transaction.note && (
                             <span className="truncate opacity-70 italic">
                               &quot;{transaction.note}&quot;
@@ -233,6 +233,11 @@ export function TransactionsList({
                           }`}>
                           {transaction.type === 'Spending' ? '-' : '+'}{formatCurrency(transaction.amount, transaction.currency as 'USD' | 'LBP')}
                         </p>
+                        {transaction.type === 'Saving' && transaction.exchange_rate != null && transaction.to_amount != null && (
+                          <p className="text-xs text-muted-foreground font-mono mt-0.5" data-testid="transfer-received">
+                            → {formatCurrency(transaction.to_amount, transaction.currency === 'USD' ? 'LBP' : 'USD')} received
+                          </p>
+                        )}
                         {transaction.currency === 'LBP' && (
                           <p className="text-2xs text-muted-foreground font-mono opacity-60 uppercase tracking-widest mt-0.5">
                             ≈ {formatCurrency(convertToUSD(transaction.amount, 'LBP', rate), 'USD')}

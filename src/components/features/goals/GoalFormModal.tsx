@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -9,6 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from 'sonner';
 import { Database } from '@/types/database';
 import { amountStringSchema, currencySchema, goalTitleSchema, isoDateSchema } from '@/lib/validation';
+import { formatCurrency } from '@/lib/utils/financial';
+import { transferTargets, type WalletWithBalance } from '@/lib/utils/wallets';
 import {
   Dialog,
   DialogContent,
@@ -25,7 +27,11 @@ const goalSchema = z.object({
   target_currency: currencySchema,
   current_amount: amountStringSchema({ allowZero: true, message: 'Progress must be zero or a positive number (max 1,000,000,000, 2 decimals)' }),
   deadline: isoDateSchema,
+  wallet_id: z.string(), // '' = manual progress
 });
+
+/** "Funded by" value for manual progress */
+const MANUAL = 'manual';
 
 type GoalFormValues = z.infer<typeof goalSchema>;
 
@@ -34,6 +40,8 @@ interface GoalFormModalProps {
   onClose: () => void;
   onSubmit: (data: Omit<Goal, 'id' | 'user_id' | 'created_at' | 'updated_at'>) => Promise<void>;
   editingGoal: Goal | null;
+  /** Wallets with balances: a goal can follow the balance of one in its currency */
+  wallets?: WalletWithBalance[];
 }
 
 export function GoalFormModal({
@@ -41,6 +49,7 @@ export function GoalFormModal({
   onClose,
   onSubmit,
   editingGoal,
+  wallets = [],
 }: GoalFormModalProps) {
   const {
     register,
@@ -57,6 +66,7 @@ export function GoalFormModal({
       target_currency: 'USD',
       current_amount: '0',
       deadline: new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toISOString().split('T')[0],
+      wallet_id: '',
     },
   });
 
@@ -70,6 +80,7 @@ export function GoalFormModal({
         target_currency: editingGoal.target_currency as 'USD' | 'LBP',
         current_amount: editingGoal.current_amount.toString(),
         deadline: editingGoal.deadline ? new Date(editingGoal.deadline).toISOString().split('T')[0] : '',
+        wallet_id: editingGoal.wallet_id ?? '',
       });
     } else {
       reset({
@@ -78,13 +89,15 @@ export function GoalFormModal({
         target_currency: 'USD',
         current_amount: '0',
         deadline: new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toISOString().split('T')[0],
+        wallet_id: '',
       });
     }
   }, [editingGoal, isOpen, reset]);
 
   const onFormSubmit = async (values: GoalFormValues) => {
     try {
-      const current = parseFloat(values.current_amount || '0');
+      // A linked goal's progress is the wallet balance (the database keeps it in step)
+      const current = linkedWallet ? Math.max(0, linkedWallet.balance) : parseFloat(values.current_amount || '0');
       const target = parseFloat(values.target_amount);
       
       const goalData = {
@@ -93,6 +106,7 @@ export function GoalFormModal({
         target_currency: values.target_currency,
         current_amount: current,
         deadline: values.deadline,
+        wallet_id: linkedWallet ? linkedWallet.id : null,
       };
 
       // The parent closes the modal on success; on failure it stays open with the user's input.
@@ -104,6 +118,24 @@ export function GoalFormModal({
   };
 
   const watchCurrency = watch('target_currency');
+  const watchWallet = watch('wallet_id');
+
+  // Wallets in the goal's currency, savings and investment first (the linked one stays even if archived)
+  const walletOptions = useMemo(
+    () => transferTargets(wallets, '', watchCurrency, editingGoal?.wallet_id).filter(w => w.currency === watchCurrency),
+    [wallets, watchCurrency, editingGoal]
+  );
+  const linkedWallet = walletOptions.find(w => w.id === watchWallet) ?? null;
+
+  // A wallet in another currency cannot fund the goal: back to manual
+  useEffect(() => {
+    if (watchWallet && !walletOptions.some(w => w.id === watchWallet)) setValue('wallet_id', '');
+  }, [watchWallet, walletOptions, setValue]);
+
+  // Show the wallet balance as the progress while linked
+  useEffect(() => {
+    if (linkedWallet) setValue('current_amount', String(Math.max(0, linkedWallet.balance)), { shouldValidate: true });
+  }, [linkedWallet, setValue]);
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -166,6 +198,30 @@ export function GoalFormModal({
               </div>
             </div>
 
+            <div className="space-y-2">
+              <Label htmlFor="wallet_trigger" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Funded By</Label>
+              <Select value={watchWallet || MANUAL} onValueChange={(value) => setValue('wallet_id', value === MANUAL ? '' : value)}>
+                <SelectTrigger id="wallet_trigger" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={MANUAL}>Manual: I update the progress</SelectItem>
+                  {walletOptions.map(w => (
+                    <SelectItem key={w.id} value={w.id}>
+                      {w.name} · {formatCurrency(w.balance, w.currency)}{w.archived_at ? ' (archived)' : ''}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground" data-testid="goal-funding-hint">
+                {linkedWallet
+                  ? `Linked to ${linkedWallet.name}: progress follows its balance.`
+                  : walletOptions.length > 0
+                    ? `Link a ${watchCurrency} wallet to track progress from its balance.`
+                    : `No ${watchCurrency} wallet to link yet.`}
+              </p>
+            </div>
+
             <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-4 sm:gap-6">
               <div className="space-y-2">
                 <Label htmlFor="current_amount" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Current Progress</Label>
@@ -177,14 +233,18 @@ export function GoalFormModal({
                     step="0.01"
                     placeholder="0.00"
                     aria-invalid={!!errors.current_amount}
+                    readOnly={!!linkedWallet}
+                    aria-readonly={!!linkedWallet}
                     {...register('current_amount')}
-                    className="font-mono text-lg pr-14"
+                    className={`font-mono text-lg pr-14 ${linkedWallet ? 'bg-muted/50 cursor-not-allowed' : ''}`}
                   />
                   <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground" aria-hidden="true">
                     {watchCurrency}
                   </span>
                 </div>
-                <p className="text-xs text-muted-foreground">How much you have saved so far.</p>
+                <p className="text-xs text-muted-foreground">
+                  {linkedWallet ? `The balance of ${linkedWallet.name}.` : 'How much you have saved so far.'}
+                </p>
                 {errors.current_amount && <p className="text-xs text-destructive">{errors.current_amount.message}</p>}
               </div>
 

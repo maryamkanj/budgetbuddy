@@ -41,7 +41,7 @@ export async function middleware(request: NextRequest) {
         }
     )
 
-    const protectedRoutes = ['/dashboard', '/transactions', '/goals', '/salaries', '/reports', '/settings', '/subscription']
+    const protectedRoutes = ['/dashboard', '/transactions', '/wallets', '/goals', '/salaries', '/reports', '/settings', '/subscription']
     const authRoutes = ['/login', '/register']
     const publicRoutes = ['/privacy-policy']
 

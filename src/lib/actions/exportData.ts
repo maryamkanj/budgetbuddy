@@ -33,7 +33,7 @@ export async function getExportDataAction(): Promise<ActionResult<ExportData>> {
     const user = await getCurrentUser()
     if (!user) return { success: false, error: 'Not authenticated' }
 
-    const [profileRes, transactions, goals, salaries] = await Promise.all([
+    const [profileRes, transactions, goals, salaries, wallets, categoriesRes] = await Promise.all([
       supabase.from('users').select('*').eq('id', user.id).single(),
       readAll((from, to) => supabase.from('transactions').select('*').eq('user_id', user.id)
         .order('date', { ascending: false }).order('id', { ascending: false }).range(from, to)),
@@ -41,12 +41,17 @@ export async function getExportDataAction(): Promise<ActionResult<ExportData>> {
         .order('deadline', { ascending: true }).order('id').range(from, to)),
       readAll((from, to) => supabase.from('salaries').select('*, salary_allocations(*)').eq('user_id', user.id)
         .order('created_at', { ascending: false }).order('id').range(from, to)),
+      readAll((from, to) => supabase.from('wallets').select('*').eq('user_id', user.id)
+        .order('created_at').order('id').range(from, to)),
+      // RLS returns the system defaults plus the user's own
+      supabase.from('categories').select('id, name'),
     ])
     if (profileRes.error) throw profileRes.error
+    if (categoriesRes.error) throw categoriesRes.error
 
     return {
       success: true,
-      data: { profile: profileRes.data, transactions, goals, salaries },
+      data: { profile: profileRes.data, transactions, goals, salaries, wallets, categories: categoriesRes.data },
     }
   } catch (err: unknown) {
     return { success: false, error: mapError(err, 'export', 'Could not export your data. Please try again.') }

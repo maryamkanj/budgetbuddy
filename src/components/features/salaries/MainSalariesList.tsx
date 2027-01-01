@@ -5,6 +5,7 @@ import { useSalariesPage } from './SalariesClient';
 import { SalaryList } from './SalaryList';
 import { SalaryOverview } from './SalaryOverview';
 import { SalarySummaryCards } from './SalarySummaryCards';
+import { latestPayment } from '@/lib/utils/salaryPay';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Wallet, Plus } from 'lucide-react';
@@ -16,6 +17,9 @@ export function MainSalariesList() {
     setSelectedSalaryId,
     selectedSalary,
     currentAllocations,
+    payments,
+    wallets,
+    handleRecordPayment,
     handleEditSalary,
     handleDeleteSalaryClick,
     handleAddAllocation,
@@ -69,6 +73,9 @@ export function MainSalariesList() {
             onAddAllocation={handleAddAllocation}
             onUpdateAllocation={handleUpdateAllocation}
             onDeleteAllocation={handleDeleteAllocationClick}
+            lastPayment={latestPayment(payments.filter((p) => p.salary_id === selectedSalary.id))}
+            wallet={wallets.find((w) => w.id === selectedSalary.wallet_id) ?? null}
+            onRecordPayment={handleRecordPayment}
           />
         )}
       </div>

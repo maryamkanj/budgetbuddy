@@ -1,24 +1,12 @@
 import type { Category, CategoryKind } from '@/lib/actions/categoryConstants'
 
-type Labelled = {
-  category?: string | null
-  user_category?: string | null
-  category_id?: string | null
+/** Display label for a transaction: its category's name, or "Other" when the category is unknown. */
+export function categoryLabel(t: { category_id?: string | null }, namesById: ReadonlyMap<string, string>): string {
+  return (t.category_id && namesById.get(t.category_id)) || 'Other'
 }
 
-/**
- * Display label for a transaction. Prefers the category row (by id) when a lookup
- * is available, then the legacy columns (kept in sync by a DB trigger).
- */
-export function categoryLabel(t: Labelled, namesById?: ReadonlyMap<string, string>): string {
-  const fromId = t.category_id ? namesById?.get(t.category_id) : undefined
-  if (fromId) return fromId
-  const custom = t.user_category?.trim()
-  if (t.category === 'Other' && custom) return custom
-  return t.category || 'Other'
-}
-
-export function kindForType(type: 'Spending' | 'Saving'): Extract<CategoryKind, 'expense' | 'saving'> {
+export function kindForType(type: 'Spending' | 'Saving' | 'Income'): Extract<CategoryKind, 'expense' | 'saving' | 'income'> {
+  if (type === 'Income') return 'income'
   return type === 'Spending' ? 'expense' : 'saving'
 }
 

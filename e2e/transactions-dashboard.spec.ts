@@ -21,7 +21,7 @@ test('transactions: add, edit, export, delete from dashboard', async ({ page }) 
   await login(page);
 
   await page.goto('/transactions');
-  const spending = statValue(page, 'Monthly Spending');
+  const spending = statValue(page, 'Total Spending');
   const activity = statValue(page, 'Total Activity');
   await expect(activity).toBeVisible();
   const spendingBefore = (await spending.textContent())!.trim();
@@ -84,6 +84,6 @@ test('transactions: add, edit, export, delete from dashboard', async ({ page }) 
   // --- totals are back where they started
   await page.goto('/transactions');
   await expect(statValue(page, 'Total Activity')).toHaveText(String(countBefore));
-  await expect(statValue(page, 'Monthly Spending')).toHaveText(spendingBefore);
+  await expect(statValue(page, 'Total Spending')).toHaveText(spendingBefore);
   await expect(page.locator('#main-content div.group', { hasText: NOTE })).toHaveCount(0);
 });

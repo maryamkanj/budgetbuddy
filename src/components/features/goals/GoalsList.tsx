@@ -12,10 +12,12 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { StatCard } from '@/components/common/StatCard';
-import { PiggyBank, TrendingUp, CheckCircle2, AlertCircle, Calendar, Edit, Trash2, Plus } from 'lucide-react';
+import { PiggyBank, TrendingUp, CheckCircle2, AlertCircle, Calendar, Edit, Trash2, Plus, Wallet } from 'lucide-react';
+import type { WalletWithBalance } from '@/lib/utils/wallets';
 import { useGoalsPage } from './GoalsClient';
 
-export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['public']['Tables']['goals']['Row'][] }) {
+export function GoalsList({ initialGoals = [], wallets = [] }: { initialGoals?: Database['public']['Tables']['goals']['Row'][]; wallets?: WalletWithBalance[] }) {
+  const walletNames = useMemo(() => new Map(wallets.map(w => [w.id, w.name])), [wallets]);
   const { goals: ctxGoals, initializeGoals } = useGoals();
   const { openEditModal, openDeleteModal, openAddModal } = useGoalsPage();
   const today = useToday();
@@ -154,6 +156,12 @@ export function GoalsList({ initialGoals = [] }: { initialGoals?: Database['publ
                           {deadlineStatus}
                         </span>
                       </div>
+                      {goal.wallet_id && (
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="goal-wallet">
+                          <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span className="truncate">Linked to {walletNames.get(goal.wallet_id) ?? 'a wallet'}</span>
+                        </div>
+                      )}
                     </div>
                   </CardHeader>
 

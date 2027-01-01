@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AggregateRow, bucketSeries, rowsInBucket, spendingByCategory, summarizeTotals } from './aggregates';
+import { AggregateRow, avgDailySpending, bucketSeries, elapsedDays, rowsInBucket, savingsRate, spendingByCategory, summarizeTotals } from './aggregates';
 
 const row = (over: Partial<AggregateRow>): AggregateRow => ({
   bucket_start: '2026-11-01', type: 'Spending', category_label: 'Food', currency: 'USD', total: 0, tx_count: 1,
@@ -10,7 +10,7 @@ const RATE = 90000; // LBP per USD
 
 describe('summarizeTotals', () => {
   it('returns zeros for no rows', () => {
-    expect(summarizeTotals([], 'USD', RATE)).toEqual({ totalSpending: 0, totalSaving: 0, netAmount: 0, count: 0 });
+    expect(summarizeTotals([], 'USD', RATE)).toEqual({ totalIncome: 0, totalSpending: 0, totalSaving: 0, netAmount: 0, savingsRate: null, count: 0 });
   });
 
   it('sums spending and saving across categories and counts rows', () => {
@@ -19,7 +19,31 @@ describe('summarizeTotals', () => {
       row({ category_label: 'Bills', total: 20.2, tx_count: 1 }),
       row({ type: 'Saving', category_label: 'Other', total: 50, tx_count: 3 }),
     ];
-    expect(summarizeTotals(rows, 'USD', RATE)).toEqual({ totalSpending: 30.3, totalSaving: 50, netAmount: 19.7, count: 6 });
+    // no income: net is what was overspent, and there is no savings rate
+    expect(summarizeTotals(rows, 'USD', RATE)).toEqual({ totalIncome: 0, totalSpending: 30.3, totalSaving: 50, netAmount: -30.3, savingsRate: null, count: 6 });
+  });
+
+  it('net = income - spending; savings rate = saved / income; income rows are not counted', () => {
+    const rows = [
+      row({ type: 'Income', category_label: 'Salary', total: 2000, tx_count: 1 }),
+      row({ type: 'Income', category_label: 'Salary', currency: 'LBP', total: 9_000_000, tx_count: 1 }), // 100 USD
+      row({ total: 840.5, tx_count: 4 }),
+      row({ type: 'Saving', category_label: 'Other', total: 420, tx_count: 1 }),
+    ];
+    expect(summarizeTotals(rows, 'USD', RATE)).toEqual({
+      totalIncome: 2100, totalSpending: 840.5, totalSaving: 420, netAmount: 1259.5, savingsRate: 20, count: 5,
+    });
+    // the same in LBP: each currency group converted once
+    expect(summarizeTotals(rows, 'LBP', RATE)).toMatchObject({ totalIncome: 189_000_000, totalSpending: 75_645_000, netAmount: 113_355_000 });
+  });
+
+  it('never counts a transfer between wallets (Saving) as spending, in totals or the category chart', () => {
+    const rows = [
+      row({ total: 40 }),
+      row({ type: 'Saving', category_label: 'Food', total: 300 }), // a transfer filed under a name that is also a spending category
+    ];
+    expect(summarizeTotals(rows, 'USD', RATE)).toMatchObject({ totalSpending: 40, totalSaving: 300 });
+    expect(spendingByCategory(rows, 'USD', RATE)).toEqual([{ category: 'Food', amount: 40, percentage: 100 }]);
   });
 
   it('converts mixed USD/LBP into the display currency, once per currency group', () => {
@@ -71,11 +95,44 @@ describe('bucketSeries', () => {
       row({ bucket_start: '2026-10-01', total: 100 }), // not requested
     ];
     expect(bucketSeries(rows, ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23'], 'USD', RATE)).toEqual([
-      { bucket: '2026-11-02', spending: 0, saving: 0 },
-      { bucket: '2026-11-09', spending: 5, saving: 0 },
-      { bucket: '2026-11-16', spending: 0, saving: 0 },
-      { bucket: '2026-11-23', spending: 3, saving: 7 },
+      { bucket: '2026-11-02', income: 0, spending: 0, saving: 0 },
+      { bucket: '2026-11-09', income: 0, spending: 5, saving: 0 },
+      { bucket: '2026-11-16', income: 0, spending: 0, saving: 0 },
+      { bucket: '2026-11-23', income: 0, spending: 3, saving: 7 },
     ]);
+  });
+
+  it('carries income per bucket', () => {
+    const rows = [row({ bucket_start: '2026-11-01', type: 'Income', total: 1500 })];
+    expect(bucketSeries(rows, ['2026-11-01'], 'USD', RATE)).toEqual([{ bucket: '2026-11-01', income: 1500, spending: 0, saving: 0 }]);
+  });
+});
+
+describe('savingsRate', () => {
+  it('is saved / income, one decimal', () => {
+    expect(savingsRate(500, 2000)).toBe(25);
+    expect(savingsRate(1, 3)).toBe(33.3);
+    expect(savingsRate(2500, 2000)).toBe(125); // saved from earlier money too
+  });
+  it('is null without income (no division by zero)', () => {
+    expect(savingsRate(100, 0)).toBeNull();
+    expect(savingsRate(0, 0)).toBeNull();
+    expect(savingsRate(100, -5)).toBeNull();
+  });
+});
+
+describe('elapsedDays / avgDailySpending', () => {
+  it('counts the days of the period that have passed, both ends included', () => {
+    expect(elapsedDays('2027-01-01', '2027-01-31', '2027-01-01')).toBe(1);
+    expect(elapsedDays('2027-01-01', '2027-01-31', '2027-01-10')).toBe(10);
+    expect(elapsedDays('2026-12-01', '2026-12-31', '2027-01-10')).toBe(31); // last month: all of it
+    expect(elapsedDays('2027-01-01', '2027-12-31', '2027-03-01')).toBe(60);
+    expect(elapsedDays('2027-02-01', '2027-02-28', '2027-01-10')).toBe(1); // never below 1
+  });
+  it('divides spending by those days, rounded to the currency', () => {
+    expect(avgDailySpending(100, 3, 'USD')).toBe(33.33);
+    expect(avgDailySpending(1_000_000, 3, 'LBP')).toBe(333_333);
+    expect(avgDailySpending(0, 10, 'USD')).toBe(0);
   });
 });
 

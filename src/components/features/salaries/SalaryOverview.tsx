@@ -3,11 +3,15 @@
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { DollarSign, Trash2, Edit, PieChart } from 'lucide-react';
+import { DollarSign, Trash2, Edit, PieChart, HandCoins, History } from 'lucide-react';
+import Link from 'next/link';
 import { AllocationForm } from './AllocationForm';
-import { AllocationDistribution } from './AllocationDistribution';
+import { AllocationDistribution, type AllocationEditForm } from './AllocationDistribution';
 import { Database } from '@/types/database';
 import { formatCurrency } from '@/lib/utils/financial';
+import { formatDateOnly } from '@/lib/utils/date';
+import type { SalaryPayment } from '@/lib/utils/salaryPay';
+import type { WalletWithBalance } from '@/lib/utils/wallets';
 
 type Salary = Database['public']['Tables']['salaries']['Row'];
 type SalaryAllocation = Database['public']['Tables']['salary_allocations']['Row'];
@@ -17,9 +21,14 @@ interface SalaryOverviewProps {
   allocations: SalaryAllocation[];
   onEditSalary: (salary: Salary) => void;
   onDeleteSalary: () => void;
-  onAddAllocation: (allocation: { category: string; percentage: number }) => void;
-  onUpdateAllocation: (id: string, data: { category: string; percentage: number }) => Promise<boolean>;
+  onAddAllocation: (allocation: { category: string; category_id: string | null; percentage: number }) => void;
+  onUpdateAllocation: (id: string, data: { category: string; category_id: string | null; percentage: number }) => Promise<boolean>;
   onDeleteAllocation: (id: string) => void;
+  /** The most recent payment of this salary */
+  lastPayment?: SalaryPayment | null;
+  /** The wallet the salary is paid into */
+  wallet?: WalletWithBalance | null;
+  onRecordPayment?: (salary: Salary) => void;
 }
 
 export function SalaryOverview({
@@ -29,10 +38,13 @@ export function SalaryOverview({
   onDeleteSalary,
   onAddAllocation,
   onUpdateAllocation,
-  onDeleteAllocation
+  onDeleteAllocation,
+  lastPayment = null,
+  wallet = null,
+  onRecordPayment
 }: SalaryOverviewProps) {
   const [editingAllocationId, setEditingAllocationId] = useState<string | null>(null);
-  const [editAllocationForm, setEditAllocationForm] = useState({ category: '', percentage: 0 });
+  const [editAllocationForm, setEditAllocationForm] = useState<AllocationEditForm>({ category: '', category_id: null, percentage: 0 });
 
   if (!selectedSalary) return null;
 
@@ -40,6 +52,7 @@ export function SalaryOverview({
     setEditingAllocationId(allocation.id);
     setEditAllocationForm({
       category: allocation.category,
+      category_id: allocation.category_id,
       percentage: allocation.percentage || 0
     });
   };
@@ -49,6 +62,7 @@ export function SalaryOverview({
     if (!editingAllocationId) return;
     const ok = await onUpdateAllocation(editingAllocationId, {
       category: editAllocationForm.category.trim(),
+      category_id: editAllocationForm.category_id,
       percentage: editAllocationForm.percentage
     });
     if (ok) setEditingAllocationId(null);
@@ -104,7 +118,7 @@ export function SalaryOverview({
                 {formatCurrency(selectedSalary.base_salary || 0, selectedSalary.currency as 'USD' | 'LBP')}
               </p>
               <p className="text-sm text-muted-foreground mt-1">
-                Monthly salary • {selectedSalary.currency}
+                Usual monthly amount • {selectedSalary.currency}
               </p>
               <div className="mt-3 flex items-center gap-4 text-sm">
                 <div className="flex items-center gap-1">
@@ -115,6 +129,35 @@ export function SalaryOverview({
                   {allocations.length} allocation{allocations.length !== 1 ? 's' : ''}
                 </div>
               </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/60 p-3" data-testid="salary-pay-status">
+            <div className="space-y-0.5 text-sm min-w-0">
+              <p>
+                {lastPayment
+                  ? <>Last paid <span className="font-semibold" data-testid="salary-last-paid">{formatDateOnly(lastPayment.date)}</span></>
+                  : <span className="text-muted-foreground">No payment recorded yet</span>}
+              </p>
+              <p className="text-muted-foreground [overflow-wrap:anywhere]">
+                {wallet
+                  ? <>Paid into {wallet.name}: <span className="font-semibold text-foreground" data-testid="salary-wallet-balance">{formatCurrency(wallet.balance, wallet.currency)}</span></>
+                  : 'No wallet linked yet'}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" asChild>
+                <Link href={`/salaries/${selectedSalary.id}`}>
+                  <History className="h-4 w-4" />
+                  Payment history
+                </Link>
+              </Button>
+              {onRecordPayment && (
+                <Button size="sm" onClick={() => onRecordPayment(selectedSalary)}>
+                  <HandCoins className="h-4 w-4" />
+                  Record payment
+                </Button>
+              )}
             </div>
           </div>
 

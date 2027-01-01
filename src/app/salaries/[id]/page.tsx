@@ -16,6 +16,5 @@ export default async function SalaryDetailsPage({ params }: PageProps) {
     throw new Error(result.error);
   }
 
-  const { salary, allocations } = result.data;
-  return <SalaryDetailsClient initialSalary={salary} initialAllocations={allocations} />;
+  return <SalaryDetailsClient {...result.data} />;
 }

@@ -14,6 +14,9 @@ const PG_ERROR_MESSAGES: Record<string, string> = {
   '42501': 'You do not have permission to perform this action',
 }
 
+/** Business-rule errors raised by our own triggers (006_wallets.sql): fixed texts, safe to show. */
+const APP_RULE_CODE = 'BB400'
+
 /**
  * Logs the real error server-side and returns a generic, safe message for the client.
  * Never return raw error.message to the client: it can leak schema/constraint/policy names.
@@ -21,6 +24,10 @@ const PG_ERROR_MESSAGES: Record<string, string> = {
 export function mapError(err: unknown, context: string, fallback = 'Something went wrong. Please try again.'): string {
   console.error(`[${context}]`, err)
   const code = typeof err === 'object' && err !== null && 'code' in err ? String((err as { code: unknown }).code) : ''
+  if (code === APP_RULE_CODE) {
+    const message = (err as { message?: unknown }).message
+    if (typeof message === 'string' && message.length > 0 && message.length <= 200) return message
+  }
   return PG_ERROR_MESSAGES[code] ?? fallback
 }
 
@@ -33,12 +40,13 @@ export async function getAuthenticatedUser() {
   return { user, tier }
 }
 
-type LimitedResource = 'transactions' | 'goals' | 'salaries'
+type LimitedResource = 'transactions' | 'goals' | 'salaries' | 'wallets'
 
 const RESOURCE_LABEL: Record<LimitedResource, string> = {
   transactions: 'transactions per month',
   goals: 'goals',
   salaries: 'salaries',
+  wallets: 'wallets',
 }
 
 /**
@@ -61,6 +69,8 @@ export async function enforcePlanLimit(
     .eq('user_id', userId)
   // By creation time, not the transaction's date: a backdated entry still counts.
   if (resource === 'transactions') query = query.gte('created_at', monthStartUTC())
+  // Same rule as the DB trigger: wallets in use that the user made themselves
+  if (resource === 'wallets') query = query.is('archived_at', null).eq('system_created', false)
 
   const { count, error } = await query
   if (error) return { success: false, error: mapError(error, `limit:${resource}`) }

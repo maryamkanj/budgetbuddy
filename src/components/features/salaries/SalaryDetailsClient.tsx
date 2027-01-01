@@ -9,29 +9,70 @@ import { Database } from '@/types/database';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { ArrowLeft, Edit, Trash2, Plus, PieChart } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Plus, PieChart, HandCoins, History, CalendarClock } from 'lucide-react';
 import Link from 'next/link';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { toast } from 'sonner';
 import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
 import { safeRatioPct, sumMoney } from '@/lib/utils/money';
 import { allocationAmount } from '@/lib/utils/allocations';
+import { latestPayment, nextPayDate, thisPaySummary, type SalaryPayment } from '@/lib/utils/salaryPay';
+import { deleteSalaryPaymentAction, type SalaryDetailsData } from '@/lib/actions/salaries';
+import { RecordPaymentModal } from './RecordPaymentModal';
+import { BudgetRow } from './BudgetRow';
+import { setSalaryAutoPayAction } from '@/lib/actions/recurring';
 
-type Salary = Database['public']['Tables']['salaries']['Row'];
 type SalaryAllocation = Database['public']['Tables']['salary_allocations']['Row'];
 
-interface SalaryDetailsClientProps {
-  initialSalary: Salary;
-  initialAllocations: SalaryAllocation[];
-}
+type SalaryDetailsClientProps = SalaryDetailsData;
 
-export function SalaryDetailsClient({ initialSalary, initialAllocations }: SalaryDetailsClientProps) {
+// Reads its data from props (not a useState copy) so router.refresh() shows new payments.
+export function SalaryDetailsClient({ salary, allocations, payments, wallet, flowSinceLastPay, today, budgets, autoPay }: SalaryDetailsClientProps) {
   const { deleteSalary } = useSalaries();
   const router = useRouter();
 
-  const [salary] = useState<Salary>(initialSalary);
-  const [allocations] = useState<SalaryAllocation[]>(initialAllocations);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [paymentModal, setPaymentModal] = useState<{ payment: SalaryPayment | null } | null>(null);
+  const [paymentToDelete, setPaymentToDelete] = useState<SalaryPayment | null>(null);
+
+  const currency = salary.currency as 'USD' | 'LBP';
+  const lastPayment = latestPayment(payments);
+  const thisPay = thisPaySummary(lastPayment, flowSinceLastPay, wallet?.balance ?? null);
+  const expectedNext = salary.pay_day ? nextPayDate(salary.pay_day, today, lastPayment?.date ?? null) : null;
+
+  const [savingAutoPay, setSavingAutoPay] = useState(false);
+  // Shown checked right away; follows the server value after each refresh
+  const [autoPayOn, setAutoPayOn] = useState(autoPay !== 'off');
+  const [serverAutoPay, setServerAutoPay] = useState(autoPay);
+  if (autoPay !== serverAutoPay) {
+    setServerAutoPay(autoPay);
+    setAutoPayOn(autoPay !== 'off');
+  }
+  const toggleAutoPay = async (enabled: boolean) => {
+    setAutoPayOn(enabled);
+    setSavingAutoPay(true);
+    const result = await setSalaryAutoPayAction(salary.id, enabled);
+    setSavingAutoPay(false);
+    if (!result.success) {
+      setAutoPayOn(!enabled);
+      toast.error(result.error);
+      return;
+    }
+    toast.success(enabled ? 'It will be recorded on its pay day' : 'Automatic recording turned off');
+    router.refresh();
+  };
+
+  const confirmDeletePayment = async () => {
+    if (!paymentToDelete) return;
+    const result = await deleteSalaryPaymentAction(paymentToDelete.id);
+    if (!result.success) {
+      toast.error(result.error);
+      return;
+    }
+    toast.success('Payment deleted');
+    setPaymentToDelete(null);
+    router.refresh();
+  };
 
   const handleDeleteClick = () => {
     setShowDeleteModal(true);
@@ -54,6 +95,8 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
   const allocatedPercentage = safeRatioPct(totalAllocated, salary.base_salary);
   const remainingAmount = sumMoney([salary.base_salary, -totalAllocated]);
   const remainingPercentage = 100 - allocatedPercentage;
+  const budgetOf = new Map(budgets.map(b => [b.allocationId, b]));
+  const budgetsFrom = budgets[0]?.from ?? null;
 
   return (
     <>
@@ -76,7 +119,14 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
               </p>
             </div>
           </div>
-          <div className="flex gap-2 w-full sm:w-auto">
+          <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+            <Button
+              onClick={() => setPaymentModal({ payment: null })}
+              className="flex-1 sm:flex-none"
+            >
+              <HandCoins className="h-4 w-4 mr-2" />
+              Record payment
+            </Button>
             <Button
               variant="outline"
               onClick={() => router.push(`/salaries?salary=${salary.id}`)}
@@ -108,9 +158,9 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <p className="text-sm text-muted-foreground mb-1">Base Salary</p>
+                <p className="text-sm text-muted-foreground mb-1">Usual Amount</p>
                 <p className="text-2xl font-mono font-bold text-foreground [overflow-wrap:anywhere]">
-                  {formatCurrency(salary.base_salary, salary.currency as 'USD' | 'LBP')}
+                  {formatCurrency(salary.base_salary, currency)}
                 </p>
               </div>
               <div className="flex flex-wrap gap-x-8 gap-y-3">
@@ -118,6 +168,16 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
                   <p className="text-sm text-muted-foreground mb-1">Currency</p>
                   <p className="text-lg font-medium text-foreground">{salary.currency}</p>
                 </div>
+                <div>
+                  <p className="text-sm text-muted-foreground mb-1">Paid Into</p>
+                  <p className="text-lg font-medium text-foreground [overflow-wrap:anywhere]">{wallet?.name ?? 'No wallet yet'}</p>
+                </div>
+                {salary.pay_day && (
+                  <div>
+                    <p className="text-sm text-muted-foreground mb-1">Usual Pay Day</p>
+                    <p className="text-lg font-medium text-foreground">Day {salary.pay_day}</p>
+                  </div>
+                )}
                 <div>
                   <p className="text-sm text-muted-foreground mb-1">Created On</p>
                   <p className="text-lg font-medium text-foreground">
@@ -167,6 +227,110 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
           </Card>
         </div>
 
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-4 md:gap-6">
+          <Card className="border border-foreground/10 shadow-sm bg-card/70 backdrop-blur-md" data-testid="this-pay">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <div className="bg-secondary-foreground/10 p-2 rounded-lg backdrop-blur-md">
+                  <HandCoins className="h-4 w-4 text-income" />
+                </div>
+                This Pay
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {thisPay ? (
+                <dl className="space-y-3">
+                  <div className="flex flex-wrap justify-between gap-x-3">
+                    <dt className="text-muted-foreground">Received on {formatDateOnly(thisPay.receivedOn)}</dt>
+                    <dd className="font-mono font-semibold text-foreground" data-testid="this-pay-received">{formatCurrency(thisPay.received, currency)}</dd>
+                  </div>
+                  <div className="flex flex-wrap justify-between gap-x-3">
+                    <dt className="text-muted-foreground">Spent since then from {wallet?.name ?? 'this wallet'}</dt>
+                    <dd className="font-mono font-semibold text-foreground" data-testid="this-pay-spent">{formatCurrency(thisPay.spentSince, currency)}</dd>
+                  </div>
+                  <div className="flex flex-wrap justify-between gap-x-3 border-t border-border/60 pt-3">
+                    <dt className="font-medium text-foreground">Left now</dt>
+                    <dd className="font-mono font-bold text-foreground" data-testid="this-pay-left">{formatCurrency(thisPay.leftNow, currency)}</dd>
+                  </div>
+                </dl>
+              ) : (
+                <p className="text-muted-foreground">No payment recorded yet. Use Record payment when it arrives.</p>
+              )}
+              <label htmlFor="auto_pay" className="flex items-start gap-2 text-sm cursor-pointer">
+                <input
+                  id="auto_pay"
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4 accent-primary"
+                  checked={autoPayOn}
+                  disabled={savingAutoPay || (!salary.pay_day && !autoPayOn)}
+                  onChange={(e) => toggleAutoPay(e.target.checked)}
+                />
+                <span>
+                  <span className="font-medium text-foreground">Record automatically on pay day</span>
+                  <span className="block text-xs text-muted-foreground" data-testid="auto-pay-hint">
+                    {!salary.pay_day
+                      ? 'Set the usual pay day (Edit) to turn this on.'
+                      : autoPay === 'paused'
+                        ? 'Paused: resume it under Repeating on the transactions page.'
+                        : `The usual amount is added to ${wallet?.name ?? 'its wallet'} on day ${salary.pay_day}, unless you already recorded a payment that month.`}
+                  </span>
+                </span>
+              </label>
+              {expectedNext && (
+                <p className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="next-pay">
+                  <CalendarClock className="h-4 w-4 shrink-0" />
+                  Next pay expected around {formatDateOnly(expectedNext)}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="border border-foreground/10 shadow-sm bg-card/70 backdrop-blur-md">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <div className="bg-secondary-foreground/10 p-2 rounded-lg backdrop-blur-md">
+                  <History className="h-4 w-4 text-brand-blue" />
+                </div>
+                Payment History
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {payments.length === 0 ? (
+                <p className="text-muted-foreground">Payments you record show up here with the date they arrived.</p>
+              ) : (
+                <ul className="divide-y divide-border/60" aria-label="Payment history">
+                  {payments.map((p) => (
+                    <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2" data-testid="salary-payment">
+                      <span className="text-foreground" data-testid="salary-payment-date">{formatDateOnly(p.date)}</span>
+                      <span className="flex items-center gap-1">
+                        <span className="font-mono font-semibold text-income mr-2" data-testid="salary-payment-amount">+{formatCurrency(p.amount, currency)}</span>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => setPaymentModal({ payment: p })}
+                          aria-label={`Edit payment of ${formatDateOnly(p.date)}`}
+                          title="Edit payment"
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => setPaymentToDelete(p)}
+                          aria-label={`Delete payment of ${formatDateOnly(p.date)}`}
+                          title="Delete payment"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
         <Card className="border border-foreground/10 shadow-sm bg-card/70 backdrop-blur-md">
           <CardHeader>
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -197,27 +361,43 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
               </div>
             ) : (
               <div className="space-y-3">
-                {allocations.map((allocation) => (
-                  <div
-                    key={allocation.id}
-                    className="flex items-center justify-between p-4 border border-foreground/10 rounded-lg bg-foreground/5 hover:bg-foreground/10 transition-colors duration-300"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <h2 className="font-semibold text-foreground break-words">{allocation.category}</h2>
-                      <p className="text-sm text-muted-foreground mt-1">
-                        {allocation.percentage}% of salary
-                      </p>
+                {budgetsFrom && (
+                  <p className="text-sm text-muted-foreground" data-testid="budgets-period">
+                    Budgets count spending from {wallet?.name ?? 'the salary wallet'} since {formatDateOnly(budgetsFrom)}.
+                  </p>
+                )}
+                {allocations.map((allocation) => {
+                  const budget = budgetOf.get(allocation.id);
+                  return (
+                    <div
+                      key={allocation.id}
+                      className="p-4 border border-foreground/10 rounded-lg bg-foreground/5 hover:bg-foreground/10 transition-colors duration-300 space-y-3"
+                      data-testid="allocation-row"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1 min-w-0">
+                          <h2 className="font-semibold text-foreground break-words">{allocation.category}</h2>
+                          <p className="text-sm text-muted-foreground mt-1">
+                            {allocation.percentage}% of salary
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-mono font-bold text-brand-blue">
+                            {formatCurrency(amountOf(allocation), salary.currency as 'USD' | 'LBP')}
+                          </p>
+                          <p className="text-sm text-muted-foreground mt-0.5">
+                            {safeRatioPct(amountOf(allocation), salary.base_salary).toFixed(1)}% of total
+                          </p>
+                        </div>
+                      </div>
+                      {budget ? (
+                        <BudgetRow budget={budget} />
+                      ) : !allocation.category_id ? (
+                        <p className="text-xs text-muted-foreground">Plan only: not matched to spending.</p>
+                      ) : null}
                     </div>
-                    <div className="text-right">
-                      <p className="font-mono font-bold text-brand-blue">
-                        {formatCurrency(amountOf(allocation), salary.currency as 'USD' | 'LBP')}
-                      </p>
-                      <p className="text-sm text-muted-foreground mt-0.5">
-                        {safeRatioPct(amountOf(allocation), salary.base_salary).toFixed(1)}% of total
-                      </p>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </CardContent>
@@ -231,6 +411,22 @@ export function SalaryDetailsClient({ initialSalary, initialAllocations }: Salar
         title="Delete Salary"
         description="Are you sure you want to delete this salary and all its allocations? This action cannot be undone."
         itemName={salary.salary_name || undefined}
+      />
+
+      <RecordPaymentModal
+        isOpen={paymentModal !== null}
+        onClose={() => setPaymentModal(null)}
+        salary={salary}
+        payment={paymentModal?.payment ?? null}
+      />
+
+      <DeleteConfirmModal
+        isOpen={paymentToDelete !== null}
+        onClose={() => setPaymentToDelete(null)}
+        onConfirm={confirmDeletePayment}
+        title="Delete Payment"
+        description="Remove this payment? The wallet balance goes down by its amount."
+        itemName={paymentToDelete ? formatDateOnly(paymentToDelete.date) : undefined}
       />
     </>
   );

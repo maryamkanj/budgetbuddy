@@ -20,7 +20,8 @@ import {
   ChevronRight,
   User,
   Shield,
-  Download
+  Download,
+  Wallet
 } from 'lucide-react';
 import { useSupabaseAuth } from '@/providers/SupabaseAuthProvider';
 import { useSubscription } from '@/providers/SubscriptionProvider';
@@ -28,6 +29,7 @@ import { useSubscription } from '@/providers/SubscriptionProvider';
 const navigation = [
   { name: 'Dashboard', href: '/dashboard', icon: Home },
   { name: 'Transactions', href: '/transactions', icon: CreditCard },
+  { name: 'Wallets', href: '/wallets', icon: Wallet },
   { name: 'Goals', href: '/goals', icon: PiggyBank },
   { name: 'Salaries', href: '/salaries', icon: DollarSign },
   { name: 'Reports', href: '/reports', icon: FileText },

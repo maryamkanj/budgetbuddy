@@ -23,6 +23,7 @@ export default async function ReportsPage({ searchParams }: PageProps) {
         yearRows={data.yearRows}
         trendRows={data.trendRows}
         trendMonths={data.trendMonths}
+        walletRows={data.walletSpending}
         initialGoals={data.goals}
         year={year}
       />

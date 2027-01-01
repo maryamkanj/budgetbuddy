@@ -3,15 +3,15 @@
 import { useState, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { TrendingUp, TrendingDown, DollarSign, Download, Target, FileText, Calendar } from 'lucide-react';
+import { TrendingUp, TrendingDown, DollarSign, Download, Target, FileText, Calendar, HandCoins, PiggyBank } from 'lucide-react';
 import { useSupabaseAuth } from '@/providers/SupabaseAuthProvider';
 import { Database } from '@/types/database';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatCurrency } from '@/lib/utils/financial';
-import { safeRatioPct, sumMoney } from '@/lib/utils/money';
 import { AggregateRow, summarizeTotals } from '@/lib/utils/aggregates';
-import { categoryTrends, categoryTrendsCsv, monthlyReportCsv, monthlyReports } from '@/lib/utils/reportData';
+import { categoryTrends, categoryTrendsCsv, monthlyReportCsv, monthlyReports, walletSpending } from '@/lib/utils/reportData';
+import type { WalletSpendingRow } from '@/lib/actions/reports';
 import { downloadFile } from '@/lib/utils/download';
 import { useExchangeRate } from '@/hooks/useExchangeRate';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -19,6 +19,7 @@ import { PageContainer } from '@/components/layout/PageContainer';
 import { StatCard } from '@/components/common/StatCard';
 import { MonthlyBreakdown } from './MonthlyBreakdown';
 import { CategoryTrends } from './CategoryTrends';
+import { WalletSpendingCard } from './WalletSpendingCard';
 import { GoalAchievement } from './GoalAchievement';
 import { ExportOptions } from './ExportOptions';
 import { exportAnnualPdf } from './annualPdf';
@@ -32,11 +33,13 @@ interface ReportsClientProps {
   trendRows: AggregateRow[];
   /** First day of the compared months (YYYY-MM-01). */
   trendMonths: { current: string; previous: string };
+  /** Spending per wallet over the year (native sums) */
+  walletRows: WalletSpendingRow[];
   initialGoals: Goal[];
   year: string;
 }
 
-export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, year }: ReportsClientProps) {
+export function ReportsClient({ yearRows, trendRows, trendMonths, walletRows, initialGoals, year }: ReportsClientProps) {
   const { userProfile } = useSupabaseAuth();
   const router = useRouter();
   const rate = useExchangeRate();
@@ -58,20 +61,21 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, 
   // Reports are shown in USD: each currency group is converted once at the current rate.
   const reports = useMemo(() => monthlyReports(yearRows, year, rate), [yearRows, year, rate]);
   const trends = useMemo(() => categoryTrends(trendRows, trendMonths, rate), [trendRows, trendMonths, rate]);
+  const wallets = useMemo(() => walletSpending(walletRows, rate), [walletRows, rate]);
   const yearGoals = initialGoals.filter(g => g.deadline?.startsWith(`${year}-`));
 
   const totals = summarizeTotals(yearRows, 'USD', rate);
-  const net = sumMoney([totals.totalSaving, -totals.totalSpending]);
   const summary = {
-    saved: totals.totalSaving,
+    income: totals.totalIncome,
     spent: totals.totalSpending,
-    net,
-    netRatio: safeRatioPct(net, totals.totalSaving),
+    saved: totals.totalSaving,
+    net: totals.netAmount,
+    savingsRate: totals.savingsRate,
   };
   const completedGoals = yearGoals.filter(g => g.status === 'Completed').length;
 
   const exportMonthlyCSV = () => {
-    downloadFile(monthlyReportCsv(reports), `monthly-report-${year}.csv`, 'text/csv');
+    downloadFile(monthlyReportCsv(reports, wallets), `monthly-report-${year}.csv`, 'text/csv');
     toast.success('Monthly report exported as CSV');
   };
 
@@ -82,7 +86,7 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, 
 
   const exportAnnualPDF = async () => {
     try {
-      await exportAnnualPdf({ year, userName: userProfile?.name, summary, completedGoals, reports });
+      await exportAnnualPdf({ year, userName: userProfile?.name, summary, completedGoals, reports, wallets, trends });
       toast.success('Annual summary exported as PDF');
     } catch (err) {
       console.error('PDF export failed:', err);
@@ -123,9 +127,9 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, 
 
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-4 sm:gap-6">
           <StatCard
-            title="Total Saved"
-            value={formatCurrency(summary.saved, 'USD')}
-            icon={TrendingUp}
+            title="Total Income"
+            value={formatCurrency(summary.income, 'USD')}
+            icon={HandCoins}
             iconColor="text-income"
             iconBgColor="bg-income/10"
           />
@@ -139,23 +143,33 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, 
           />
 
           <StatCard
+            title="Total Saved"
+            value={formatCurrency(summary.saved, 'USD')}
+            icon={PiggyBank}
+            iconColor="text-income"
+            iconBgColor="bg-income/10"
+          />
+
+          <StatCard
             title="Net Difference"
             value={formatCurrency(summary.net, 'USD')}
             icon={DollarSign}
             iconColor="text-primary-text"
             iconBgColor="bg-primary/10"
             trend={{
-              value: summary.net >= 0 ? 'SAVED MORE' : 'SPENT MORE',
-              isPositive: summary.net >= 0
+              value: summary.net >= 0 ? 'LEFT' : 'OVERSPENT',
+              isPositive: summary.net >= 0,
+              label: 'Income − spending'
             }}
           />
 
           <StatCard
-            title="Savings Kept"
-            value={`${summary.netRatio.toFixed(1)}%`}
-            icon={Target}
+            title="Savings Rate"
+            value={summary.savingsRate === null ? '—' : `${summary.savingsRate.toFixed(1)}%`}
+            icon={TrendingUp}
             iconColor="text-primary-text"
             iconBgColor="bg-primary/10"
+            description={summary.savingsRate === null ? 'NO INCOME RECORDED' : 'SAVED / INCOME'}
           />
 
           <StatCard
@@ -171,8 +185,10 @@ export function ReportsClient({ yearRows, trendRows, trendMonths, initialGoals, 
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <CategoryTrends trends={trends} />
-          <GoalAchievement yearGoals={yearGoals} year={year} rate={rate} />
+          <WalletSpendingCard wallets={wallets} year={year} />
         </div>
+
+        <GoalAchievement yearGoals={yearGoals} year={year} rate={rate} />
 
         <ExportOptions onMonthlyCsv={exportMonthlyCSV} onAnnualPdf={exportAnnualPDF} onCategoryCsv={exportCategoryCSV} />
       </PageContainer>

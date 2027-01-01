@@ -11,6 +11,8 @@ export interface SubscriptionLimits {
   transactions: number;
   goals: number;
   salaries: number;
+  /** Wallets in use that the user created (archived and system-made ones do not count) */
+  wallets: number;
 }
 
 export interface SubscriptionPlan {
@@ -30,12 +32,14 @@ export const SUBSCRIPTION_PLANS: Record<SubscriptionTier, SubscriptionPlan> = {
     limits: {
       transactions: 200,
       goals: 10,
-      salaries: 2
+      salaries: 2,
+      wallets: 3
     },
     features: [
       '200 transactions per month',
       '10 active goals',
       '2 salary profiles',
+      '3 wallets',
       'Dashboard and reports',
       'CSV and PDF export'
     ],
@@ -48,12 +52,14 @@ export const SUBSCRIPTION_PLANS: Record<SubscriptionTier, SubscriptionPlan> = {
     limits: {
       transactions: UNLIMITED,
       goals: UNLIMITED,
-      salaries: 5
+      salaries: 5,
+      wallets: UNLIMITED
     },
     features: [
       'Unlimited transactions',
       'Unlimited goals',
       '5 salary profiles',
+      'Unlimited wallets',
       'Custom categories',
       'Dashboard and reports',
       'CSV and PDF export'
@@ -67,7 +73,8 @@ export const SUBSCRIPTION_PLANS: Record<SubscriptionTier, SubscriptionPlan> = {
     limits: {
       transactions: UNLIMITED,
       goals: UNLIMITED,
-      salaries: UNLIMITED
+      salaries: UNLIMITED,
+      wallets: UNLIMITED
     },
     features: [
       'Everything in Pro',

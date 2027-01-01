@@ -6,9 +6,12 @@ import Link from 'next/link';
 import { getDashboardDataAction } from '@/lib/actions/dashboard';
 import { DashboardClient } from '@/components/features/dashboard/DashboardClient';
 import { unwrapPageResult } from '@/lib/utils/pageData';
+import { PeriodSwitch } from '@/components/common/PeriodSwitch';
+import { parsePeriod } from '@/lib/utils/periods';
 
-export default async function DashboardPage() {
-  const dashData = unwrapPageResult(await getDashboardDataAction());
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
+  const period = parsePeriod((await searchParams).period);
+  const dashData = unwrapPageResult(await getDashboardDataAction(period));
 
   return (
     <div className="min-h-dvh bg-background text-foreground pb-12">
@@ -27,11 +30,15 @@ export default async function DashboardPage() {
           }
         />
 
+        <PeriodSwitch value={period} className="mb-6" />
+
         <DashboardClient
           initialTransactions={dashData.transactions}
           initialGoals={dashData.goals}
           initialSalaries={dashData.salaries}
           stats={dashData.stats}
+          wallets={dashData.wallets}
+          budgets={dashData.budgets}
         />
       </PageContainer>
     </div>

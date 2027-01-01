@@ -34,3 +34,40 @@ export function allocationAmount(baseSalary: number | string | null, percentage:
   const cur: Currency = currency === 'LBP' ? 'LBP' : 'USD';
   return roundMoney((toNumber(baseSalary) * toNumber(percentage)) / 100, cur);
 }
+
+/** Allocations that are saving, not spending: plan lines with no category_id (no "spent"). */
+export const PLAN_ONLY_CATEGORIES = ['Savings', 'Investments'] as const
+const PLAN_PREFIX = 'plan:'
+
+export interface BudgetCategoryOption {
+  /** Select value: the category id, or 'plan:<name>' for a plan line */
+  value: string
+  label: string
+  categoryId: string | null
+}
+
+type CategoryLike = { id: string; name: string; kind: string; user_id: string | null }
+
+/**
+ * What an allocation can be: every spending category (the user's own wins
+ * over a system one with the same name), then the plan-only lines.
+ */
+export function budgetCategoryOptions(categories: readonly CategoryLike[]): BudgetCategoryOption[] {
+  const byName = new Map<string, CategoryLike>()
+  for (const c of categories) {
+    if (c.kind !== 'expense') continue
+    const key = c.name.trim().toLowerCase()
+    const seen = byName.get(key)
+    if (!seen || (seen.user_id === null && c.user_id !== null)) byName.set(key, c)
+  }
+  const options: BudgetCategoryOption[] = [...byName.values()].map(c => ({ value: c.id, label: c.name, categoryId: c.id }))
+  for (const name of PLAN_ONLY_CATEGORIES) {
+    if (!byName.has(name.toLowerCase())) options.push({ value: `${PLAN_PREFIX}${name}`, label: name, categoryId: null })
+  }
+  return options
+}
+
+/** The select value of an existing allocation. */
+export function allocationOptionValue(allocation: { category: string; category_id: string | null }): string {
+  return allocation.category_id ?? `${PLAN_PREFIX}${allocation.category}`
+}

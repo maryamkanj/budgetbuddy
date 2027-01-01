@@ -12,6 +12,8 @@ export const allocationCreateSchema = z
   .object({
     salary_id: uuidSchema,
     category: allocationCategorySchema,
+    /** The spending category this budget counts; null/absent: a plan line (the DB looks the name up) */
+    category_id: uuidSchema.nullable().optional(),
     percentage: percentageSchema,
   })
   .strict()
@@ -21,6 +23,7 @@ export const allocationCreateSchema = z
 export const allocationUpdateSchema = z
   .object({
     category: allocationCategorySchema,
+    category_id: uuidSchema.nullable(),
     percentage: percentageSchema,
   })
   .partial()
