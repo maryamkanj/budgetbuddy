@@ -69,6 +69,8 @@ export type TransactionInput = Pick<Transaction, 'category_id' | 'amount' | 'cur
   to_wallet_id?: string | null;
   /** Saving between currencies: the amount received, in the target wallet's currency */
   to_amount?: number | null;
+  /** New entries only: repeat it every month on the same day, optionally until a date */
+  repeat?: { until: string | null };
 };
 
 /** The wallet to preselect for a currency: last used, then the default rule, then any. */
@@ -112,6 +114,9 @@ export function TransactionFormModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Once the user types the amount received, it is no longer prefilled from the rate
   const [toAmountEdited, setToAmountEdited] = useState(false);
+  // "Repeats monthly" (new entries only)
+  const [repeat, setRepeat] = useState(false);
+  const [repeatUntil, setRepeatUntil] = useState('');
 
   const {
     register,
@@ -181,6 +186,8 @@ export function TransactionFormModal({
       setToAmountEdited(false);
       setShowCustomCategory(false);
     }
+    setRepeat(false);
+    setRepeatUntil('');
     // categories and wallets are read once on open; later list changes must not reset the form
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editingTransaction, isOpen, reset]);
@@ -315,6 +322,11 @@ export function TransactionFormModal({
         walletFields = { wallet_id: from.id, to_wallet_id: null, to_amount: null };
       }
 
+      if (repeat && repeatUntil && repeatUntil < values.date) {
+        toast.error('The end date must be after the date');
+        return;
+      }
+
       const transactionData: TransactionInput = {
         category_id: categoryId,
         amount: parseFloat(values.amount),
@@ -323,6 +335,7 @@ export function TransactionFormModal({
         note: values.note || null,
         date: values.date,
         ...walletFields,
+        ...(repeat && !editingTransaction ? { repeat: { until: repeatUntil || null } } : {}),
       };
 
       // The parent closes the modal on success; on failure it stays open with the user's input.
@@ -584,6 +597,36 @@ export function TransactionFormModal({
             />
             {errors.note && <p className="text-xs text-destructive">{errors.note.message}</p>}
           </div>
+
+          {!editingTransaction && (
+            <div className="space-y-3 rounded-xl border border-border/60 p-3">
+              <label htmlFor="repeat" className="flex items-center gap-2 text-sm font-medium cursor-pointer">
+                <input
+                  id="repeat"
+                  type="checkbox"
+                  className="h-4 w-4 accent-primary"
+                  checked={repeat}
+                  onChange={(e) => setRepeat(e.target.checked)}
+                />
+                Repeats monthly
+              </label>
+              {repeat && (
+                <div className="space-y-2">
+                  <p className="text-xs text-muted-foreground" data-testid="repeat-hint">
+                    Added again on day {Number((watch('date') || localToday()).slice(8, 10))} of every month (the last day in shorter months).
+                  </p>
+                  <Label htmlFor="repeat_until" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Until (Optional)</Label>
+                  <Input
+                    id="repeat_until"
+                    type="date"
+                    min={watch('date')}
+                    value={repeatUntil}
+                    onChange={(e) => setRepeatUntil(e.target.value)}
+                  />
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:space-x-2 pt-4">
             <Button

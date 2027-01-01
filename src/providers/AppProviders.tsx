@@ -10,6 +10,7 @@ import { getUsageStatsAction } from '@/lib/actions/usage';
 import { getCurrentUser, getCurrentProfile } from '@/lib/db/auth';
 import { getExchangeRate, EXCHANGE_RATE_KEY, EXCHANGE_RATE_UPDATED_KEY } from '@/lib/db/exchangeRate';
 import { getCategories } from '@/lib/actions/categories';
+import { RecurringRunner } from '@/components/features/recurring/RecurringRunner';
 
 export async function AppProviders({
   children
@@ -52,6 +53,7 @@ export async function AppProviders({
                 </ShellLayout>
               </Suspense>
               <Toaster position="top-right" />
+              <RecurringRunner />
             </GoalProvider>
           </SalaryProvider>
         </CategoryProvider>

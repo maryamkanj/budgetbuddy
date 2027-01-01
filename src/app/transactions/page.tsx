@@ -6,6 +6,9 @@ import { TransactionsList } from '@/components/features/transactions/Transaction
 import { getTransactionsPageAction, getTransactionsOverviewAction, getFilteredSummaryAction } from '@/lib/actions/transactionFetchActions';
 import { filtersToQuery, hasFilters, parseTransactionFilters } from '@/lib/utils/transactionFilters';
 import { listWalletsAction } from '@/lib/actions/wallets';
+import { listRecurringAction } from '@/lib/actions/recurring';
+import { RecurringList } from '@/components/features/recurring/RecurringList';
+import { getUserToday } from '@/lib/db/aggregates';
 import { unwrapPageResult } from '@/lib/utils/pageData';
 import { parsePeriod } from '@/lib/utils/periods';
 
@@ -16,12 +19,15 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const period = parsePeriod(params.period);
   const filters = parseTransactionFilters(params);
   const filtered = hasFilters(filters);
-  const [pageResult, overviewResult, walletsResult, summaryResult] = await Promise.all([
+  const [pageResult, overviewResult, walletsResult, summaryResult, recurringResult, today] = await Promise.all([
     getTransactionsPageAction(null, filters),
     getTransactionsOverviewAction(period),
     listWalletsAction(),
     filtered ? getFilteredSummaryAction(filters) : Promise.resolve(null),
+    listRecurringAction(),
+    getUserToday(),
   ]);
+  const recurring = unwrapPageResult(recurringResult);
   const filteredSummary = summaryResult ? unwrapPageResult(summaryResult) : null;
   const wallets = unwrapPageResult(walletsResult);
   const { rows: initialData, nextCursor: initialCursor } = unwrapPageResult(pageResult);
@@ -44,6 +50,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
             icon={Database}
             action={<AddTransactionButton />}
           />
+          <RecurringList rules={recurring} wallets={wallets} today={today} />
           <TransactionsList overview={overview} />
         </TransactionsClient>
       </PageContainer>

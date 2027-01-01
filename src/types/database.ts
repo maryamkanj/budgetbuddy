@@ -159,6 +159,8 @@ export interface Database {
           exchange_rate: number | null
           /** Income only: the salary this payment belongs to */
           salary_id: string | null
+          /** Created by this repeating rule (010); unique per rule and date */
+          recurring_id: string | null
           created_at: string
           updated_at: string
         }
@@ -178,6 +180,7 @@ export interface Database {
           to_wallet_id?: string | null
           to_amount?: number | null
           salary_id?: string | null
+          recurring_id?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -196,6 +199,7 @@ export interface Database {
           to_wallet_id?: string | null
           to_amount?: number | null
           salary_id?: string | null
+          recurring_id?: string | null
           updated_at?: string
         }
         Relationships: never[]
@@ -330,6 +334,53 @@ export interface Database {
             referencedColumns: ['id']
           }
         ]
+      }
+      recurring_transactions: {
+        Row: {
+          id: string
+          user_id: string
+          type: 'Spending' | 'Saving' | 'Income'
+          /** Normal rule only; null on a salary rule */
+          wallet_id: string | null
+          to_wallet_id: string | null
+          category_id: string | null
+          amount: number | null
+          currency: 'USD' | 'LBP' | null
+          day_of_month: number | null
+          note: string | null
+          /** Salary rule: record this salary automatically on its pay day */
+          salary_id: string | null
+          start_date: string
+          end_date: string | null
+          /** The last due day handled (created or skipped) */
+          last_created_on: string | null
+          paused: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          type: 'Spending' | 'Saving' | 'Income'
+          wallet_id?: string | null
+          to_wallet_id?: string | null
+          category_id?: string | null
+          amount?: number | null
+          currency?: 'USD' | 'LBP' | null
+          day_of_month?: number | null
+          note?: string | null
+          salary_id?: string | null
+          start_date: string
+          end_date?: string | null
+          last_created_on?: string | null
+          paused?: boolean
+          created_at?: string
+        }
+        Update: {
+          last_created_on?: string | null
+          paused?: boolean
+          end_date?: string | null
+        }
+        Relationships: []
       }
       subscriptions: {
         Row: {

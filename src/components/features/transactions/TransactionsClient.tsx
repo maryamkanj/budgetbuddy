@@ -11,6 +11,7 @@ import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { createTransactionAction, updateTransactionAction, deleteTransactionAction } from '@/lib/actions/transactions';
+import { createRepeatingTransactionAction } from '@/lib/actions/recurring';
 import { monthStartUTC } from '@/lib/utils/date';
 import { getTransactionsPageAction, type FilteredSummary, type TransactionCursor } from '@/lib/actions/transactionFetchActions';
 import { matchesFilters, type TransactionFilters } from '@/lib/utils/transactionFilters';
@@ -141,8 +142,8 @@ export function TransactionsClient({
     }
   }, [isFetchingMore, nextCursor, filters]);
 
-  const createTransaction = async (data: TransactionInput) => {
-    const result = await createTransactionAction(data);
+  const createTransaction = async ({ repeat, ...data }: TransactionInput) => {
+    const result = repeat ? await createRepeatingTransactionAction(data, repeat.until) : await createTransactionAction(data);
     if (!result.success) throw new Error(result.error);
     trackUsage('transactions', 1);
     if (!matchesFilters(result.data, filters)) return;

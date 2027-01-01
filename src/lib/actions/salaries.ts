@@ -501,6 +501,8 @@ export interface SalaryDetailsData {
   today: string
   /** This pay period's budgets (allocations with a spending category) */
   budgets: Budget[]
+  /** "Record automatically on pay day": off, on, or on but paused */
+  autoPay: 'off' | 'on' | 'paused'
 }
 
 export async function getSalaryByIdAction(id: unknown): Promise<ActionResult<SalaryDetailsData>> {
@@ -531,6 +533,10 @@ export async function getSalaryByIdAction(id: unknown): Promise<ActionResult<Sal
     const wallet = wallets.find((w) => w.id === salary.wallet_id) ?? null
     const last = latestPayment(payments)
     const budgets = await fetchBudgets(supabase, user.id, today, salary.id)
+    const { data: autoRule, error: autoError } = await supabase
+      .from('recurring_transactions').select('paused').eq('salary_id', salary.id).maybeSingle()
+    if (autoError) throw autoError
+    const autoPay = !autoRule ? 'off' : autoRule.paused ? 'paused' : 'on'
 
     let flowSinceLastPay: WalletFlow | null = null
     if (wallet && last) {
@@ -545,7 +551,7 @@ export async function getSalaryByIdAction(id: unknown): Promise<ActionResult<Sal
 
     return {
       success: true,
-      data: { salary, allocations: salary_allocations || [], payments, wallet, flowSinceLastPay, today, budgets },
+      data: { salary, allocations: salary_allocations || [], payments, wallet, flowSinceLastPay, today, budgets, autoPay },
     }
   } catch (err: unknown) {
     return { success: false, error: mapError(err, 'salaries', 'Server error fetching salary') }

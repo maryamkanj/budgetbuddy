@@ -18,6 +18,7 @@ import { WalletFormModal, type WalletFormData } from '@/components/features/wall
 import { TransactionFormModal, type TransactionInput } from '@/components/features/transactions/TransactionFormModal';
 import { useCategories } from '@/providers/CategoryProvider';
 import { createTransactionAction } from '@/lib/actions/transactions';
+import { createRepeatingTransactionAction } from '@/lib/actions/recurring';
 import { useRouter } from 'next/navigation';
 import { useSubscription } from '@/providers/SubscriptionProvider';
 import { useSupabaseAuth } from '@/providers/SupabaseAuthProvider';
@@ -77,9 +78,9 @@ export function WalletsClient({ wallets }: { wallets: WalletWithBalance[] }) {
   // Transfer starts from the everyday wallet (salary, then cash) in the profile currency
   const transferFrom = defaultWalletFor(active, currency, 'spend') ?? active.find(w => w.kind !== 'savings' && w.kind !== 'investment') ?? active[0];
 
-  const handleTransfer = async (data: TransactionInput) => {
+  const handleTransfer = async ({ repeat, ...data }: TransactionInput) => {
     const toastId = toast.loading('Moving money...');
-    const result = await createTransactionAction(data);
+    const result = repeat ? await createRepeatingTransactionAction(data, repeat.until) : await createTransactionAction(data);
     if (!result.success) {
       toast.error(result.error, { id: toastId });
       return;

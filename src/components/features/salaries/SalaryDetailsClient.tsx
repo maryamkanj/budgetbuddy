@@ -20,13 +20,14 @@ import { latestPayment, nextPayDate, thisPaySummary, type SalaryPayment } from '
 import { deleteSalaryPaymentAction, type SalaryDetailsData } from '@/lib/actions/salaries';
 import { RecordPaymentModal } from './RecordPaymentModal';
 import { BudgetRow } from './BudgetRow';
+import { setSalaryAutoPayAction } from '@/lib/actions/recurring';
 
 type SalaryAllocation = Database['public']['Tables']['salary_allocations']['Row'];
 
 type SalaryDetailsClientProps = SalaryDetailsData;
 
 // Reads its data from props (not a useState copy) so router.refresh() shows new payments.
-export function SalaryDetailsClient({ salary, allocations, payments, wallet, flowSinceLastPay, today, budgets }: SalaryDetailsClientProps) {
+export function SalaryDetailsClient({ salary, allocations, payments, wallet, flowSinceLastPay, today, budgets, autoPay }: SalaryDetailsClientProps) {
   const { deleteSalary } = useSalaries();
   const router = useRouter();
 
@@ -38,6 +39,28 @@ export function SalaryDetailsClient({ salary, allocations, payments, wallet, flo
   const lastPayment = latestPayment(payments);
   const thisPay = thisPaySummary(lastPayment, flowSinceLastPay, wallet?.balance ?? null);
   const expectedNext = salary.pay_day ? nextPayDate(salary.pay_day, today, lastPayment?.date ?? null) : null;
+
+  const [savingAutoPay, setSavingAutoPay] = useState(false);
+  // Shown checked right away; follows the server value after each refresh
+  const [autoPayOn, setAutoPayOn] = useState(autoPay !== 'off');
+  const [serverAutoPay, setServerAutoPay] = useState(autoPay);
+  if (autoPay !== serverAutoPay) {
+    setServerAutoPay(autoPay);
+    setAutoPayOn(autoPay !== 'off');
+  }
+  const toggleAutoPay = async (enabled: boolean) => {
+    setAutoPayOn(enabled);
+    setSavingAutoPay(true);
+    const result = await setSalaryAutoPayAction(salary.id, enabled);
+    setSavingAutoPay(false);
+    if (!result.success) {
+      setAutoPayOn(!enabled);
+      toast.error(result.error);
+      return;
+    }
+    toast.success(enabled ? 'It will be recorded on its pay day' : 'Automatic recording turned off');
+    router.refresh();
+  };
 
   const confirmDeletePayment = async () => {
     if (!paymentToDelete) return;
@@ -233,6 +256,26 @@ export function SalaryDetailsClient({ salary, allocations, payments, wallet, flo
               ) : (
                 <p className="text-muted-foreground">No payment recorded yet. Use Record payment when it arrives.</p>
               )}
+              <label htmlFor="auto_pay" className="flex items-start gap-2 text-sm cursor-pointer">
+                <input
+                  id="auto_pay"
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4 accent-primary"
+                  checked={autoPayOn}
+                  disabled={savingAutoPay || (!salary.pay_day && !autoPayOn)}
+                  onChange={(e) => toggleAutoPay(e.target.checked)}
+                />
+                <span>
+                  <span className="font-medium text-foreground">Record automatically on pay day</span>
+                  <span className="block text-xs text-muted-foreground" data-testid="auto-pay-hint">
+                    {!salary.pay_day
+                      ? 'Set the usual pay day (Edit) to turn this on.'
+                      : autoPay === 'paused'
+                        ? 'Paused: resume it under Repeating on the transactions page.'
+                        : `The usual amount is added to ${wallet?.name ?? 'its wallet'} on day ${salary.pay_day}, unless you already recorded a payment that month.`}
+                  </span>
+                </span>
+              </label>
               {expectedNext && (
                 <p className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="next-pay">
                   <CalendarClock className="h-4 w-4 shrink-0" />
