@@ -29,6 +29,7 @@ export async function createTransactionAction(input: unknown): Promise<ActionRes
   revalidatePath('/dashboard')
   revalidatePath('/reports')
   revalidatePath('/wallets')
+  revalidatePath('/goals')
   return { success: true, data: created }
 }
 
@@ -54,6 +55,7 @@ export async function updateTransactionAction(id: unknown, input: unknown): Prom
   revalidatePath('/dashboard')
   revalidatePath('/reports')
   revalidatePath('/wallets')
+  revalidatePath('/goals')
   return { success: true, data: updated }
 }
 
@@ -76,6 +78,7 @@ export async function deleteTransactionAction(id: unknown): Promise<ActionResult
   revalidatePath('/dashboard')
   revalidatePath('/reports')
   revalidatePath('/wallets')
+  revalidatePath('/goals')
 
   return { success: true, data: null }
 }

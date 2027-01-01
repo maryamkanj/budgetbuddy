@@ -11,6 +11,7 @@ import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { errorMessage } from '@/lib/utils/errorMessage';
+import type { WalletWithBalance } from '@/lib/utils/wallets';
 
 type Goal = Database['public']['Tables']['goals']['Row'];
 
@@ -28,7 +29,7 @@ export function useGoalsPage() {
   return context;
 }
 
-export function GoalsClient({ children }: { children: React.ReactNode }) {
+export function GoalsClient({ children, wallets = [] }: { children: React.ReactNode; wallets?: WalletWithBalance[] }) {
   const { goals, createGoal, updateGoal, deleteGoal } = useGoals();
   const limits = useUsageLimits();
 
@@ -119,6 +120,7 @@ export function GoalsClient({ children }: { children: React.ReactNode }) {
         onClose={() => setShowModal(false)}
         onSubmit={handleSubmit}
         editingGoal={editingGoal}
+        wallets={wallets}
       />
 
       <DeleteConfirmModal

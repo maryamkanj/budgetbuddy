@@ -203,6 +203,8 @@ export interface Database {
           target_amount: number
           target_currency: 'USD' | 'LBP'
           current_amount: number
+          /** Set: progress follows this wallet's balance (kept in step by the database) */
+          wallet_id: string | null
           deadline: string
           status: 'Active' | 'Completed' | 'Failed' | 'Overdue'
           created_at: string
@@ -215,6 +217,7 @@ export interface Database {
           target_amount: number
           target_currency?: 'USD' | 'LBP'
           current_amount?: number
+          wallet_id?: string | null
           deadline: string
           status?: 'Active' | 'Completed' | 'Failed' | 'Overdue'
           created_at?: string
@@ -227,6 +230,7 @@ export interface Database {
           target_amount?: number
           target_currency?: 'USD' | 'LBP'
           current_amount?: number
+          wallet_id?: string | null
           deadline?: string
           status?: 'Active' | 'Completed' | 'Failed' | 'Overdue'
           updated_at?: string
@@ -417,6 +421,10 @@ export interface Database {
           wallet_id: string
           balance: number
         }[]
+      }
+      wallet_balance: {
+        Args: { p_wallet: string }
+        Returns: number
       }
       get_wallet_flow: {
         Args: {

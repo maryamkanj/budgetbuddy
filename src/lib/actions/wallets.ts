@@ -18,6 +18,7 @@ function revalidateWalletPages() {
   revalidatePath('/transactions')
   revalidatePath('/salaries')
   revalidatePath('/wallets')
+  revalidatePath('/goals')
 }
 
 const DUPLICATE_NAME = 'You already have a wallet with this name'

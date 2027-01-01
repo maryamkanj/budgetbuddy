@@ -73,6 +73,12 @@ describe('goal schemas', () => {
   it('rejects an empty update', () => {
     expect(goalUpdateSchema.safeParse({}).success).toBe(false)
   })
+  it('links to a wallet by id, or unlinks with null', () => {
+    const id = '7b3c1f4e-2a1d-4c8e-9f6a-0b2d4e6f8a1c'
+    expect(goalCreateSchema.safeParse({ ...valid, wallet_id: id }).success).toBe(true)
+    expect(goalUpdateSchema.safeParse({ wallet_id: null }).success).toBe(true)
+    expect(goalUpdateSchema.safeParse({ wallet_id: 'savings' }).success).toBe(false)
+  })
 })
 
 describe('auth schemas', () => {

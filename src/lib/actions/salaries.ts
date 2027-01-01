@@ -46,6 +46,7 @@ function revalidateSalaryPages(salaryId?: string) {
   revalidatePath('/salaries')
   revalidatePath('/wallets')
   revalidatePath('/transactions')
+  revalidatePath('/goals')
   if (salaryId) revalidatePath(`/salaries/${salaryId}`)
 }
 
