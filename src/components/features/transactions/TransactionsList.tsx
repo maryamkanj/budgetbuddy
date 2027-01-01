@@ -248,6 +248,11 @@ export function TransactionsList({
                           }`}>
                           {transaction.type === 'Spending' ? '-' : '+'}{formatCurrency(transaction.amount, transaction.currency as 'USD' | 'LBP')}
                         </p>
+                        {transaction.type === 'Saving' && transaction.exchange_rate != null && transaction.to_amount != null && (
+                          <p className="text-xs text-muted-foreground font-mono mt-0.5" data-testid="transfer-received">
+                            → {formatCurrency(transaction.to_amount, transaction.currency === 'USD' ? 'LBP' : 'USD')} received
+                          </p>
+                        )}
                         {transaction.currency === 'LBP' && (
                           <p className="text-2xs text-muted-foreground font-mono opacity-60 uppercase tracking-widest mt-0.5">
                             ≈ {formatCurrency(convertToUSD(transaction.amount, 'LBP', rate), 'USD')}

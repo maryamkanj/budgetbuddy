@@ -25,7 +25,8 @@ import {
 import { errorMessage } from '@/lib/utils/errorMessage';
 import { formatCurrency } from '@/lib/utils/financial';
 import { sumMoney, type Currency } from '@/lib/utils/money';
-import { defaultWalletFor, walletDelta, type WalletWithBalance } from '@/lib/utils/wallets';
+import { defaultWalletFor, suggestedToAmount, transferFields, transferTargets, walletDelta, type WalletWithBalance } from '@/lib/utils/wallets';
+import { useExchangeRate } from '@/hooks/useExchangeRate';
 
 type Transaction = Database['public']['Tables']['transactions']['Row'];
 
@@ -38,6 +39,8 @@ const transactionSchema = z.object({
   date: isoDateSchema,
   category_id: z.string(), // checked in onFormSubmit (empty is valid while typing a new category)
   wallet_id: z.string(), // empty: the database uses (or creates) the default wallet for the currency
+  to_wallet_id: z.string(), // Saving only: where the money goes
+  to_amount: z.string(), // Saving between currencies: the amount received, checked in onFormSubmit
   note: transactionNoteSchema.optional(),
   customCategoryName: userCategorySchema.or(z.literal('')).optional(),
 });
@@ -55,11 +58,17 @@ interface TransactionFormModalProps {
   wallets: WalletWithBalance[];
   /** Wallet of the most recent spending or income, preselected for new entries. */
   lastUsedWalletId?: string | null;
+  /** Starting values for a new entry (e.g. the Transfer button on /wallets) */
+  preset?: { type?: TxType; wallet_id?: string } | null;
 }
 
 export type TransactionInput = Pick<Transaction, 'category_id' | 'amount' | 'currency' | 'type' | 'note' | 'date'> & {
-  /** Omitted for savings (wallet pickers come with transfers) or when the user has no wallet in that currency. */
+  /** Omitted when the user has no wallet to pick: the database uses (or creates) the default one. */
   wallet_id?: string;
+  /** Saving: the wallet the money goes to (null for other types) */
+  to_wallet_id?: string | null;
+  /** Saving between currencies: the amount received, in the target wallet's currency */
+  to_amount?: number | null;
 };
 
 /** The wallet to preselect for a currency: last used, then the default rule, then any. */
@@ -95,10 +104,14 @@ export function TransactionFormModal({
   addCategory,
   wallets,
   lastUsedWalletId,
+  preset,
 }: TransactionFormModalProps) {
   const { hasCustomCategories } = useFeatureAccess();
+  const rate = useExchangeRate();
   const [showCustomCategory, setShowCustomCategory] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Once the user types the amount received, it is no longer prefilled from the rate
+  const [toAmountEdited, setToAmountEdited] = useState(false);
 
   const {
     register,
@@ -116,6 +129,8 @@ export function TransactionFormModal({
       date: localToday(),
       category_id: firstOfKind(categories, 'expense'),
       wallet_id: '',
+      to_wallet_id: '',
+      to_amount: '',
       note: '',
       customCategoryName: '',
     },
@@ -126,6 +141,8 @@ export function TransactionFormModal({
   const watchCurrency = watch('currency');
   const watchWallet = watch('wallet_id');
   const watchAmount = watch('amount');
+  const watchToWallet = watch('to_wallet_id');
+  const watchToAmount = watch('to_amount');
   const kind = kindForType(watchType);
   const options = useMemo(() => categories.filter(c => c.kind === kind), [categories, kind]);
 
@@ -140,20 +157,28 @@ export function TransactionFormModal({
         date: editingTransaction.date,
         category_id: editingTransaction.category_id,
         wallet_id: editingTransaction.wallet_id,
+        to_wallet_id: editingTransaction.to_wallet_id ?? '',
+        to_amount: editingTransaction.to_amount != null ? String(editingTransaction.to_amount) : '',
         note: editingTransaction.note || '',
         customCategoryName: '',
       });
+      // A stored amount received is what really arrived: keep it
+      setToAmountEdited(editingTransaction.exchange_rate != null);
       setShowCustomCategory(false);
     } else {
+      const presetWallet = wallets.find(w => w.id === preset?.wallet_id && w.archived_at === null);
       reset({
-        type: 'Spending',
-        ...initialWallet(wallets, lastUsedWalletId),
+        type: preset?.type ?? 'Spending',
+        ...(presetWallet ? { currency: presetWallet.currency, wallet_id: presetWallet.id } : initialWallet(wallets, lastUsedWalletId)),
+        to_wallet_id: '',
+        to_amount: '',
         amount: '',
         date: localToday(),
-        category_id: firstOfKind(categories, 'expense'),
+        category_id: firstOfKind(categories, kindForType(preset?.type ?? 'Spending')),
         note: '',
         customCategoryName: '',
       });
+      setToAmountEdited(false);
       setShowCustomCategory(false);
     }
     // categories and wallets are read once on open; later list changes must not reset the form
@@ -175,7 +200,37 @@ export function TransactionFormModal({
   );
   const walletsInCurrency = selectableWallets.filter(w => w.currency === watchCurrency);
   const selectedWallet = walletsInCurrency.find(w => w.id === watchWallet);
-  const picksWallet = watchType !== 'Saving';
+  const isSaving = watchType === 'Saving';
+
+  // Saving: where the money can go (never the source wallet), savings and investment first
+  const targets = useMemo(
+    () => (selectedWallet ? transferTargets(selectableWallets, selectedWallet.id, selectedWallet.currency, editingTransaction?.to_wallet_id) : []),
+    [selectableWallets, selectedWallet, editingTransaction]
+  );
+  const targetWallet = targets.find(w => w.id === watchToWallet);
+  const crossCurrency = isSaving && !!selectedWallet && !!targetWallet && targetWallet.currency !== selectedWallet.currency;
+  const canTransfer = isSaving && !!selectedWallet && targets.length > 0;
+
+  // Keep a valid target: the current one, else the first (a savings wallet when there is one)
+  useEffect(() => {
+    if (!isOpen || !isSaving) return;
+    if (!targets.some(w => w.id === watchToWallet)) setValue('to_wallet_id', targets[0]?.id ?? '');
+  }, [isOpen, isSaving, targets, watchToWallet, setValue]);
+
+  // Prefill the amount received at the app rate until the user types their own
+  useEffect(() => {
+    if (!isOpen || !crossCurrency || toAmountEdited || !selectedWallet || !targetWallet) return;
+    const amount = Number(watchAmount);
+    const next = watchAmount.trim() !== '' && Number.isFinite(amount) && amount > 0
+      ? String(suggestedToAmount(amount, selectedWallet.currency, targetWallet.currency, rate))
+      : '';
+    if (next !== watchToAmount) setValue('to_amount', next);
+  }, [isOpen, crossCurrency, toAmountEdited, selectedWallet, targetWallet, watchAmount, watchToAmount, rate, setValue]);
+
+  const handleToWalletChange = (id: string) => {
+    setValue('to_wallet_id', id);
+    setToAmountEdited(false);
+  };
 
   const handleWalletChange = (id: string) => {
     const wallet = selectableWallets.find(w => w.id === id);
@@ -194,13 +249,14 @@ export function TransactionFormModal({
   // Live balance of the chosen wallet after this entry (overspending is allowed, only warned about)
   const balanceAfter = useMemo(() => {
     const amount = Number(watchAmount);
-    if (!selectedWallet || !picksWallet || watchAmount.trim() === '' || !Number.isFinite(amount) || amount <= 0) return null;
+    if (!selectedWallet || watchAmount.trim() === '' || !Number.isFinite(amount) || amount <= 0) return null;
     const before = editingTransaction
       ? sumMoney([selectedWallet.balance, -walletDelta(selectedWallet.id, editingTransaction)])
       : selectedWallet.balance;
     return sumMoney([before, watchType === 'Income' ? amount : -amount]);
-  }, [selectedWallet, picksWallet, watchAmount, watchType, editingTransaction]);
+  }, [selectedWallet, watchAmount, watchType, editingTransaction]);
 
+  // Saving without a second wallet yet: the database picks (or creates) the default pair
   const savingHint = useMemo(() => {
     const active = wallets.filter(w => w.archived_at === null);
     const from = defaultWalletFor(active, watchCurrency, 'spend')?.name ?? `Main (${watchCurrency})`;
@@ -243,6 +299,22 @@ export function TransactionFormModal({
         return;
       }
 
+      let walletFields: Pick<TransactionInput, 'wallet_id' | 'to_wallet_id' | 'to_amount'> = {};
+      const from = selectableWallets.find(w => w.id === values.wallet_id && w.currency === values.currency);
+      if (values.type === 'Saving') {
+        const to = targets.find(w => w.id === values.to_wallet_id);
+        if (from && to) {
+          const toAmount = Number(values.to_amount);
+          if (from.currency !== to.currency && !(values.to_amount.trim() !== '' && Number.isFinite(toAmount) && toAmount > 0)) {
+            toast.error('Enter the amount received');
+            return;
+          }
+          walletFields = transferFields(from, to, from.currency !== to.currency ? toAmount : null);
+        }
+      } else if (from) {
+        walletFields = { wallet_id: from.id, to_wallet_id: null, to_amount: null };
+      }
+
       const transactionData: TransactionInput = {
         category_id: categoryId,
         amount: parseFloat(values.amount),
@@ -250,8 +322,7 @@ export function TransactionFormModal({
         type: values.type,
         note: values.note || null,
         date: values.date,
-        // Savings keep the database's default wallets until transfers get their own pickers
-        ...(values.type !== 'Saving' && values.wallet_id ? { wallet_id: values.wallet_id } : {}),
+        ...walletFields,
       };
 
       // The parent closes the modal on success; on failure it stays open with the user's input.
@@ -315,46 +386,92 @@ export function TransactionFormModal({
             </div>
           </div>
 
-          {picksWallet ? (
-            <div className="space-y-2">
-              <Label htmlFor="wallet-trigger" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">
-                {watchType === 'Income' ? 'Paid into' : 'Pay from'}
-              </Label>
-              {walletsInCurrency.length > 0 ? (
-                <Select value={selectedWallet ? watchWallet : ''} onValueChange={handleWalletChange}>
-                  <SelectTrigger id="wallet-trigger" className="w-full">
+          <div className="space-y-2">
+            <Label htmlFor="wallet-trigger" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">
+              {watchType === 'Income' ? 'Paid into' : isSaving ? 'From wallet' : 'Pay from'}
+            </Label>
+            {walletsInCurrency.length > 0 ? (
+              <Select value={selectedWallet ? watchWallet : ''} onValueChange={handleWalletChange}>
+                <SelectTrigger id="wallet-trigger" className="w-full">
+                  <SelectValue placeholder="Choose a wallet" />
+                </SelectTrigger>
+                <SelectContent>
+                  {selectableWallets.map(w => (
+                    <SelectItem key={w.id} value={w.id}>
+                      {w.name} · {w.currency}{w.archived_at ? ' (archived)' : ''}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <p className="rounded-xl border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">
+                {isSaving
+                  ? savingHint
+                  : <>No {watchCurrency} wallet yet: a &quot;Main ({watchCurrency})&quot; wallet will be created.</>}{' '}
+                <Link href="/wallets" className="text-primary-text hover:underline">Manage wallets</Link>
+              </p>
+            )}
+            {balanceAfter !== null && selectedWallet && (
+              <p
+                data-testid="balance-after"
+                className={`flex items-center gap-1.5 text-xs font-medium ${balanceAfter < 0 ? 'text-destructive' : 'text-muted-foreground'}`}
+                aria-live="polite"
+              >
+                {balanceAfter < 0 && <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                <span>
+                  Balance after: <span className="font-mono font-bold">{formatCurrency(balanceAfter, selectedWallet.currency)}</span>
+                  {balanceAfter < 0 && ' · This wallet will go below zero'}
+                </span>
+              </p>
+            )}
+          </div>
+
+          {isSaving && selectedWallet && (
+            canTransfer ? (
+              <div className="space-y-2">
+                <Label htmlFor="to-wallet-trigger" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">To wallet</Label>
+                <Select value={targetWallet ? watchToWallet : ''} onValueChange={handleToWalletChange}>
+                  <SelectTrigger id="to-wallet-trigger" className="w-full">
                     <SelectValue placeholder="Choose a wallet" />
                   </SelectTrigger>
                   <SelectContent>
-                    {selectableWallets.map(w => (
+                    {targets.map(w => (
                       <SelectItem key={w.id} value={w.id}>
                         {w.name} · {w.currency}{w.archived_at ? ' (archived)' : ''}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-              ) : (
-                <p className="rounded-xl border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">
-                  No {watchCurrency} wallet yet: a &quot;Main ({watchCurrency})&quot; wallet will be created.{' '}
-                  <Link href="/wallets" className="text-primary-text hover:underline">Manage wallets</Link>
-                </p>
-              )}
-              {balanceAfter !== null && selectedWallet && (
-                <p
-                  data-testid="balance-after"
-                  className={`flex items-center gap-1.5 text-xs font-medium ${balanceAfter < 0 ? 'text-destructive' : 'text-muted-foreground'}`}
-                  aria-live="polite"
-                >
-                  {balanceAfter < 0 && <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-                  <span>
-                    Balance after: <span className="font-mono font-bold">{formatCurrency(balanceAfter, selectedWallet.currency)}</span>
-                    {balanceAfter < 0 && ' · This wallet will go below zero'}
-                  </span>
-                </p>
-              )}
+              </div>
+            ) : (
+              <p className="rounded-xl border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">
+                {savingHint}{' '}
+                <Link href="/wallets" className="text-primary-text hover:underline">Add a savings wallet</Link>
+              </p>
+            )
+          )}
+
+          {crossCurrency && targetWallet && selectedWallet && (
+            <div className="space-y-2">
+              <Label htmlFor="to-amount" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Amount received</Label>
+              <div className="relative">
+                <Input
+                  id="to-amount"
+                  type="number"
+                  inputMode="decimal"
+                  step="0.01"
+                  placeholder="0"
+                  {...register('to_amount', { onChange: () => setToAmountEdited(true) })}
+                  className="font-mono font-bold pr-14"
+                />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground" aria-hidden="true">
+                  {targetWallet.currency}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                In {targetWallet.name}. Prefilled at 1 USD = {formatCurrency(rate, 'LBP')}; change it if you got a different rate.
+              </p>
             </div>
-          ) : (
-            <p className="text-xs text-muted-foreground">{savingHint}</p>
           )}
 
           <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-4 sm:gap-6">

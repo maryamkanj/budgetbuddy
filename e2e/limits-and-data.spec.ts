@@ -63,7 +63,8 @@ test('data export is complete on a direct visit; report exports and delete actio
   expect(data.text).toContain('"Export Goal",900,10,"USD","Active"');
   expect(data.text).toContain('"Export Salary","",2000,"USD"');
   expect(data.text).toContain('"Export Salary","Housing",25,500,"USD"');
-  expect(data.text).toContain(`90000,"LBP","'=1+1"`);
+  expect(data.text).toContain(`90000,"LBP","Main (LBP)","","","","","'=1+1"`);
+  expect(data.text).toContain('40,"USD","Main (USD)","Savings (USD)",40,"USD","","saved"');
 
   await page.goto('/reports?year=abc');
   await expect(page.getByText(`analytics for ${year}`)).toBeVisible();

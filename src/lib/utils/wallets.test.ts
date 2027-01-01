@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeWalletBalances, countedWallets, defaultWalletFor, goesBelowZero, totalInCurrency, walletDelta, withBalances, type Wallet, type WalletTxn } from './wallets'
+import { computeWalletBalances, countedWallets, defaultWalletFor, goesBelowZero, suggestedToAmount, totalInCurrency, transferFields, transferTargets, walletDelta, withBalances, type Wallet, type WalletTxn } from './wallets'
 
 const wallet = (id: string, over: Partial<Wallet> = {}): Wallet => ({
   id,
@@ -128,5 +128,46 @@ describe('countedWallets', () => {
       wallet('b', { system_created: true }),
       wallet('c', { archived_at: '2027-01-02T00:00:00Z' }),
     ])).toBe(1)
+  })
+})
+
+describe('transfers', () => {
+  const salary = wallet('salary', { kind: 'salary', opening_balance: 1000 })
+  const savings = wallet('savings', { kind: 'savings', opening_balance: 50 })
+  const lbpCash = wallet('lbp', { kind: 'cash', currency: 'LBP', created_at: '2026-01-01T00:00:00Z' })
+  const invest = wallet('invest', { kind: 'investment', currency: 'LBP' })
+  const old = wallet('old', { kind: 'savings', archived_at: '2027-01-02T00:00:00Z', created_at: '2027-01-02T00:00:00Z' })
+
+  it('same currency: the amount leaves one wallet and lands in the other', () => {
+    const fields = transferFields(salary, savings, 999)
+    expect(fields).toEqual({ wallet_id: 'salary', to_wallet_id: 'savings', to_amount: null })
+    // the database stores to_amount = amount for the same currency
+    const balances = computeWalletBalances([salary, savings], [transfer('salary', 'savings', 300)])
+    expect(balances.get('salary')).toBe(700)
+    expect(balances.get('savings')).toBe(350)
+  })
+
+  it('USD -> LBP: prefilled at the app rate, a custom received amount is kept', () => {
+    expect(suggestedToAmount(100, 'USD', 'LBP', 89500)).toBe(8_950_000)
+    expect(suggestedToAmount(1_000_000, 'LBP', 'USD', 89500)).toBe(11.17)
+    const fields = transferFields(salary, lbpCash, 8_800_000)
+    expect(fields).toEqual({ wallet_id: 'salary', to_wallet_id: 'lbp', to_amount: 8_800_000 })
+    const balances = computeWalletBalances([salary, lbpCash], [transfer('salary', 'lbp', 100, 8_800_000)])
+    expect(balances.get('salary')).toBe(900)
+    expect(balances.get('lbp')).toBe(8_800_000)
+  })
+
+  it('a transfer is not spending for either wallet', () => {
+    const t = transfer('salary', 'savings', 40)
+    expect(walletDelta('salary', t)).toBe(-40)
+    expect(walletDelta('savings', t)).toBe(40)
+    expect(t.type).not.toBe('Spending')
+  })
+
+  it('targets: never the source, savings and investment first, archived only when already used', () => {
+    const all = [salary, lbpCash, invest, savings, old]
+    expect(transferTargets(all, 'salary', 'USD').map((w) => w.id)).toEqual(['savings', 'invest', 'lbp'])
+    expect(transferTargets(all, 'savings', 'USD').map((w) => w.id)).toEqual(['invest', 'salary', 'lbp'])
+    expect(transferTargets(all, 'salary', 'USD', 'old').map((w) => w.id)).toEqual(['savings', 'old', 'invest', 'lbp'])
   })
 })

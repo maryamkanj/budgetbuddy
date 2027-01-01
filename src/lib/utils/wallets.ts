@@ -82,6 +82,48 @@ export function defaultWalletFor<T extends Pick<Wallet, 'id' | 'kind' | 'currenc
   )[0]
 }
 
+/**
+ * Wallets a transfer from `fromId` can go to: the others in use (or the current
+ * target of an edited row), savings and investment first, then the same
+ * currency, then the oldest.
+ */
+export function transferTargets<T extends Pick<Wallet, 'id' | 'kind' | 'currency' | 'archived_at' | 'created_at'>>(
+  wallets: ReadonlyArray<T>,
+  fromId: string,
+  fromCurrency: Currency,
+  keepId?: string | null
+): T[] {
+  const rank = (w: T) => (w.kind === 'savings' ? 0 : w.kind === 'investment' ? 1 : 2)
+  return wallets
+    .filter((w) => w.id !== fromId && (w.archived_at === null || w.id === keepId))
+    .sort((a, b) =>
+      rank(a) - rank(b) ||
+      Number(a.currency !== fromCurrency) - Number(b.currency !== fromCurrency) ||
+      a.created_at.localeCompare(b.created_at) ||
+      a.id.localeCompare(b.id))
+}
+
+/** What lands in the target wallet at the app rate (the form lets the user correct it). */
+export function suggestedToAmount(amount: number, from: Currency, to: Currency, rate: number): number {
+  return convertMoney(amount, from, to, rate)
+}
+
+/**
+ * The wallet fields of a transfer: to_amount only when the currencies differ
+ * (for the same currency the database copies the amount).
+ */
+export function transferFields(
+  from: Pick<Wallet, 'id' | 'currency'>,
+  to: Pick<Wallet, 'id' | 'currency'>,
+  toAmount: number | null
+): { wallet_id: string; to_wallet_id: string; to_amount: number | null } {
+  return {
+    wallet_id: from.id,
+    to_wallet_id: to.id,
+    to_amount: from.currency === to.currency ? null : toAmount,
+  }
+}
+
 /** True when this amount leaving the wallet takes it below zero (allowed, but warned about). */
 export function goesBelowZero(balance: number, outgoing: number): boolean {
   return sumMoney([balance, -toNumber(outgoing)]) < 0

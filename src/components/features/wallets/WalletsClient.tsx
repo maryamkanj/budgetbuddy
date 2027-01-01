@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
-  Archive, ArchiveRestore, Banknote, Briefcase, Edit, PiggyBank, Plus, Trash2, TrendingUp, Wallet as WalletIcon, AlertTriangle,
+  Archive, ArchiveRestore, ArrowRightLeft, Banknote, Briefcase, Edit, PiggyBank, Plus, Trash2, TrendingUp, Wallet as WalletIcon, AlertTriangle,
   type LucideIcon,
 } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -15,13 +15,17 @@ import { StatCard } from '@/components/common/StatCard';
 import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal';
 import { UsageMeter } from '@/components/features/saas/UsageMeter';
 import { WalletFormModal, type WalletFormData } from '@/components/features/wallets/WalletFormModal';
+import { TransactionFormModal, type TransactionInput } from '@/components/features/transactions/TransactionFormModal';
+import { useCategories } from '@/providers/CategoryProvider';
+import { createTransactionAction } from '@/lib/actions/transactions';
+import { useRouter } from 'next/navigation';
 import { useSubscription } from '@/providers/SubscriptionProvider';
 import { useSupabaseAuth } from '@/providers/SupabaseAuthProvider';
 import { useExchangeRate } from '@/hooks/useExchangeRate';
 import { formatCurrency } from '@/lib/utils/financial';
 import type { Currency } from '@/lib/utils/money';
 import {
-  WALLET_KIND_LABEL, countedWallets, totalInCurrency, type Wallet, type WalletWithBalance,
+  WALLET_KIND_LABEL, countedWallets, defaultWalletFor, totalInCurrency, type Wallet, type WalletWithBalance,
 } from '@/lib/utils/wallets';
 import {
   createWalletAction, deleteWalletAction, setWalletArchivedAction, updateWalletAction,
@@ -41,8 +45,11 @@ export const WALLET_KIND_ICON: Record<Wallet['kind'], LucideIcon> = {
  * calls revalidatePath, so balances and the list refresh without local copies.
  */
 export function WalletsClient({ wallets }: { wallets: WalletWithBalance[] }) {
-  const { plan } = useSubscription();
+  const { plan, trackUsage } = useSubscription();
   const { userProfile } = useSupabaseAuth();
+  const { categories, addCategory } = useCategories();
+  const router = useRouter();
+  const [transferOpen, setTransferOpen] = useState(false);
   const rate = useExchangeRate();
   const currency: Currency = userProfile?.currency || 'USD';
 
@@ -65,6 +72,22 @@ export function WalletsClient({ wallets }: { wallets: WalletWithBalance[] }) {
     }
     setEditing(null);
     setFormOpen(true);
+  };
+
+  // Transfer starts from the everyday wallet (salary, then cash) in the profile currency
+  const transferFrom = defaultWalletFor(active, currency, 'spend') ?? active.find(w => w.kind !== 'savings' && w.kind !== 'investment') ?? active[0];
+
+  const handleTransfer = async (data: TransactionInput) => {
+    const toastId = toast.loading('Moving money...');
+    const result = await createTransactionAction(data);
+    if (!result.success) {
+      toast.error(result.error, { id: toastId });
+      return;
+    }
+    trackUsage('transactions', 1);
+    toast.success('Money moved', { id: toastId });
+    setTransferOpen(false);
+    router.refresh();
   };
 
   const openEdit = (w: Wallet) => {
@@ -109,10 +132,18 @@ export function WalletsClient({ wallets }: { wallets: WalletWithBalance[] }) {
         description="Every pot of money you have, and what is left in each."
         icon={WalletIcon}
         action={
-          <Button onClick={openAdd} className="w-full sm:w-auto rounded-xl px-8 h-12 font-bold">
-            <Plus className="h-4 w-4 mr-2" />
-            Add Wallet
-          </Button>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            {active.length >= 2 && (
+              <Button variant="outline" onClick={() => setTransferOpen(true)} className="w-full sm:w-auto rounded-xl px-6 h-12 font-bold">
+                <ArrowRightLeft className="h-4 w-4 mr-2" />
+                Transfer
+              </Button>
+            )}
+            <Button onClick={openAdd} className="w-full sm:w-auto rounded-xl px-8 h-12 font-bold">
+              <Plus className="h-4 w-4 mr-2" />
+              Add Wallet
+            </Button>
+          </div>
         }
       />
 
@@ -199,6 +230,17 @@ export function WalletsClient({ wallets }: { wallets: WalletWithBalance[] }) {
         onClose={() => setFormOpen(false)}
         onSubmit={handleSubmit}
         editingWallet={editing}
+      />
+
+      <TransactionFormModal
+        isOpen={transferOpen}
+        onClose={() => setTransferOpen(false)}
+        onSubmit={handleTransfer}
+        editingTransaction={null}
+        categories={categories}
+        addCategory={addCategory}
+        wallets={wallets}
+        preset={{ type: 'Saving', wallet_id: transferFrom?.id }}
       />
 
       <DeleteConfirmModal

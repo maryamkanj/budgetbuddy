@@ -22,6 +22,15 @@ describe('summarizeTotals', () => {
     expect(summarizeTotals(rows, 'USD', RATE)).toEqual({ totalSpending: 30.3, totalSaving: 50, netAmount: 19.7, count: 6 });
   });
 
+  it('never counts a transfer between wallets (Saving) as spending, in totals or the category chart', () => {
+    const rows = [
+      row({ total: 40 }),
+      row({ type: 'Saving', category_label: 'Food', total: 300 }), // a transfer filed under a name that is also a spending category
+    ];
+    expect(summarizeTotals(rows, 'USD', RATE)).toMatchObject({ totalSpending: 40, totalSaving: 300 });
+    expect(spendingByCategory(rows, 'USD', RATE)).toEqual([{ category: 'Food', amount: 40, percentage: 100 }]);
+  });
+
   it('converts mixed USD/LBP into the display currency, once per currency group', () => {
     const rows = [
       row({ total: 10 }),
