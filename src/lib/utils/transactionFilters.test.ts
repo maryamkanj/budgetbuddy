@@ -24,6 +24,11 @@ describe('parseTransactionFilters', () => {
     expect(parse(`from=bad&wallet=${WALLET}`)).toEqual({ wallet: WALLET });
   });
 
+  it('reads type=transfer, and type=saving from old links, as a transfer', () => {
+    expect(parse('type=transfer')).toEqual({ type: 'Saving' });
+    expect(parse('type=Saving')).toEqual({ type: 'Saving' });
+  });
+
   it('accepts any case for the type and swaps a reversed range', () => {
     expect(parse('type=INCOME')).toEqual({ type: 'Income' });
     expect(parse('from=2027-03-01&to=2027-01-01')).toEqual({ from: '2027-01-01', to: '2027-03-01' });
@@ -43,7 +48,7 @@ describe('filtersToQuery', () => {
   it('round-trips and keeps other params', () => {
     const filters = { from: '2027-01-01', type: 'Saving' as const, wallet: WALLET, q: 'rent & bills' };
     const query = filtersToQuery(filters, 'period=year&q=old');
-    expect(query).toBe(`?period=year&from=2027-01-01&type=saving&wallet=${WALLET}&q=rent+%26+bills`);
+    expect(query).toBe(`?period=year&from=2027-01-01&type=transfer&wallet=${WALLET}&q=rent+%26+bills`);
     expect(parse(query.slice(1))).toEqual(filters);
   });
 

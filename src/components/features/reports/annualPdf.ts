@@ -37,7 +37,7 @@ export async function exportAnnualPdf({ year, userName, summary, completedGoals,
   doc.setFontSize(11);
   doc.text(`Total Income: ${formatCurrency(summary.income, 'USD')}`, 14, 56);
   doc.text(`Total Spent: ${formatCurrency(summary.spent, 'USD')}`, 14, 62);
-  doc.text(`Total Saved: ${formatCurrency(summary.saved, 'USD')}`, 14, 68);
+  doc.text(`Saved: ${formatCurrency(summary.saved, 'USD')}`, 14, 68);
   doc.text(`Net (income - spending): ${formatCurrency(summary.net, 'USD')}`, 14, 74);
   doc.text(`Savings Rate (saved / income): ${pct(summary.savingsRate)}`, 14, 80);
   doc.text(`Financial Goals Completed: ${completedGoals}`, 14, 86);

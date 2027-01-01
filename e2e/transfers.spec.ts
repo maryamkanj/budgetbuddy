@@ -44,7 +44,7 @@ test('transfers: salary wallet to savings, then USD to LBP with a custom amount 
   await expect(walletCard(page, 'Pay').getByTestId('wallet-balance')).toHaveText('$980');
   await page.getByRole('button', { name: 'Transfer' }).click();
   let dialog = page.getByRole('dialog');
-  await expect(dialog.locator('#type-trigger')).toContainText('Saving');
+  await expect(dialog.locator('#type-trigger')).toContainText('Transfer');
   await expect(dialog.locator('#wallet-trigger')).toContainText('Pay · USD');
   await expect(dialog.locator('#to-wallet-trigger')).toContainText('Rainy day · USD');
   await dialog.locator('#amount').fill('300');
@@ -61,7 +61,7 @@ test('transfers: salary wallet to savings, then USD to LBP with a custom amount 
   // the spending total does not; the list shows where the money went
   await page.goto('/transactions');
   await expect(statValue(page, 'Total Spending')).toHaveText('-$20');
-  await expect(statValue(page, 'Total Savings')).toContainText('$300');
+  await expect(statValue(page, 'Saved')).toContainText('$300'); // salary -> savings
   const row = page.locator('#main-content div.group', { hasText: 'Pay → Rainy day' });
   await expect(row.getByTestId('transaction-wallet')).toHaveText('Wallet: Pay → Rainy day');
   await expect(row.getByTestId('transfer-received')).toHaveCount(0);
@@ -70,7 +70,7 @@ test('transfers: salary wallet to savings, then USD to LBP with a custom amount 
   await page.getByRole('button', { name: 'Create Transaction' }).click();
   dialog = page.getByRole('dialog');
   await dialog.locator('#type-trigger').click();
-  await page.getByRole('option', { name: 'Saving' }).click();
+  await page.getByRole('option', { name: 'Transfer' }).click();
   await dialog.locator('#wallet-trigger').click();
   await page.getByRole('option', { name: 'Pay · USD' }).click();
   await dialog.locator('#to-wallet-trigger').click();
@@ -89,7 +89,9 @@ test('transfers: salary wallet to savings, then USD to LBP with a custom amount 
   const lbpRow = page.locator('#main-content div.group', { hasText: 'change dollars' });
   await expect(lbpRow.getByTestId('transaction-wallet')).toHaveText('Wallet: Pay → Cash LL');
   await expect(lbpRow.getByTestId('transfer-received')).toHaveText(/→ LBP\s880,000 received/);
+  await expect(lbpRow).not.toContainText('+'); // a transfer has no income sign
   await expect(statValue(page, 'Total Spending')).toHaveText('-$20');
+  await expect(statValue(page, 'Saved')).toContainText('$300'); // salary -> cash is not saving
 
   const { data: stored } = await adminClient()
     .from('transactions').select('amount, currency, to_amount, exchange_rate').eq('note', 'change dollars').eq('user_id', user.id).single();

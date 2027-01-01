@@ -33,6 +33,7 @@ import type { Budget } from '@/lib/utils/budgets';
 import { WalletUsageMeter } from '@/components/features/saas/UsageMeter';
 import { useExchangeRate } from '@/hooks/useExchangeRate';
 import { countedWallets, type WalletWithBalance } from '@/lib/utils/wallets';
+import { TYPE_TONE } from '@/components/features/transactions/typeTone';
 
 interface DashboardClientProps {
   initialTransactions?: Database['public']['Tables']['transactions']['Row'][];
@@ -53,6 +54,7 @@ export function DashboardClient({
 }: DashboardClientProps) {
   const rate = useExchangeRate();
   const { categoryNames } = useCategories();
+  const walletNames = new Map(wallets.map(w => [w.id, w.name]));
 
   const { tier, trackUsage } = useSubscription();
   const usageLimits = useUsageLimits();
@@ -150,20 +152,22 @@ export function DashboardClient({
                     className="group flex items-center justify-between p-3 rounded-2xl hover:bg-foreground/5 transition-all duration-300 border border-transparent hover:border-foreground/5 hover:translate-x-1"
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-4">
-                      <div className={`p-2 rounded-full transition-colors ${transaction.type !== 'Spending' ? 'bg-brand-success/10 text-brand-success' : 'bg-muted text-muted-foreground group-hover:bg-destructive/10 group-hover:text-destructive'}`} />
+                      <div className={`p-2 rounded-full transition-colors ${transaction.type === 'Spending' ? 'bg-muted text-muted-foreground group-hover:bg-destructive/10 group-hover:text-destructive' : TYPE_TONE[transaction.type].icon}`} />
                       <div className="min-w-0 flex-1">
                         <p className="font-medium text-sm truncate">
                           {categoryLabel(transaction, categoryNames)}
                         </p>
                         <p className="text-xs text-muted-foreground truncate">
-                          {transaction.note || categoryLabel(transaction, categoryNames)} • {formatDateOnly(transaction.date)}
+                          {transaction.type === 'Saving' && transaction.to_wallet_id
+                            ? `${walletNames.get(transaction.wallet_id) ?? 'Wallet'} → ${walletNames.get(transaction.to_wallet_id) ?? 'Wallet'}`
+                            : transaction.note || categoryLabel(transaction, categoryNames)} • {formatDateOnly(transaction.date)}
                         </p>
                       </div>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1 pl-2 sm:flex-row sm:items-center sm:gap-3">
                       <div className="text-right">
-                        <p className={`font-mono font-bold text-sm ${transaction.type !== 'Spending' ? 'text-brand-success' : 'text-foreground'}`}>
-                          {transaction.type !== 'Spending' ? '+' : '-'}
+                        <p className={`font-mono font-bold text-sm ${TYPE_TONE[transaction.type].amount}`}>
+                          {TYPE_TONE[transaction.type].sign}
                           {formatCurrency(transaction.amount, transaction.currency)}
                         </p>
                       </div>

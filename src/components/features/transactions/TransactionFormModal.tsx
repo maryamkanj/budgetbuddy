@@ -12,6 +12,7 @@ import { useFeatureAccess } from '@/providers/SubscriptionProvider';
 import Link from 'next/link';
 import { Category, CategoryKind } from '@/lib/actions/categoryConstants';
 import { kindForType } from '@/lib/utils/category';
+import { TYPE_LABEL } from '@/lib/utils/transactionFilters';
 import { localToday } from '@/lib/utils/goals';
 import { Database } from '@/types/database';
 import { amountStringSchema, currencySchema, isoDateSchema, transactionNoteSchema, userCategorySchema } from '@/lib/validation';
@@ -375,7 +376,7 @@ export function TransactionFormModal({
                 <SelectContent>
                   <SelectItem value="Spending">Spending</SelectItem>
                   <SelectItem value="Income">Income</SelectItem>
-                  <SelectItem value="Saving">Saving</SelectItem>
+                  <SelectItem value="Saving">{TYPE_LABEL.Saving}</SelectItem>
                 </SelectContent>
               </Select>
               {errors.type && <p className="text-xs text-destructive">{errors.type.message}</p>}

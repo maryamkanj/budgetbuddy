@@ -1,5 +1,6 @@
 import type { Database } from '@/types/database'
 import { categoryLabel, categoryNameMap } from '@/lib/utils/category'
+import { TYPE_LABEL } from '@/lib/utils/transactionFilters'
 import { csvCell } from '@/lib/utils/exportSafe'
 import { getGoalEffectiveStatus } from '@/lib/utils/goals'
 
@@ -36,7 +37,7 @@ export function buildDataExportCsv({ profile, transactions, goals, salaries, wal
     ]),
     section('TRANSACTIONS', 'Date,Type,Category,Amount,Currency,Wallet,To Wallet,Amount Received,Received Currency,Rate (LBP per USD),Note',
       transactions.map(t => [
-        t.date, t.type, categoryLabel(t, categoryNames), t.amount, t.currency,
+        t.date, TYPE_LABEL[t.type], categoryLabel(t, categoryNames), t.amount, t.currency,
         walletName.get(t.wallet_id), t.to_wallet_id ? walletName.get(t.to_wallet_id) : null,
         t.to_wallet_id ? t.to_amount : null, t.to_wallet_id ? walletCurrency.get(t.to_wallet_id) : null,
         t.exchange_rate, t.note,

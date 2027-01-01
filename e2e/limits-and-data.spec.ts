@@ -71,7 +71,7 @@ test('data export is complete on a direct visit; report exports and delete actio
 
   await page.goto('/reports?year=abc');
   await expect(page.getByText(`analytics for ${year}`)).toBeVisible();
-  await expect(page.getByText('Total Saved')).toBeVisible();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await expect(page.getByText('Total Income', { exact: true })).toBeVisible(); // income is reported since step 32
   await expect(page.getByText('Export Goal')).toBeVisible();
 

@@ -6,20 +6,49 @@
  * once with convertMoney. This keeps rounding to one step per group.
  */
 import { Currency, convertMoney, roundMoney, safeRatioPct, sumMoney, toNumber } from '@/lib/utils/money'
+import type { WalletKind } from '@/lib/utils/wallets'
 
 export interface AggregateRow {
   bucket_start: string
-  /** Saving = money moved between wallets: never counted as spending. */
+  /** Saving = a transfer between wallets (shown as 'Transfer'): never counted as spending. */
   type: 'Spending' | 'Saving' | 'Income'
   category_label: string
   currency: Currency
+  /**
+   * Transfers only (012): 1 = into savings/investment, -1 = out of them,
+   * 0 = not saving. Missing (before 012) counts as 1, the old behaviour.
+   */
+  saving_sign?: number | null
   total: number | string
   tx_count: number | string
+}
+
+const SAVINGS_KINDS: ReadonlySet<WalletKind> = new Set(['savings', 'investment'])
+
+/**
+ * How a transfer counts toward "saved": 1 into a savings/investment wallet
+ * from another kind, -1 out of one to another kind, 0 otherwise (Bank <->
+ * Cash, Savings <-> Investment). Same rule as get_transaction_aggregates.
+ */
+export function savingSign(fromKind: WalletKind | null | undefined, toKind: WalletKind | null | undefined): -1 | 0 | 1 {
+  const into = toKind && SAVINGS_KINDS.has(toKind) ? 1 : 0
+  const outOf = fromKind && SAVINGS_KINDS.has(fromKind) ? 1 : 0
+  return (into - outOf) as -1 | 0 | 1
+}
+
+/** Transfer rows carry their signed amount, so summing them gives what was saved. */
+function withSavedAmounts(rows: AggregateRow[]): AggregateRow[] {
+  return rows.map((r) => {
+    if (r.type !== 'Saving') return r
+    const sign = r.saving_sign ?? 1
+    return sign === 1 ? r : { ...r, total: toNumber(r.total) * sign }
+  })
 }
 
 export interface AggregateTotals {
   totalIncome: number
   totalSpending: number
+  /** Net into savings/investment wallets (can be negative) */
   totalSaving: number
   /** income - spending: what is left (negative = overspent) */
   netAmount: number
@@ -69,7 +98,7 @@ function convertGrouped(
 }
 
 export function summarizeTotals(rows: AggregateRow[], display: Currency, rate: number): AggregateTotals {
-  const byType = convertGrouped(rows, (r) => r.type, display, rate)
+  const byType = convertGrouped(withSavedAmounts(rows), (r) => r.type, display, rate)
   const totalIncome = byType.get('Income') ?? 0
   const totalSpending = byType.get('Spending') ?? 0
   const totalSaving = byType.get('Saving') ?? 0
@@ -120,7 +149,7 @@ export function bucketSeries(
   display: Currency,
   rate: number
 ): BucketAmount[] {
-  const sums = convertGrouped(rows, (r) => `${r.bucket_start}|${r.type}`, display, rate)
+  const sums = convertGrouped(withSavedAmounts(rows), (r) => `${r.bucket_start}|${r.type}`, display, rate)
   return bucketStarts.map((bucket) => ({
     bucket,
     income: sums.get(`${bucket}|Income`) ?? 0,

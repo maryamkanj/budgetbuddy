@@ -47,7 +47,7 @@ export function SummaryCards({
       />
 
       <StatCard
-        title="Total Saving"
+        title="Saved"
         value={<FinancialNumber amount={totalSaving} currency={currency} />}
         icon={PiggyBank}
         iconColor="text-brand-success"

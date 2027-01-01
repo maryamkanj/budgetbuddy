@@ -29,8 +29,8 @@ describe('buildDataExportCsv', () => {
 
   it('lists the wallets of every transaction, and what a transfer received', () => {
     expect(csv).toContain('Date,Type,Category,Amount,Currency,Wallet,To Wallet,Amount Received,Received Currency,Rate (LBP per USD),Note')
-    expect(csv).toContain('"2026-01-03","Saving","Other",100,"USD","Pay","Cash LL",8800000,"LBP",88000,""')
-    expect(csv).toContain('"2026-01-04","Saving","Other",30,"USD","Pay","Savings",30,"USD","",""')
+    expect(csv).toContain('"2026-01-03","Transfer","Other",100,"USD","Pay","Cash LL",8800000,"LBP",88000,""')
+    expect(csv).toContain('"2026-01-04","Transfer","Other",30,"USD","Pay","Savings",30,"USD","",""')
     expect(csv).toContain('WALLETS\nName,Kind,Currency,Starting Balance,Archived')
     expect(csv).toContain('"Cash LL","cash","LBP",500000,"No"')
     expect(csv).toContain('"Savings","savings","USD",0,"Yes"')

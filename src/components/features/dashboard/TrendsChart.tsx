@@ -24,7 +24,7 @@ const SAVING_COLOR = 'var(--chart-1)';
 
 export function TrendsChart({ data, currency }: TrendsChartProps) {
   const validCurrency = currency || 'USD';
-  const hasValues = data.some(d => d.spending > 0 || d.saving > 0);
+  const hasValues = data.some(d => d.spending > 0 || d.saving !== 0);
 
   if (data.length === 0 || !hasValues) {
     return (
@@ -32,7 +32,7 @@ export function TrendsChart({ data, currency }: TrendsChartProps) {
         className="min-h-[280px] justify-center py-8"
         icon={BarChart3}
         title="No data yet"
-        description="Weekly spending and saving will appear here once you add transactions."
+        description="Weekly spending and money saved will appear here once you add transactions."
         action={
           <Link href="/transactions" className="inline-flex items-center min-h-11 md:min-h-0 text-sm font-semibold text-primary-text hover:underline">
             Add a transaction
@@ -43,14 +43,14 @@ export function TrendsChart({ data, currency }: TrendsChartProps) {
   }
 
   const summary = data
-    .map(d => `${d.week}: spending ${formatCurrency(d.spending, validCurrency)}, saving ${formatCurrency(d.saving, validCurrency)}`)
+    .map(d => `${d.week}: spending ${formatCurrency(d.spending, validCurrency)}, saved ${formatCurrency(d.saving, validCurrency)}`)
     .join('; ');
 
   return (
     <ChartFigure
-      label="Weekly spending and saving"
+      label="Weekly spending and money saved"
       summary={summary}
-      columns={['Week', 'Spending', 'Saving']}
+      columns={['Week', 'Spending', 'Saved']}
       rows={data.map(d => [d.week, formatCurrency(d.spending, validCurrency), formatCurrency(d.saving, validCurrency)])}
     >
       {/* Legend above the plot: swatch + label, in text ink */}
@@ -61,7 +61,7 @@ export function TrendsChart({ data, currency }: TrendsChartProps) {
         </li>
         <li className="flex items-center gap-1.5">
           <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: SAVING_COLOR }} aria-hidden="true" />
-          Saving
+          Saved
         </li>
       </ul>
       <div className="h-[240px] w-full sm:h-[300px]">

@@ -23,10 +23,10 @@ test('categories: create, use, block delete while in use, then delete', async ({
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText('New Transaction')).toBeVisible();
 
-  // Type select switches the category list: Saving shows saving defaults
+  // Type select switches the category list: Transfer shows the transfer (saving-kind) defaults
   const [typeSelect, , categorySelect] = await dialog.getByRole('combobox').all();
   await typeSelect.click();
-  await page.getByRole('option', { name: 'Saving' }).click();
+  await page.getByRole('option', { name: 'Transfer' }).click();
   await categorySelect.click();
   await expect(page.getByRole('option', { name: 'Emergency Fund' })).toBeVisible();
   await expect(page.getByRole('option', { name: 'Transport' })).toHaveCount(0);

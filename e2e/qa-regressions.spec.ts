@@ -46,8 +46,10 @@ test.beforeAll(async () => {
   ]);
 });
 
+// Card titles only: "Saved" is also a chart legend label
 const card = (page: Page, title: string) =>
-  page.getByText(title, { exact: true }).locator('xpath=ancestor::div[@data-slot="card"][1]');
+  page.locator('[data-slot="card-title"]').filter({ hasText: new RegExp(`^\\s*${title}\\s*$`) })
+    .locator('xpath=ancestor::div[@data-slot="card"][1]');
 
 test('mixed USD and LBP totals match a hand calculation', async ({ page }) => {
   const { data: cfg } = await adminClient().from('system_config').select('value').eq('key', 'exchange_rate_lbp_usd').maybeSingle();
@@ -58,11 +60,11 @@ test('mixed USD and LBP totals match a hand calculation', async ({ page }) => {
   const spending = Math.round((100 + Math.round((9_000_000 / rate) * 100) / 100) * 100) / 100;
   const fmt = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
   await expect(card(page, 'Total Spending')).toContainText(fmt(spending));
-  await expect(card(page, 'Total Saving')).toContainText('$50');
+  await expect(card(page, 'Saved')).toContainText('$50'); // no wallets given: default Main -> Savings
   // net = income - spending: no income here, so all of the spending is overspent (the saving is a transfer)
   await expect(card(page, 'Net Amount')).toContainText(fmt(spending));
   await expect(card(page, 'Net Amount')).toContainText('OVERSPENT');
-  await expect(card(page, 'Total Saving')).toContainText('NO INCOME YET');
+  await expect(card(page, 'Saved')).toContainText('NO INCOME YET');
 
   await page.goto('/transactions');
   await expect(card(page, 'Total Spending')).toContainText(fmt(spending));
@@ -97,7 +99,7 @@ test('report CSVs and PDF carry the same numbers as the screen', async ({ page }
 
   const pdf = await read('Annual Summary (PDF)');
   expect(pdf.startsWith('%PDF')).toBe(true);
-  expect(pdf).toContain('Total Saved: $50');
+  expect(pdf).toContain('Saved: $50');
   expect(pdf).toContain(`Total Spent: ${spent.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}`);
 });
 

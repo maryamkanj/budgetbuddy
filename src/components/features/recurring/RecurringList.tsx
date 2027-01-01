@@ -14,6 +14,8 @@ import { formatDateOnly } from '@/lib/utils/date';
 import { nextDueDate } from '@/lib/utils/recurring';
 import { deleteRecurringAction, setRecurringPausedAction, type RecurringListItem } from '@/lib/actions/recurring';
 import type { WalletWithBalance } from '@/lib/utils/wallets';
+import { TYPE_LABEL } from '@/lib/utils/transactionFilters';
+import { TYPE_TONE } from '@/components/features/transactions/typeTone';
 
 /** The user's repeating transactions, with pause/resume and delete. Hidden when there are none. */
 export function RecurringList({ rules, wallets, today }: { rules: RecurringListItem[]; wallets: WalletWithBalance[]; today: string }) {
@@ -28,7 +30,7 @@ export function RecurringList({ rules, wallets, today }: { rules: RecurringListI
   const categoryName = new Map(categories.map(c => [c.id, c.name]));
 
   const title = (r: RecurringListItem) =>
-    r.salary_id ? `Salary: ${r.salary_name}` : (r.note || categoryName.get(r.category_id ?? '') || r.type);
+    r.salary_id ? `Salary: ${r.salary_name}` : (r.note || categoryName.get(r.category_id ?? '') || TYPE_LABEL[r.type]);
 
   const togglePause = async (r: RecurringListItem) => {
     setBusy(r.id);
@@ -78,7 +80,7 @@ export function RecurringList({ rules, wallets, today }: { rules: RecurringListI
                   <p className="text-xs text-muted-foreground">
                     {r.salary_id
                       ? 'Recorded automatically on its pay day'
-                      : `${r.type === 'Spending' ? '-' : '+'}${formatCurrency(r.amount ?? 0, r.currency ?? 'USD')} every month on day ${r.day_of_month}${wallet ? ` · ${wallet.name}` : ''}`}
+                      : `${TYPE_TONE[r.type].sign}${formatCurrency(r.amount ?? 0, r.currency ?? 'USD')} every month on day ${r.day_of_month}${wallet ? ` · ${wallet.name}` : ''}`}
                     {next && ` · next ${formatDateOnly(next)}`}
                     {r.end_date && ` · until ${formatDateOnly(r.end_date)}`}
                   </p>

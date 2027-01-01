@@ -19,7 +19,7 @@ test('dashboard charts have labels, legend values and a data table', async ({ pa
 
   await page.goto('/dashboard');
   const category = page.getByRole('figure', { name: 'Spending by category this month' });
-  const trends = page.getByRole('figure', { name: 'Weekly spending and saving' });
+  const trends = page.getByRole('figure', { name: 'Weekly spending and money saved' });
   await expect(category).toBeVisible();
   await expect(trends).toBeVisible();
 

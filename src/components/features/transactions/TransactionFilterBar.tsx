@@ -8,17 +8,14 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useCategories } from '@/providers/CategoryProvider';
-import { filtersToQuery, hasFilters, MAX_SEARCH_LENGTH, type TransactionFilters, type TransactionType } from '@/lib/utils/transactionFilters';
+import { TYPE_LABEL, filtersToQuery, hasFilters, MAX_SEARCH_LENGTH, type TransactionFilters, type TransactionType } from '@/lib/utils/transactionFilters';
 import type { WalletWithBalance } from '@/lib/utils/wallets';
 
 const ALL = 'all';
 const SEARCH_DELAY_MS = 300;
 
-const TYPE_OPTIONS: { value: TransactionType; label: string }[] = [
-  { value: 'Spending', label: 'Spending' },
-  { value: 'Income', label: 'Income' },
-  { value: 'Saving', label: 'Saving (moves)' },
-];
+const TYPE_OPTIONS: { value: TransactionType; label: string }[] = (['Spending', 'Income', 'Saving'] as const)
+  .map(value => ({ value, label: TYPE_LABEL[value] }));
 
 /**
  * Filters kept in the URL: each change navigates (Back undoes it), the search
