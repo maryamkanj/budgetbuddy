@@ -11,7 +11,10 @@ import {
 } from '@/lib/validation'
 import type { SubscriptionTier } from '@/lib/config/plans'
 import { getUserToday } from '@/lib/db/aggregates'
-import { isFutureDate, latestPayment, uniqueWalletName, type SalaryPayment, type WalletFlow } from '@/lib/utils/salaryPay'
+import {
+  isDisposableSalaryWallet, isFutureDate, latestPayment, uniqueWalletName,
+  type SalaryDeleteResult, type SalaryPayment, type WalletFlow,
+} from '@/lib/utils/salaryPay'
 import { fetchWalletsWithBalances } from '@/lib/db/wallets'
 import type { WalletWithBalance } from '@/lib/utils/wallets'
 import { allocationAmount, fitsWithinSalary, remainingPercentage } from '@/lib/utils/allocations'
@@ -298,23 +301,65 @@ export async function deleteSalaryPaymentAction(transactionId: unknown): Promise
   return { success: true, data: null }
 }
 
-export async function deleteSalaryAction(id: unknown): Promise<ActionResult<null>> {
+/**
+ * Deletes a salary (allocations and its auto-pay rule go with it; payments stay
+ * as plain income). Its wallet is deleted too when that loses nothing, see
+ * isDisposableSalaryWallet; otherwise it stays with its money and history.
+ */
+export async function deleteSalaryAction(id: unknown): Promise<ActionResult<SalaryDeleteResult>> {
   const parsedId = parseOrError(uuidSchema, id)
   if (!parsedId.success) return parsedId
   const supabase = await createServerSupabase()
   const user = await getCurrentUser()
   if (!user) return { success: false, error: 'Not authenticated' }
-  const { error } = await (supabase
+
+  const { data: salary, error } = await supabase
     .from('salaries')
     .delete()
     .eq('id', parsedId.data)
-    .eq('user_id', user.id))
-
+    .eq('user_id', user.id)
+    .select('id, wallet_id')
+    .maybeSingle()
   if (error) return { success: false, error: mapError(error, 'salaries') }
-  revalidatePath('/')
-  revalidatePath('/dashboard')
-  revalidatePath('/salaries')
-  return { success: true, data: null }
+  if (!salary) return { success: false, error: 'Salary not found' }
+
+  const wallet = salary.wallet_id ? await removeWalletIfUnused(supabase, user.id, salary.wallet_id) : null
+  revalidateSalaryPages()
+  return { success: true, data: { wallet } }
+}
+
+/** After the salary is gone: delete its wallet when nothing would be lost. Never fails the salary delete. */
+async function removeWalletIfUnused(
+  supabase: ServerClient,
+  userId: string,
+  walletId: string
+): Promise<SalaryDeleteResult['wallet']> {
+  const [walletRes, txRes, salaryRes, goalRes, ruleRes] = await Promise.all([
+    supabase.from('wallets').select('name, kind, opening_balance').eq('id', walletId).eq('user_id', userId).maybeSingle(),
+    supabase.from('transactions').select('id', { count: 'exact', head: true })
+      .eq('user_id', userId).or(`wallet_id.eq.${walletId},to_wallet_id.eq.${walletId}`),
+    supabase.from('salaries').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('wallet_id', walletId),
+    supabase.from('goals').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('wallet_id', walletId),
+    supabase.from('recurring_transactions').select('id', { count: 'exact', head: true })
+      .eq('user_id', userId).or(`wallet_id.eq.${walletId},to_wallet_id.eq.${walletId}`),
+  ])
+  const w = walletRes.data
+  if (walletRes.error || !w) return null
+  const failed = [txRes, salaryRes, goalRes, ruleRes].some((r) => r.error)
+  const disposable = !failed && isDisposableSalaryWallet({
+    kind: w.kind,
+    opening_balance: w.opening_balance,
+    transactions: txRes.count ?? 1,
+    otherSalaries: salaryRes.count ?? 1,
+    goals: goalRes.count ?? 1,
+    rules: ruleRes.count ?? 1,
+  })
+  if (!disposable) return { name: w.name, deleted: false }
+
+  // FK NO ACTION backstop: a transaction added meanwhile makes this fail, and the wallet stays.
+  const { data: gone, error } = await supabase.from('wallets').delete().eq('id', walletId).eq('user_id', userId).select('id')
+  if (error) mapError(error, 'salaries:wallet')
+  return { name: w.name, deleted: !error && (gone?.length ?? 0) > 0 }
 }
 
 

@@ -84,3 +84,49 @@ export function uniqueWalletName(base: string, taken: readonly string[]): string
     if (!used.has(name.toLowerCase())) return name
   }
 }
+
+/** The existing wallet a new salary should be paid into: an active one with the salary's name and currency. */
+export function matchingSalaryWallet<T extends { id: string; name: string; currency: string; archived_at: string | null }>(
+  salaryName: string,
+  currency: string,
+  wallets: readonly T[]
+): T | null {
+  const name = salaryName.trim().toLowerCase()
+  if (!name) return null
+  return wallets.find((w) => w.archived_at === null && w.currency === currency && w.name.toLowerCase() === name) ?? null
+}
+
+/** What else still uses a salary's wallet once the salary itself is deleted. */
+export interface SalaryWalletUse {
+  kind: string
+  opening_balance: number | string
+  transactions: number
+  otherSalaries: number
+  goals: number
+  rules: number
+}
+
+/**
+ * A deleted salary takes its wallet with it only when nothing is lost: a salary
+ * wallet with no starting balance, no transactions (payments or transfers), and
+ * no other salary, goal or repeating rule using it. Otherwise the wallet stays.
+ */
+export function isDisposableSalaryWallet(use: SalaryWalletUse): boolean {
+  return use.kind === 'salary' &&
+    toNumber(use.opening_balance) === 0 &&
+    use.transactions === 0 && use.otherSalaries === 0 && use.goals === 0 && use.rules === 0
+}
+
+export interface SalaryDeleteResult {
+  /** The salary's wallet and whether it was deleted with it (null: the salary had none) */
+  wallet: { name: string; deleted: boolean } | null
+}
+
+export const SALARY_DELETE_DESCRIPTION =
+  'The salary and its allocations are deleted. Payments already received stay in its wallet, so your balances do not change. If the wallet is empty, it is deleted too.'
+
+export function salaryDeletedMessage({ wallet }: SalaryDeleteResult): string {
+  if (!wallet) return 'Salary deleted'
+  if (wallet.deleted) return `Salary deleted, and its empty wallet "${wallet.name}"`
+  return `Salary deleted. Its wallet "${wallet.name}" keeps its money and history: archive it on the Wallets page if you no longer need it.`
+}

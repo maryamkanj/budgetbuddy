@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { isFutureDate, latestPayment, nextPayDate, payDayInMonth, thisPaySummary, uniqueWalletName } from './salaryPay'
+import {
+  isDisposableSalaryWallet, isFutureDate, latestPayment, matchingSalaryWallet, nextPayDate, payDayInMonth,
+  salaryDeletedMessage, thisPaySummary, uniqueWalletName,
+} from './salaryPay'
 
 const pay = (id: string, date: string, amount = 1000, created_at = `${date}T10:00:00Z`) => ({ id, date, amount, created_at })
 
@@ -54,5 +57,46 @@ describe('uniqueWalletName', () => {
     expect(uniqueWalletName('Acme pay', ['Cash'])).toBe('Acme pay')
     expect(uniqueWalletName('Acme pay', ['acme PAY', 'Acme pay 2'])).toBe('Acme pay 3')
     expect(uniqueWalletName('   ', [])).toBe('Salary')
+  })
+})
+
+describe('matchingSalaryWallet', () => {
+  const w = (id: string, name: string, currency = 'USD', archived_at: string | null = null) => ({ id, name, currency, archived_at })
+  const wallets = [w('1', 'fixed'), w('2', 'Fixed', 'LBP'), w('3', 'Old', 'USD', '2026-01-01')]
+
+  it('finds an active wallet with the same name (any case) and currency', () => {
+    expect(matchingSalaryWallet('  FIXED ', 'USD', wallets)?.id).toBe('1')
+    expect(matchingSalaryWallet('fixed', 'LBP', wallets)?.id).toBe('2')
+  })
+
+  it('ignores archived wallets, other names and an empty name', () => {
+    expect(matchingSalaryWallet('Old', 'USD', wallets)).toBeNull()
+    expect(matchingSalaryWallet('Other', 'USD', wallets)).toBeNull()
+    expect(matchingSalaryWallet('  ', 'USD', wallets)).toBeNull()
+  })
+})
+
+describe('isDisposableSalaryWallet', () => {
+  const empty = { kind: 'salary', opening_balance: '0.00', transactions: 0, otherSalaries: 0, goals: 0, rules: 0 }
+
+  it('deletes an empty, unused salary wallet', () => {
+    expect(isDisposableSalaryWallet(empty)).toBe(true)
+  })
+
+  it('keeps it when anything would be lost or still uses it', () => {
+    expect(isDisposableSalaryWallet({ ...empty, transactions: 1 })).toBe(false)
+    expect(isDisposableSalaryWallet({ ...empty, opening_balance: 50 })).toBe(false)
+    expect(isDisposableSalaryWallet({ ...empty, otherSalaries: 1 })).toBe(false)
+    expect(isDisposableSalaryWallet({ ...empty, goals: 1 })).toBe(false)
+    expect(isDisposableSalaryWallet({ ...empty, rules: 1 })).toBe(false)
+    expect(isDisposableSalaryWallet({ ...empty, kind: 'cash' })).toBe(false)
+  })
+})
+
+describe('salaryDeletedMessage', () => {
+  it('says what happened to the wallet', () => {
+    expect(salaryDeletedMessage({ wallet: null })).toBe('Salary deleted')
+    expect(salaryDeletedMessage({ wallet: { name: 'fixed', deleted: true } })).toBe('Salary deleted, and its empty wallet "fixed"')
+    expect(salaryDeletedMessage({ wallet: { name: 'fixed', deleted: false } })).toContain('Its wallet "fixed" keeps its money and history')
   })
 })
