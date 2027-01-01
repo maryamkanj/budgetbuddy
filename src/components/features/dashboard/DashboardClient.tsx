@@ -65,7 +65,8 @@ export function DashboardClient({
   const [transactionToDelete, setTransactionToDelete] = useState<string | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
-  const { summary, salary, currency, activeGoalsCount, avgTransactionAmount } = useFinancialSummary(stats, salaries, goals);
+  const { summary, usualSalaryTotal, currency, activeGoalsCount, avgDailySpending } = useFinancialSummary(stats, salaries, goals);
+  const periodName = PERIOD_NAME[stats?.period ?? 'month'].toLowerCase();
 
   // Starting balances are "set" once any wallet has one, or money has come in
   const hasIncome = (stats?.periodRows ?? []).some(r => r.type === 'Income') || transactions.some(t => t.type === 'Income');
@@ -103,11 +104,12 @@ export function DashboardClient({
       />
 
       <SummaryCards
+        totalIncome={summary.totalIncome}
         totalSpending={summary.totalSpending}
         totalSaving={summary.totalSaving}
         netAmount={summary.netAmount}
+        savingsRate={summary.savingsRate}
         currency={currency}
-        activeGoals={activeGoalsCount}
         periodLabel={stats?.periodLabel || 'THIS MONTH'}
       />
 
@@ -116,7 +118,7 @@ export function DashboardClient({
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-6">
             <div className="space-y-4">
               <h2 className="text-sm font-medium text-muted-foreground">Spending by Category</h2>
-              <CategoryChart data={summary.spendingByCategory} currency={currency} periodName={PERIOD_NAME[stats?.period ?? 'month'].toLowerCase()} />
+              <CategoryChart data={summary.spendingByCategory} currency={currency} periodName={periodName} />
             </div>
             <div className="space-y-4">
               <h2 className="text-sm font-medium text-muted-foreground">Financial Trends</h2>
@@ -220,17 +222,23 @@ export function DashboardClient({
             <CardContent>
               <div className="space-y-4">
                 <div className="flex flex-wrap justify-between items-center gap-x-3">
-                  <span className="text-sm text-muted-foreground">Transactions ({PERIOD_NAME[stats?.period ?? 'month'].toLowerCase()})</span>
+                  <span className="text-sm text-muted-foreground">Transactions ({periodName})</span>
                   <span className="font-bold">{summary.count}</span>
+                </div>
+                <div className="flex flex-wrap justify-between items-center gap-x-3">
+                  <span className="text-sm text-muted-foreground">Savings rate ({periodName})</span>
+                  <span className="font-bold" data-testid="savings-rate">
+                    {summary.savingsRate === null ? 'No income yet' : `${summary.savingsRate.toFixed(1)}%`}
+                  </span>
                 </div>
                 <div className="flex flex-wrap justify-between items-center gap-x-3">
                   <span className="text-sm text-muted-foreground">Active Goals</span>
                   <span className="font-bold">{activeGoalsCount}</span>
                 </div>
                 <div className="flex flex-wrap justify-between items-center gap-x-3">
-                  <span className="text-sm text-muted-foreground">Avg. Transaction ({PERIOD_NAME[stats?.period ?? 'month'].toLowerCase()})</span>
-                  <span className="font-mono font-bold">
-                    {formatCurrency(avgTransactionAmount, currency)}
+                  <span className="text-sm text-muted-foreground">Avg. daily spending ({periodName})</span>
+                  <span className="font-mono font-bold" data-testid="avg-daily-spending">
+                    {formatCurrency(avgDailySpending, currency)}
                   </span>
                 </div>
               </div>
@@ -247,12 +255,17 @@ export function DashboardClient({
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {salary ? (
+              {salaries.length > 0 ? (
                 <div className="space-y-4">
                   <div className="flex flex-wrap justify-between items-center gap-x-3">
-                    <span className="text-sm font-medium text-foreground">Monthly Salary</span>
-                    <span className="font-mono text-lg font-bold text-foreground">
-                      {formatCurrency(salary.base_salary, salary.currency)}
+                    <span className="text-sm font-medium text-foreground">
+                      Usual monthly income
+                      <span className="block text-xs font-normal text-muted-foreground">
+                        {salaries.length === 1 ? '1 salary' : `${salaries.length} salaries`}, in {currency}
+                      </span>
+                    </span>
+                    <span className="font-mono text-lg font-bold text-foreground" data-testid="salaries-total">
+                      {formatCurrency(usualSalaryTotal, currency)}
                     </span>
                   </div>
                   <Button asChild variant="outline" className="w-full h-11 rounded-xl border-border hover:bg-foreground/5 font-semibold text-xs uppercase tracking-widest transition-all">

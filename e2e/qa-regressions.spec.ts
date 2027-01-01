@@ -59,7 +59,10 @@ test('mixed USD and LBP totals match a hand calculation', async ({ page }) => {
   const fmt = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
   await expect(card(page, 'Total Spending')).toContainText(fmt(spending));
   await expect(card(page, 'Total Saving')).toContainText('$50');
-  await expect(card(page, 'Net Amount')).toContainText(fmt(Math.round((spending - 50) * 100) / 100));
+  // net = income - spending: no income here, so all of the spending is overspent (the saving is a transfer)
+  await expect(card(page, 'Net Amount')).toContainText(fmt(spending));
+  await expect(card(page, 'Net Amount')).toContainText('OVERSPENT');
+  await expect(card(page, 'Total Saving')).toContainText('NO INCOME YET');
 
   await page.goto('/transactions');
   await expect(card(page, 'Total Spending')).toContainText(fmt(spending));
@@ -75,7 +78,7 @@ test('report CSVs and PDF carry the same numbers as the screen', async ({ page }
   const rate = Number(cfg?.value) > 0 ? Number(cfg!.value) : 89699.58;
   const bills = Math.round((9_000_000 / rate) * 100) / 100;
   const spent = Math.round((100 + bills) * 100) / 100;
-  const net = Math.round((50 - spent) * 100) / 100;
+  const net = -spent; // income - spending, with no income
   const month = now.toLocaleDateString('en-US', { month: 'short' });
   const read = async (button: string) => {
     const download = page.waitForEvent('download');
@@ -85,8 +88,8 @@ test('report CSVs and PDF carry the same numbers as the screen', async ({ page }
 
   await open(page, money, '/reports');
   const monthly = await read('Monthly Report (CSV)');
-  expect(monthly.split('\n')[0]).toBe('Month,Saved (USD),Spent (USD),Net (USD),Net / Saved (%)');
-  expect(monthly).toContain(`"${month}",50,${spent},${net},`);
+  expect(monthly.split('\n')[0]).toBe('Month,Income (USD),Spent (USD),Saved (USD),Net (USD),Savings Rate (%)');
+  expect(monthly.split('\n')).toContain(`"${month}",0,${spent},50,${net},`); // no income: no savings rate
 
   const categories = await read('Category Analysis (CSV)');
   expect(categories).toContain('"Food",100,0,100,');

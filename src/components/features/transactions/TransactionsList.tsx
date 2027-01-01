@@ -73,7 +73,7 @@ export function TransactionsList({
     return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
   }, [filteredTransactions]);
 
-  // This month's totals over ALL rows (server aggregates), not just loaded pages.
+  // The period's totals over ALL rows (server aggregates), not just loaded pages. Net = income - spending.
   const stats = useMemo(() => {
     const t = summarizeTotals(overview?.periodRows ?? [], currency, rate);
     return { spending: t.totalSpending, saving: t.totalSaving, net: t.netAmount };
@@ -108,9 +108,9 @@ export function TransactionsList({
           iconColor="text-accent"
           iconBgColor="bg-accent/10"
           trend={{
-            value: stats.net >= 0 ? 'SAVED' : 'OVERSPENT',
+            value: stats.net >= 0 ? 'LEFT' : 'OVERSPENT',
             isPositive: stats.net >= 0,
-            label: 'DIFFERENCE'
+            label: 'INCOME − SPENDING'
           }}
         />
 

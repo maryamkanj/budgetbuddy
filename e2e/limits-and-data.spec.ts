@@ -69,7 +69,7 @@ test('data export is complete on a direct visit; report exports and delete actio
   await page.goto('/reports?year=abc');
   await expect(page.getByText(`analytics for ${year}`)).toBeVisible();
   await expect(page.getByText('Total Saved')).toBeVisible();
-  await expect(page.getByText(/Income/)).toHaveCount(0);
+  await expect(page.getByText('Total Income', { exact: true })).toBeVisible(); // income is reported since step 32
   await expect(page.getByText('Export Goal')).toBeVisible();
 
   // Progress bars show their value: the goal is 10 of 900, so its bar is almost empty.
@@ -77,7 +77,7 @@ test('data export is complete on a direct visit; report exports and delete actio
   await expect(bar).toHaveAttribute('style', /translateX\(-98\.\d+%\)/);
 
   const monthly = await downloadFrom(page, () => page.getByRole('button', { name: 'Monthly Report (CSV)' }).click());
-  expect(monthly.text.split('\n')[0]).toBe('Month,Saved (USD),Spent (USD),Net (USD),Net / Saved (%)');
+  expect(monthly.text.split('\n')[0]).toBe('Month,Income (USD),Spent (USD),Saved (USD),Net (USD),Savings Rate (%)');
   expect(monthly.text).toMatch(/,40,/);
   const byCategory = await downloadFrom(page, () => page.getByRole('button', { name: 'Category Analysis (CSV)' }).click());
   expect(byCategory.text).toContain('"Food"');

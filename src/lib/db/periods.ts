@@ -13,6 +13,9 @@ export interface PeriodTotals {
   rows: AggregateRow[];
   /** e.g. 'JANUARY 2027', '2027', 'ALL TIME' */
   label: string;
+  /** The period's first and last day (null for "all time" with no transactions) */
+  from: string | null;
+  to: string | null;
 }
 
 /**
@@ -33,10 +36,10 @@ export async function fetchPeriodTotals(supabase: Client, userId: string, period
   }
 
   const range = periodRange(period, today, span);
-  if (!range) return { period, rows: [], label: 'ALL TIME' };
+  if (!range) return { period, rows: [], label: 'ALL TIME', from: null, to: null };
 
   const parts = await Promise.all(
     splitRange(range.from, range.to).map((p) => fetchAggregates(supabase, p.from, p.to, 'month'))
   );
-  return { period, rows: parts.flat(), label: range.label };
+  return { period, rows: parts.flat(), label: range.label, from: range.from, to: range.to };
 }

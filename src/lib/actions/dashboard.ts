@@ -22,6 +22,9 @@ export interface DashboardStats {
   period: Period
   /** e.g. 'JANUARY 2027', '2027', 'ALL TIME' */
   periodLabel: string
+  /** First and last day of the period (null: "all time" with no transactions) */
+  periodFrom: string | null
+  periodTo: string | null
   /** Weekly sums covering weekStarts, in native currencies. */
   weekRows: AggregateRow[]
   /** Starts of the weeks shown in the trends chart, oldest first. */
@@ -79,7 +82,9 @@ export async function getDashboardDataAction(rawPeriod: unknown = 'month'): Prom
     if (gRes.error) throw gRes.error
     if (sRes.error) throw sRes.error
 
-    const stats: DashboardStats = { periodRows: totals.rows, period, periodLabel: totals.label, weekRows, weekStarts }
+    const stats: DashboardStats = {
+      periodRows: totals.rows, period, periodLabel: totals.label, periodFrom: totals.from, periodTo: totals.to, weekRows, weekStarts,
+    }
 
     return {
       success: true,

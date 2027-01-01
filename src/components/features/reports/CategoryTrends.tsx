@@ -12,7 +12,7 @@ export function CategoryTrends({ trends }: { trends: CategoryTrend[] }) {
           Category Trends
         </CardTitle>
         <CardDescription>
-          Month-over-month spending changes by category
+          Spending per category: this month against last month
         </CardDescription>
       </CardHeader>
       <CardContent>

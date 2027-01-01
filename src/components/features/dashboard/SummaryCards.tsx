@@ -1,29 +1,42 @@
 'use client';
 
-import { TrendingUp, TrendingDown, PiggyBank, DollarSign } from 'lucide-react';
+import { TrendingUp, TrendingDown, PiggyBank, DollarSign, HandCoins } from 'lucide-react';
 import { FinancialNumber } from '@/components/common/FinancialNumber';
 import { StatCard } from '@/components/common/StatCard';
 
 interface SummaryCardsProps {
+  totalIncome: number;
   totalSpending: number;
   totalSaving: number;
+  /** income - spending */
   netAmount: number;
+  /** saved / income in %, null when there is no income */
+  savingsRate: number | null;
   currency: string;
-  activeGoals: number;
-  /** e.g. 'JANUARY 2027': the month the totals cover */
+  /** e.g. 'JANUARY 2027': the period the totals cover */
   periodLabel: string;
 }
 
 export function SummaryCards({
+  totalIncome,
   totalSpending,
   totalSaving,
   netAmount,
+  savingsRate,
   currency,
-  activeGoals,
   periodLabel
 }: SummaryCardsProps) {
   return (
     <div className="grid grid-cols-1 @lg:grid-cols-2 @4xl:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
+      <StatCard
+        title="Total Income"
+        value={<FinancialNumber amount={totalIncome} currency={currency} />}
+        icon={HandCoins}
+        iconColor="text-income"
+        iconBgColor="bg-income/10"
+        description={periodLabel}
+      />
+
       <StatCard
         title="Total Spending"
         value={<FinancialNumber amount={-Math.abs(totalSpending)} currency={currency} showSign={false} />}
@@ -36,32 +49,23 @@ export function SummaryCards({
       <StatCard
         title="Total Saving"
         value={<FinancialNumber amount={totalSaving} currency={currency} />}
-        icon={TrendingUp}
+        icon={PiggyBank}
         iconColor="text-brand-success"
         iconBgColor="bg-brand-success/10"
-        description={periodLabel}
+        description={savingsRate === null ? 'NO INCOME YET' : `${savingsRate.toFixed(1)}% OF INCOME`}
       />
 
       <StatCard
         title="Net Amount"
         value={<FinancialNumber amount={netAmount} currency={currency} />}
-        icon={DollarSign}
+        icon={netAmount >= 0 ? TrendingUp : DollarSign}
         iconColor="text-accent"
         iconBgColor="bg-accent/10"
         trend={{
-          value: netAmount >= 0 ? 'SAVED' : 'OVERSPENT',
+          value: netAmount >= 0 ? 'LEFT' : 'OVERSPENT',
           isPositive: netAmount >= 0,
-          label: 'Net Difference'
+          label: 'Income − spending'
         }}
-      />
-
-      <StatCard
-        title="Active Goals"
-        value={activeGoals}
-        icon={PiggyBank}
-        iconColor="text-accent"
-        iconBgColor="bg-accent/10"
-        description="IN PROGRESS"
       />
     </div>
   );

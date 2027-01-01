@@ -13,7 +13,7 @@ export function MonthlyBreakdown({ reports }: { reports: MonthlyReport[] }) {
           Monthly Breakdown
         </CardTitle>
         <CardDescription>
-          Month-by-month saving, spending and the difference
+          Month by month: income, spending, saving, what was left (income − spending) and the savings rate
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -25,12 +25,16 @@ export function MonthlyBreakdown({ reports }: { reports: MonthlyReport[] }) {
                   <span className="font-medium text-sm w-12">{report.month}</span>
                   <div className="flex-1 min-w-0 basis-40 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-x-4 gap-y-1 text-sm">
                     <div>
-                      <span className="text-muted-foreground">Saved: </span>
-                      <span className="font-medium text-income">{formatCurrency(report.saved, 'USD')}</span>
+                      <span className="text-muted-foreground">Income: </span>
+                      <span className="font-medium text-income">{formatCurrency(report.income, 'USD')}</span>
                     </div>
                     <div>
                       <span className="text-muted-foreground">Spent: </span>
                       <span className="font-medium text-expense">{formatCurrency(report.spent, 'USD')}</span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Saved: </span>
+                      <span className="font-medium text-income">{formatCurrency(report.saved, 'USD')}</span>
                     </div>
                     <div>
                       <span className="text-muted-foreground">Net: </span>
@@ -42,11 +46,12 @@ export function MonthlyBreakdown({ reports }: { reports: MonthlyReport[] }) {
                 </div>
                 <div className="sm:ml-12">
                   <Progress
-                    value={Math.max(0, Math.min(100, report.netRatio))}
+                    value={Math.max(0, Math.min(100, report.savingsRate ?? 0))}
                     className="h-2 bg-secondary"
+                    aria-label={`${report.month} savings rate`}
                   />
                   <span className="text-xs text-muted-foreground mt-1">
-                    {report.netRatio.toFixed(1)}% of savings kept
+                    {report.savingsRate === null ? 'No income recorded' : `${report.savingsRate.toFixed(1)}% of income saved`}
                   </span>
                 </div>
               </div>
